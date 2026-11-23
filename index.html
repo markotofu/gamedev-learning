@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <!-- Content-Security-Policy (GitHub Pages cannot send headers, so it lives here). Scripts only from this site and the
+       jsDelivr mirrors that host Pyodide; no inline scripts, so injected markup cannot run code. 'unsafe-eval' is needed
+       by Vue's in-browser template compiler, 'wasm-unsafe-eval' by Pyodide; blob: workers run the Python engine. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval' https://*.jsdelivr.net blob:; worker-src 'self' blob:; connect-src 'self' https: blob: data:; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4ecdc">
+  <meta name="description" content="Course Atlas: an interactive map of game development, with lessons, runnable code, quizzes and coding problems that run in your browser.">
+  <title>Course Atlas</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+  <!-- js/course.js holds the course name, id and owner; it loads first. The title, description and loading screen
+       below repeat the name because they show before any script runs: edit them together with js/course.js. -->
+  <script src="js/course.js"></script>
+  <script src="js/core/boot-theme.js"></script>
+</head>
+<body>
+  <!-- Loading screen: plain HTML and CSS (see "Loading screen" in css/app.css), replaced when the app mounts. -->
+  <div id="app">
+    <div class="boot" role="status">
+      <div class="boot-card">
+        <svg class="boot-map" viewBox="0 0 240 150" aria-hidden="true">
+          <g class="boot-edges">
+            <path pathLength="100" d="M120 24 60 70"/><path pathLength="100" d="M120 24v46"/><path pathLength="100" d="M120 24l60 46"/>
+            <path pathLength="100" d="M60 70 30 122"/><path pathLength="100" d="M60 70l25 52"/><path pathLength="100" d="M120 70 85 122"/>
+            <path pathLength="100" d="M120 70l25 52"/><path pathLength="100" d="M180 70l-35 52"/><path pathLength="100" d="M180 70l25 52"/>
+          </g>
+          <g class="boot-nodes">
+            <circle cx="120" cy="24" r="9"/>
+            <circle cx="60" cy="70" r="7.5"/><circle cx="120" cy="70" r="7.5"/><circle cx="180" cy="70" r="7.5"/>
+            <circle cx="30" cy="122" r="6.5"/><circle cx="85" cy="122" r="6.5"/><circle cx="145" cy="122" r="6.5"/><circle cx="205" cy="122" r="6.5"/>
+          </g>
+        </svg>
+        <div class="boot-title">Course Atlas</div>
+        <p class="boot-sub">Laying out the map<span class="sr-only">. Loading.</span></p>
+        <div class="boot-bar" aria-hidden="true"><span></span></div>
+        <p class="boot-slow">This is taking longer than usual. Check your connection, then reload the page.</p>
+        <noscript><p class="boot-noscript">This course needs JavaScript. Turn it on in your browser and reload the page.</p><style>.boot-bar, .boot-sub, .boot-slow { display: none; }</style></noscript>
+      </div>
+    </div>
+  </div>
+
+  <!-- Framework (vendored: no build step, works on GitHub Pages and from file://) -->
+  <script src="vendor/vue.global.prod.js"></script>
+
+  <!-- Core -->
+  <script src="js/core/util.js"></script>
+  <script src="js/core/highlight.js"></script>
+  <script src="js/core/narrate.js"></script>
+  <script src="js/core/store.js"></script>
+  <script src="js/core/router.js"></script>
+  <script src="js/core/ui.js"></script>
+  <script src="js/core/speech.js"></script>
+  <script src="js/core/datasets.js"></script>
+
+  <!-- Engines (framework independent, unit tested in Node) -->
+  <script src="js/engines/graph.js"></script>
+  <script src="js/engines/python.js"></script>
+  <script src="js/engines/quiz.js"></script>
+  <script src="js/engines/srs.js"></script>
+  <script src="js/engines/placement.js"></script>
+
+  <!-- Content -->
+  <script src="js/data/branches.js"></script>
+  <script src="js/data/catalog.js"></script>  <!-- lesson index; the js/data/concepts-*.js files load on demand (tools/content-files.json) -->
+  <script src="js/data/projects.js"></script>
+  <script src="js/data/legacy-sections.js"></script>
+  <script src="js/data/glossary.js"></script>
+  <script src="js/data/tracks.js"></script>
+  <script src="js/data/achievements.js"></script>
+  <script src="js/data/legal.js"></script>
+
+  <!-- Progress & gamification (after content) -->
+  <script src="js/core/gamification.js"></script>
+  <script src="js/core/progress.js"></script>
+  <script src="js/core/mistakes.js"></script>
+
+  <!-- Views -->
+  <script src="js/views/components.js"></script>
+  <script src="js/views/search.js"></script>
+  <script src="js/views/editor.js"></script>
+  <script src="js/views/demos.js"></script>
+  <script src="js/views/diagrams.js"></script>
+  <!-- js/views/walks*.js load with the first lesson that embeds a walkthrough (MLA.content.ensure) -->
+  <script src="js/views/charts.js"></script>
+  <script src="js/views/demos-more.js"></script>
+  <script src="js/views/quiz-view.js"></script>
+  <script src="js/views/map-view.js"></script>
+  <script src="js/views/concept-view.js"></script>
+  <script src="js/views/problem-view.js"></script>
+  <script src="js/views/practice-view.js"></script>
+  <script src="js/views/playground.js"></script>
+  <script src="js/views/dashboard.js"></script>
+  <script src="js/views/pages.js"></script>
+  <script src="js/views/profile.js"></script>
+  <script src="js/views/placement-view.js"></script>
+  <script src="js/views/quiz-builder.js"></script>
+  <script src="js/views/legal.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/core/boot-sw.js"></script>
+</body>
+</html>
