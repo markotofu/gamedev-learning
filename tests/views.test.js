@@ -126,10 +126,11 @@ T.ok('rejects foreign JSON', threw);
   T.ok('migration marks the data version', migrated.version === 2);
   // Importing an old export (positions) into new data (ids) merges cleanly, without numbers left behind.
   S.reset();
-  P.markRead(A.id, ids[3]);
+  const extra = A.sections.findIndex((x, i) => i > 2 && x.type !== 'check');     // a readable section the old data lacks
+  P.markRead(A.id, ids[extra]);
   S.importJSON(JSON.stringify(old), 'merge');
   const r = S.state.concepts[A.id].read;
-  T.ok('merge import of old data converts positions to ids', r.every(x => typeof x === 'string') && r.includes(ids[3]) && r.includes(legacy[1]) && r.length === 4, JSON.stringify(r));
+  T.ok('merge import of old data converts positions to ids', r.every(x => typeof x === 'string') && r.includes(ids[extra]) && r.includes(legacy[1]) && r.length === 4, JSON.stringify(r));
   T.ok('progress counts migrated sections', P.conceptProgress(A.id).sectionsRead === 4);
   P.recordCheck(A.id, A.sections[ci].id, true);
   T.ok('checks are recorded by id', Object.keys(S.state.concepts[A.id].checks).every(k => !/^\d+$/.test(k)));

@@ -29,7 +29,7 @@ test('every lesson renders, without errors, fits a phone screen and passes the a
 test('the other pages render, fit a phone screen and pass the accessibility check', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const errors = await boot(page, '/home');
-  const routes = [['/home', 'Dashboard'], ['/map', 'Concept Map'], ['/problems', 'Practice Problems'], ['/problem/fixed-time-steps', 'Fixed Time Steps'], ['/playground', 'Python Playground'], ['/tracks', 'Learning Tracks'], ['/track/basics', ''], ['/review', 'Review'], ['/quiz', 'Custom Quiz'], ['/glossary', 'Glossary'], ['/projects', 'Projects'], ['/achievements', 'Achievements'], ['/profile', 'Progress'], ['/selftest', 'Self-test'], ['/terms', 'Terms'], ['/privacy', 'Privacy']];
+  const routes = [['/home', 'Dashboard'], ['/map', 'Concept Map'], ['/problems', 'Practice Problems'], ['/problem/fixed-time-steps', 'Fixed Time Steps'], ['/playground', 'Python Playground'], ['/tracks', 'Learning Tracks'], ['/track/first-2d', ''], ['/review', 'Review'], ['/quiz', 'Custom Quiz'], ['/glossary', 'Glossary'], ['/projects', 'Projects'], ['/achievements', 'Achievements'], ['/profile', 'Progress'], ['/selftest', 'Self-test'], ['/terms', 'Terms'], ['/privacy', 'Privacy']];
   const bad = [];
   for (const [r, t] of routes) {
     await go(page, r, t || undefined);
@@ -206,11 +206,11 @@ test.describe('in-browser Python (downloads Pyodide from the CDN)', () => {
 // The concept map: heat map, zoom to a branch, hide finished branches, in all three views (sample course branches).
 test('the concept map zooms to a branch, hides finished branches and shows a heat map, in all three views', async ({ page }) => {
   const errors = await boot(page, '/home');
-  // progress: Start Here finished, vectors mastered, collisions in progress
+  // progress: Start Here and Game Math finished, vectors mastered, collisions in progress
   await page.evaluate(() => {
     const at = '2026-01-01T00:00:00Z', S = MLA.store.state.concepts;
     const done = extra => Object.assign({ read: [], checks: {}, quizBest: 90, quizAttempts: 1, quizPassed: true, completedAt: at, masteredAt: null, visitedAt: at }, extra);
-    for (const c of MLA.data.concepts) if (c.branch === 'start') S[c.id] = done();
+    for (const c of MLA.data.concepts) if (c.branch === 'start' || c.branch === 'math') S[c.id] = done();
     S.vectors = done({ masteredAt: at });
     S.collisions = { read: [], checks: {}, quizBest: 0, quizAttempts: 0, quizPassed: false, completedAt: null, masteredAt: null, visitedAt: at };
   });
@@ -225,25 +225,25 @@ test('the concept map zooms to a branch, hides finished branches and shows a hea
     return { want, got: getComputedStyle(document.querySelector('.mnode.h3 .mnode-bg')).fill };
   });
   expect(fill.got).toBe(fill.want);
-  // what the engine says a zoom to Gameplay shows: everything, and without the finished branches
+  // what the engine says a zoom to Physics shows: everything, and without the finished branches
   const play = await page.evaluate(() => {
-    const f = MLA.graph.branchFocus(MLA.content.graph, 'play'), finished = MLA.progress.branchStats().filter(x => x.done >= x.concepts).map(x => x.branch.id);
+    const f = MLA.graph.branchFocus(MLA.content.graph, 'physics'), finished = MLA.progress.branchStats().filter(x => x.done >= x.concepts).map(x => x.branch.id);
     return { all: f.ids.size, unfinished: [...f.ids].filter(id => f.inside.has(id) || !finished.includes(MLA.content.byId[id].branch)).length };
   });
   // Mind map: the zoomed branch's hub in the middle, the lessons it builds on from other branches around it
-  await page.getByLabel('Zoom to a branch').selectOption('play');
-  await page.waitForFunction(() => location.hash === '#/map?branch=play');
-  await expect(page.locator('.focus-banner')).toContainText('Zoomed to Gameplay Systems');
-  await expect(page.locator('.hub.hcenter')).toHaveAttribute('aria-label', /^Gameplay, /);
+  await page.getByLabel('Zoom to a branch').selectOption('physics');
+  await page.waitForFunction(() => location.hash === '#/map?branch=physics');
+  await expect(page.locator('.focus-banner')).toContainText('Zoomed to Physics');
+  await expect(page.locator('.hub.hcenter')).toHaveAttribute('aria-label', /^Physics, /);
   await expect(page.locator('.mnode')).toHaveCount(play.all);
   await expect(page.locator('.mnode.ctx').first()).toContainText('needed for');
   // Hide finished branches: Start Here and Game Math leave the map; the zoomed branch always stays
   await page.getByLabel('Hide finished branches').check();
   await expect(page.locator('.mnode')).toHaveCount(play.unfinished);
-  await expect(page.locator('.focus-banner')).toContainText('in a finished branch, which is hidden');
+  await expect(page.locator('.focus-banner')).toContainText(/in a finished branch, which is hidden|from finished branches, (is|are) hidden/);
   // Prerequisite tree: the zoomed lane stands out, and a lane name zooms to its branch from the keyboard
   await page.getByRole('button', { name: 'Prerequisite tree' }).click();
-  await expect(page.locator('.lane.focus .lane-label')).toContainText('Gameplay Systems');
+  await expect(page.locator('.lane.focus .lane-label')).toContainText('Physics');
   await page.getByLabel('Hide finished branches').uncheck();          // Game Math is finished: show its lane again
   await page.getByRole('button', { name: 'Zoom to Game Math' }).focus();
   await page.keyboard.press('Enter');
@@ -260,8 +260,8 @@ test('the concept map zooms to a branch, hides finished branches and shows a hea
   expect(await page.evaluate(() => [MLA.store.state.profile.mapHideDone, MLA.store.state.profile.mapHeat])).toEqual([true, true]);
   // a phone: every view, zoomed and with the options on, fits without scrolling sideways
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.getByLabel('Zoom to a branch').selectOption('play');
-  await page.waitForFunction(() => location.hash === '#/map?branch=play');
+  await page.getByLabel('Zoom to a branch').selectOption('physics');
+  await page.waitForFunction(() => location.hash === '#/map?branch=physics');
   for (const view of ['Mind map', 'Prerequisite tree', 'Outline']) {
     await page.getByRole('button', { name: view }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
@@ -285,8 +285,8 @@ test('the map side panel lists prerequisites and what a lesson unlocks, and work
   await page.locator('.mnode[aria-label="Collision Detection Basics"]').focus();
   await page.keyboard.press('Space');
   await expect(panel.locator('h3')).toHaveText('Collision Detection Basics');
-  await panel.getByRole('button', { name: 'Zoom to Gameplay' }).click();
-  await page.waitForFunction(() => location.hash === '#/map?branch=play');
+  await panel.getByRole('button', { name: 'Zoom to Physics' }).click();
+  await page.waitForFunction(() => location.hash === '#/map?branch=physics');
   await expect(panel.locator('h3')).toHaveText('Collision Detection Basics');
   expect(errors).toEqual([]);
 });
@@ -310,7 +310,8 @@ test('the placement test marks the lessons a learner knows, explains each mark, 
     return { pick: [...c.querySelectorAll('.pq .option')].map((b, i) => want.includes(b.textContent.trim().slice(1).trim()) ? i : -1).filter(i => i >= 0) };
   });
   let asked = 0;
-  while (asked < 16 && await card.count()) {
+  const most = await page.evaluate(() => MLA.placement.MAX);
+  while (asked < most && await card.count()) {
     const a = await rightAnswer();
     if (a.fill) await card.getByRole('textbox', { name: 'Your answer' }).fill(a.fill);
     else for (const i of a.pick) await card.locator('.pq .option').nth(i).click();
@@ -341,7 +342,7 @@ test('the placement test marks the lessons a learner knows, explains each mark, 
   await go(page, '/map', 'Concept Map');
   await expect(page.locator('.mnode.known')).toHaveCount(known.length);
   await expect(page.locator('.map-legend')).toContainText('known');
-  await go(page, '/track/basics', 'Game Development Basics');
+  await go(page, '/track/first-2d', 'Your First 2D Game');
   expect(await page.locator('.track-step.known').count()).toBeGreaterThanOrEqual(1);
   await expect(page.locator('main')).toContainText('known, so the path skips');
   await go(page, '/home', 'Dashboard');
@@ -367,7 +368,7 @@ test('the placement test marks the lessons a learner knows, explains each mark, 
 // plus the extra question bank), one wrong answer of each kind, results by lesson, and Review receiving only the missed
 // question from a lesson's own quiz.
 test('a custom quiz mixes lesson and bank questions, reports by lesson, and sends only lesson questions to review', async ({ page }) => {
-  const errors = await boot(page, '/quiz?ids=vectors,collisions&deps=0');
+  const errors = await boot(page, '/quiz?ids=collisions,trig-aiming&deps=0');
   await page.waitForFunction(() => document.title.startsWith('Custom Quiz'));
   await expect(page.locator('.qb-lesson input:checked')).toHaveCount(2);
   const start = page.locator('.qb-start .btn.primary');
@@ -380,8 +381,8 @@ test('a custom quiz mixes lesson and bank questions, reports by lesson, and send
   await start.click();
   await expect(page.locator('.qb-head')).toBeVisible();
   const want = await page.evaluate(() => {
-    const own = ['vectors', 'collisions'].reduce((s, id) => s + MLA.content.byId[id].quiz.length, 0);
-    const bank = ['vectors', 'collisions'].reduce((s, id) => s + MLA.data.quizBank[id].length, 0);
+    const own = ['collisions', 'trig-aiming'].reduce((s, id) => s + MLA.content.byId[id].quiz.length, 0);
+    const bank = ['collisions', 'trig-aiming'].reduce((s, id) => s + MLA.data.quizBank[id].length, 0);
     return { total: own + bank, bank };
   });
   expect(want.bank).toBeGreaterThanOrEqual(6);

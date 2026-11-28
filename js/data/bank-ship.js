@@ -1,0 +1,105 @@
+/* Extra quiz questions for the Shipping lessons, seen only in custom quizzes (#/quiz). See js/data/bank-start.js. */
+(function (global) {
+  const MLA = (global.MLA = global.MLA || {});
+  MLA.data = MLA.data || {};
+  MLA.data.quizBank = MLA.data.quizBank || {};
+  Object.assign(MLA.data.quizBank, {
+    'debugging': [
+      { type: 'mcq', q: "What does the Console's Error Pause button do?",
+        options: ["Pauses the game at the first error", "Hides every error", "Clears the Console on Play", "Switches to Debug mode"], answer: 0,
+        explain: "With Error Pause on, Play mode pauses as soon as an error is logged, so you can look around the scene." },
+      { type: 'tf', q: "Debug.Assert writes an error only when its condition is false.", answer: true,
+        explain: "An assert states a rule; it stays silent while the rule holds." },
+      { type: 'mcq', q: "A NullReferenceException points at a line that calls a method on a serialized field. What usually fixes it?",
+        options: ["Drag the missing object into that field in the Inspector", "Add a using line", "Restart Unity", "Rename the script"], answer: 0,
+        explain: "The field was left empty in the Inspector while the script uses it; in Unity 6.4 that shows up as a NullReferenceException at the line that uses the field." },
+      { type: 'fill', q: "Which key in VS Code steps into the method called on the current line while paused at a breakpoint?", answer: ["F11"],
+        explain: "F11 steps into, F10 steps over, F5 continues." }
+    ],
+    'version-control': [
+      { type: 'mcq', q: "What does a .meta file hold?",
+        options: ["The asset's GUID and import settings", "A backup copy of the asset", "The Git history of the asset", "The asset's thumbnail only"], answer: 0,
+        explain: "The GUID is how scenes and prefabs refer to the asset." },
+      { type: 'tf', q: "The .sln and .csproj files belong in the repository.", answer: false,
+        explain: "Unity writes them again on every machine, so the standard .gitignore leaves them out." },
+      { type: 'mcq', q: "Which tool, installed with the Unity Editor, merges scenes and prefabs by objects rather than lines?",
+        options: ["UnityYAMLMerge", "Git LFS", "The Profiler", "The Package Manager"], answer: 0,
+        explain: "UnityYAMLMerge, Smart Merge, understands the structure of Unity's YAML files." },
+      { type: 'mcq', q: "When should Git LFS be set up for a project's textures and sounds?",
+        options: ["Before the first large file is committed", "After the first release", "Only when the repository reaches 10 GB", "Never: Git handles large files well"], answer: 0,
+        explain: "Moving files to LFS later rewrites the history." }
+    ],
+    'profiling-performance': [
+      { type: 'fill', q: "What is the frame budget, in milliseconds, at 30 frames per second? Give one decimal.", answer: ["33.3"],
+        explain: "1000 / 30 = 33.3 ms." },
+      { type: 'mcq', q: "Which version of a physics query avoids allocating a new array every call?",
+        options: ["The NonAlloc version that fills a buffer you keep", "The one called from Update", "The one with the largest radius", "Any query called in FixedUpdate"], answer: 0,
+        explain: "NonAlloc and list-taking versions reuse memory you allocated once." },
+      { type: 'tf', q: "Incremental garbage collection makes collecting faster overall.", answer: false,
+        explain: "It spreads the same work over several frames, so the spikes are smaller; it does not do less work." },
+      { type: 'mcq', q: "Why can a game run fast in the Editor and slowly on a phone?",
+        options: ["The phone's CPU and GPU are slower, and the Editor numbers are not the device's", "Phones do not run C#", "The Profiler slows phones down", "The phone ignores the frame budget"], answer: 0,
+        explain: "Always profile a development build on the target device." }
+    ],
+    'playtesting-telemetry': [
+      { type: 'mcq', q: "A level has 0.6 deaths per attempt while the others have about 0.3. What do you look at next?",
+        options: ["Where along the level the deaths happen", "The average frame rate", "The players' names", "The level's file size"], answer: 0,
+        explain: "The positions show whether one spot or the whole level is too hard." },
+      { type: 'tf', q: "Counting rows of start events per level gives the number of players who reached each level.", answer: false,
+        explain: "That counts attempts; count distinct sessions, with nunique, for players." },
+      { type: 'mcq', q: "Which of these should a telemetry event never contain?",
+        options: ["The player's email address", "The level number", "The time since the attempt started", "A random session id"], answer: 0,
+        explain: "Design questions need data about play, not about people." },
+      { type: 'fill', q: "58 players start a level and 52 finish it. How many did the level lose?", answer: ["6"],
+        explain: "58 − 52 = 6." }
+    ],
+    'builds': [
+      { type: 'mcq', q: "What does a Windows build need to run on another computer?",
+        options: ["The whole build folder: the .exe, its _Data folder and the DLLs beside it", "Only the .exe", "The Unity Editor", "The project's Assets folder"], answer: 0,
+        explain: "The .exe is only a launcher; the game's data and the engine live in the files around it." },
+      { type: 'tf', q: "A Web build compressed with Brotli needs a web server that sends the right Content-Encoding header, or the Decompression Fallback option.", answer: true,
+        explain: "Without one or the other, the browser cannot read the compressed files." },
+      { type: 'fill', q: "Which scene index loads first when a build starts?", answer: ["0"],
+        explain: "The scene at the top of the Scene List, index 0." },
+      { type: 'mcq', q: "Which version comes after 1.4.2 for a bug fix that changes nothing else?",
+        options: ["1.4.3", "1.5.0", "2.0.0", "1.4.2.1"], answer: 0,
+        explain: "A patch release raises the last number." }
+    ],
+    'unity-tests': [
+      { type: 'mcq', q: "Why can a test assembly not test a script in Assets/Scripts that has no assembly definition?",
+        options: ["Assembly definitions cannot reference Assembly-CSharp, where such scripts go", "Tests only run in builds", "The script is not public", "Scripts must be in a Tests folder"], answer: 0,
+        explain: "Give the code under test its own assembly definition and reference it." },
+      { type: 'tf', q: "[TestCase] runs the same test method with different arguments, each shown as its own test.", answer: true,
+        explain: "It keeps a table of cases in one place." },
+      { type: 'mcq', q: "Which test needs to be a Play Mode test?",
+        options: ["A ball falling under gravity", "A damage formula", "Parsing a save file", "A state machine's transition table"], answer: 0,
+        explain: "Physics needs frames to run; the others are plain C#." },
+      { type: 'fill', q: "Which command-line argument names the file Unity writes the test results to?", answer: ["-testResults", "testResults"],
+        explain: "The results follow NUnit's XML format." }
+    ],
+    'capstone-platformer': [
+      { type: 'mcq', q: "Why keep the hero's run speed, jump speed and gravity scale in one place, such as a ScriptableObject?",
+        options: ["The level's gaps depend on them, so designers and code must read the same numbers", "Unity requires it", "It makes the hero faster", "So that they cannot be changed"], answer: 0,
+        explain: "Change one, and every gap in every level has to be checked again." },
+      { type: 'fill', q: "With 0.82 s in the air at 8 m/s, what is the widest gap, in whole tiles of 1 m, a jump clears?", answer: ["6"],
+        explain: "8 × 0.82 = 6.56 m, so 6 whole tiles." },
+      { type: 'mcq', q: "A slime walks off a ledge and falls. Which check is missing?",
+        options: ["A raycast down from just ahead of its feet", "A wall check", "A trigger collider", "Coyote time"], answer: 0,
+        explain: "Walls are checked ahead; ledges are checked below the next step." },
+      { type: 'tf', q: "Walking back past an earlier checkpoint should move the respawn point back to it.", answer: false,
+        explain: "Only a checkpoint further on moves the respawn point, so progress is never lost." }
+    ],
+    'capstone-arena': [
+      { type: 'mcq', q: "What does the stick's y value move the player along, in camera-relative movement?",
+        options: ["The camera's forward, flattened onto the ground", "World forward, +z", "The player's up direction", "The camera's up"], answer: 0,
+        explain: "Up on the stick moves away from the camera, whichever way it faces." },
+      { type: 'fill', q: "A first wave of 4 grows by 25% per wave. How many enemies does wave 3 have, rounded?", answer: ["6"],
+        explain: "4 × 1.25² = 6.25, which rounds to 6." },
+      { type: 'mcq', q: "Why spawn enemies at points at least a few metres from the player?",
+        options: ["So that the player has time to see them coming", "So that NavMesh works", "To save memory", "Because spawn points must be far apart"], answer: 0,
+        explain: "An enemy appearing on top of the player feels unfair." },
+      { type: 'tf', q: "A combo multiplier resets when the next kill comes later than the combo window.", answer: true,
+        explain: "That is what makes quick kills worth more." }
+    ]
+  });
+})(typeof globalThis !== 'undefined' ? globalThis : window);

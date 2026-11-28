@@ -1,0 +1,1608 @@
+/* Shipping: debugging, version control, profiling, playtesting, builds, tests and the two capstones. Lessons for
+ * Unity 6.4 (6000.4); see docs/COURSE_PLAN.md. */
+(function (global) {
+  const MLA = (global.MLA = global.MLA || {});
+
+  MLA.content.add([
+  // =====================================================================================
+  {
+    id: 'debugging',
+    branch: 'ship',
+    title: 'Debugging Unity Scripts',
+    short: 'Debugging',
+    level: 1,
+    minutes: 35,
+    prereqs: ['monobehaviour-lifecycle'],
+    tags: ['debugging', 'Console', 'Debug.Log', 'Debug.LogWarning', 'Debug.LogError', 'Debug.Assert', 'stack trace', 'breakpoint', 'VS Code', 'Attach to Unity', 'code optimization', 'Debug.DrawRay', 'Gizmos', 'OnDrawGizmosSelected', 'NullReferenceException', 'MissingReferenceException', 'UnassignedReferenceException', 'compiler errors'],
+    summary: 'Bugs are found by making the game show what it is doing. The Console collects messages from Debug.Log, warnings and errors, each with a stack trace that leads to the line that wrote it; Debug.Assert checks a rule and complains the moment it breaks; a debugger such as VS Code pauses the game at a breakpoint so that every variable can be read; and Gizmos and Debug.DrawRay draw ranges, directions and hits in the Scene view. Most errors a beginner meets are one of a few kinds, each with a usual cause.',
+    why: `Every game has bugs, and most of the time spent on them goes into finding where they are, not into fixing them. A few habits, reading the stack trace, logging with context, checking rules with asserts, stopping at a breakpoint and drawing what the code thinks it sees, turn a mysterious failure into a short search. They also make the next lessons possible: profiling and testing both start from seeing what the game is really doing.`,
+    objectives: [
+      'Read a Console message and its stack trace to find the line that caused it',
+      'Log, assert and draw from scripts to see what the game is doing',
+      'Pause a running game at a breakpoint in VS Code and inspect its variables',
+      'Recognise the common Unity errors and their usual causes'
+    ],
+    sections: [
+      { type: 'text', title: 'The Console and the stack trace', md: `The **Console** (**Window > General > Console**) lists every message: logs, warnings and errors, with counts for each kind in its toolbar, where each kind can be shown or hidden. **Collapse** merges identical messages, **Clear on Play** empties the list when Play mode starts, and **Error Pause** pauses the game at the first error.
+
+Selecting a message shows its **stack trace** below: the chain of method calls that led to it, newest first. Each line of your own code ends with its file and line number, and double-clicking the message opens your editor at that line:
+
+\`\`\`text
+NullReferenceException: Object reference not set to an instance of an object
+PlayerVitals.Heal (System.Int32 amount) (at Assets/Scripts/PlayerVitals.cs:12)
+Pickup.OnTriggerEnter (UnityEngine.Collider other) (at Assets/Scripts/Pickup.cs:9)
+\`\`\`
+
+Read it from the top: the exception happened in \`Heal\`, at line 12 of PlayerVitals.cs, which \`Pickup.OnTriggerEnter\` called from line 9 of Pickup.cs. Lines that point into Packages or the engine are usually not where the mistake is; the first line in your Assets folder usually is.` },
+      { type: 'image', title: 'An error in the Console', src: 'assets/images/unity/debugging-console.png', alt: "The Console in Play mode with two messages, a warning and an error: Health bar ready, No sprite set for the low-health flash; using the default, Healed 25: 60 to 85, and a selected NullReferenceException whose stack trace below reads ShotHealthBar.Start () (at Assets/Scripts/ShotHealthBar.cs:14), with the path shown as a link.", after: `A small test scene in Play mode. A health bar script logs a message and a warning, heals the player through PlayerVitals from later in this lesson, and then calls a method on a PlayerVitals field that was left empty in the Inspector. The counters at the right of the toolbar show 2 messages, 1 warning and 1 error. The selected error's trace has a single line, line 14 of ShotHealthBar.cs, and clicking the blue path opens the script there.` },
+      { type: 'text', title: 'Logging, asserting and drawing', md: `Scripts can report what they do:
+
+- \`Debug.Log(message, context)\`, \`Debug.LogWarning\` and \`Debug.LogError\` write to the Console. Passing a **context** object, usually \`this\`, makes the Editor highlight that object when you click the message, which matters when fifty enemies log the same text.
+- \`Debug.Assert(condition, message, context)\` logs an error only when the condition is false: a rule written down, such as "health stays between 0 and the maximum", that complains the moment it breaks instead of three scenes later.
+- \`Debug.DrawRay\` and \`Debug.DrawLine\` draw lines in the Scene view for a frame, or longer with a duration: aims, velocities, raycasts.
+- \`OnDrawGizmos\` and \`OnDrawGizmosSelected\` draw with the **Gizmos** class in the Scene view, even outside Play mode: a trigger's radius, a patrol route, a spawn area.
+
+Logging every frame from many objects floods the Console and slows the Editor. Log changes and rare events, and remove the noisy logs when the bug is found.` },
+      { type: 'code', title: 'A check that catches a bug early', md: `A health value with a bug: healing is never capped at the maximum. The check at the end of each frame is the one a \`Debug.Assert\` would make.`, code: `# A health component with a bug: healing is never capped at the maximum.
+max_health, health = 100, 60
+pickups = {12: [25], 30: [25, 25], 47: [10]}       # frame -> heals collected that frame
+for frame in range(1, 60):
+    for heal in pickups.get(frame, []):
+        health += heal                              # the bug: nothing like Mathf.Min(health, max_health)
+    if frame % 10 == 0 or frame in pickups:
+        print(f"frame {frame:2}: health {health}")
+    if not 0 <= health <= max_health:               # the check a Debug.Assert would make
+        print(f"frame {frame:2}: CHECK FAILED, health {health} is outside 0 to {max_health}")
+        break`, after: `Two heals in the same frame push health to 135, and the check fails on that very frame, with the values that broke it. Without the check, the wrong value would surface much later, as a health bar drawn past its frame or a boss that cannot die, far from its cause. Asserts cost almost nothing, and in builds without the development option they are left out altogether.`, predict: { type: 'mcq', q: 'On which frame does the check first fail?', options: ['Frame 30', 'Frame 12', 'Frame 47', 'It never fails'], answer: 0, explain: 'After frame 12 health is 85; on frame 30 two heals of 25 make 135, above 100.', expect: ['frame 30: CHECK FAILED, health 135 is outside 0 to 100'] } },
+      { type: 'code', title: 'The same check in Unity', lang: 'csharp', run: false, md: `PlayerVitals heals without going over the maximum, logs each heal with itself as the context, asserts the rule, draws its facing while the game runs and its pickup radius when selected. It reads no input; call Heal from a pickup.`, code: `using UnityEngine;
+
+public class PlayerVitals : MonoBehaviour
+{
+    [SerializeField] int maxHealth = 100;
+    [SerializeField] float pickupRadius = 1.5f;      // drawn in the Scene view when the object is selected
+    int health = 60;
+
+    public void Heal(int amount)
+    {
+        int before = health;
+        health = Mathf.Min(health + amount, maxHealth);                        // the fix: never above the maximum
+        Debug.Log("Healed " + amount + ": " + before + " to " + health, this); // click the message to find this object
+        Debug.Assert(health >= 0 && health <= maxHealth, "Health out of range", this);
+    }
+
+    void Update()
+    {
+        Debug.DrawRay(transform.position, transform.forward * 2f, Color.cyan);  // the facing, in the Scene view
+    }
+
+    void OnDrawGizmosSelected()
+    {
+        Gizmos.color = Color.green;
+        Gizmos.DrawWireSphere(transform.position, pickupRadius);
+    }
+}` },
+      { type: 'check', question: { type: 'mcq', q: 'A NullReferenceException\'s stack trace has three lines: one in a package, then two in Assets/Scripts. Where do you look first?', options: ['The first line in Assets/Scripts', 'The line in the package', 'The last line of the trace', 'The Console\'s toolbar'], answer: 0, explain: 'The trace runs from the newest call down; the first line in your own code is usually where the null was used.' } },
+      { type: 'text', title: 'Breakpoints in VS Code', md: `Logs show what you thought to print. A **debugger** pauses the running game on a line you choose, a **breakpoint**, and shows every variable in scope, the call stack, and the values of expressions you hover over. Setting up VS Code for Unity:
+
+1. In VS Code, install the **Unity** extension published by Microsoft; it brings the C# Dev Kit with it.
+2. In Unity, check in the Package Manager that the **Visual Studio Editor** package is version 2.0.20 or later, and choose Visual Studio Code as the **External Script Editor** in **Edit > Preferences > External Tools**.
+3. Open the scripts from Unity, with **Assets > Open C# Project** or by double-clicking a script, so that VS Code opens the whole project.
+
+To debug: click left of a line number to set a breakpoint, press **F5**, which attaches to the Unity Editor, and enter Play mode. Unity offers to switch its **code optimization** to **Debug** mode, which a debugger needs; the bug icon at the right of the status bar switches it too. When the line runs, the Editor freezes and VS Code shows the paused code: **F10** steps over the line, **F11** steps into the method it calls, and **F5** carries on.` },
+      { type: 'text', title: 'Common errors and their usual causes', md: `| Message | Usual cause |
+| --- | --- |
+| NullReferenceException | a reference was never set: an Inspector field left empty, or GetComponent that found nothing |
+| MissingReferenceException | the object was destroyed, but a script still holds and uses a reference to it |
+| IndexOutOfRangeException, ArgumentOutOfRangeException | an index past the end of an array or a list, often off by one |
+| error CS0103: The name does not exist | a typo, or a variable used outside the block that declares it |
+| error CS0246: The type or namespace could not be found | a missing using line, such as using UnityEngine.InputSystem, or a missing package |
+| The referenced script on this Behaviour is missing | a script was deleted or renamed, so the component lost it |
+
+Older tutorials mention **UnassignedReferenceException**, an error that named the empty Inspector field. In Unity 6.4 an empty field gives a plain NullReferenceException, as in the Console picture near the top of this lesson, so the line in the stack trace is what leads you to the field.
+
+While any script has a **compiler error** (CS followed by a number), Unity cannot compile the scripts, so Play mode will not start until the error is fixed. Errors that appear only while the game runs, the exceptions above, stop the method they happen in, but the rest of the game carries on.` },
+      { type: 'check', question: { type: 'mcq', q: 'After a refactor, Play mode will not start and the Console shows "error CS0246: The type or namespace name \'InputAction\' could not be found". What fixes it?', options: ['Add using UnityEngine.InputSystem; to the script', 'Assign the field in the Inspector', 'Switch to Debug mode', 'Clear the Console'], answer: 0, explain: 'CS0246 means the compiler cannot find the type; InputAction lives in the UnityEngine.InputSystem namespace.' } }
+    ],
+    when: `- Logs with a context object for rare events and state changes, such as a door opening or a wave starting.
+- Asserts for rules that must always hold: health within its range, a list never empty when used, a reference set.
+- A breakpoint when you need to see many values at one moment, or to step through a calculation line by line.
+- Gizmos for anything spatial: ranges, routes, spawn areas, the result of a raycast.`,
+    pitfalls: `- Reading the last line of a stack trace instead of the first line in your own code.
+- Logging every frame from many objects, which buries the message that matters and slows the Editor.
+- Leaving the Console's error button switched off, so that errors are hidden from the list.
+- Fixing a NullReferenceException by checking for null everywhere, instead of finding why the reference is empty.
+- Forgetting that a breakpoint freezes the whole Editor until you continue in the debugger.`,
+    takeaways: [
+      'The stack trace reads from the newest call down; the first line in your Assets folder is usually the place to look.',
+      'Debug.Log with a context, Debug.Assert for rules, Debug.DrawRay and Gizmos for space.',
+      'A debugger needs the Unity extension in VS Code, an attach (F5) and Unity in Debug code optimization.',
+      'Most runtime errors are a null, a destroyed object or an index out of range; compiler errors block Play mode.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'What does passing this as the second argument of Debug.Log do?', options: ['Clicking the message highlights the object that logged it', 'It logs only when the object is selected', 'It writes the message to a file', 'It logs an error instead of a message'], answer: 0, explain: 'The context object is pinged in the Hierarchy when you click the message.' },
+      { type: 'fill', q: 'Which key, in VS Code, steps over the current line while the game is paused at a breakpoint?', answer: ['F10'], explain: 'F10 steps over, F11 steps into, F5 continues.' },
+      { type: 'tf', q: 'While a script has a compiler error, Play mode can still start with the scripts as they were compiled last time.', answer: false, explain: 'Unity refuses to enter Play mode until compiler errors are fixed.' },
+      { type: 'mcq', q: 'A script keeps a reference to an enemy that was destroyed and then calls a method on it. Which error appears?', options: ['MissingReferenceException', 'NullReferenceException from a typo', 'error CS0103', 'IndexOutOfRangeException'], answer: 0, explain: 'Unity reports a destroyed object that is still used as a MissingReferenceException.' },
+      { type: 'mcq', q: 'Which method draws a trigger\'s radius in the Scene view only while its object is selected?', options: ['OnDrawGizmosSelected', 'Update with Debug.Log', 'OnGUI', 'Start'], answer: 0, explain: 'OnDrawGizmosSelected runs in the Editor for the selected object, even outside Play mode.' },
+      { type: 'match', q: 'Match each tool to what it is best at.', pairs: [['Debug.Log', 'A record of rare events'], ['Debug.Assert', 'Complaining when a rule breaks'], ['Breakpoint', 'Every variable at one moment'], ['Gizmos', 'Ranges and routes in the Scene view']], explain: 'Each shows a different side of what the code is doing.' }
+    ],
+    problems: [
+      {
+        id: 'stack-trace',
+        title: 'Find the Line in a Stack Trace',
+        difficulty: 'easy',
+        prompt: `A Unity error comes with a stack trace: one line per method call, newest first. Lines of your own code end with \`(at <path>:<line>)\`, where the path starts with \`Assets/\`; other lines point into packages or the engine, or have no location.
+
+Write \`top_frame(trace)\` that returns the location of the first line of the trace whose path starts with \`Assets/\`, as a tuple \`(path, line_number)\` with the line number as an int, or \`None\` if there is no such line.
+
+- The lines of \`trace\` are separated by \`"\\n"\`.
+- A location is the text between the last \`"(at "\` of a line and the \`")"\` that ends the line; the line number is after its last colon.
+
+Example: for a trace whose second line is \`PlayerVitals.Heal (System.Int32 amount) (at Assets/Scripts/PlayerVitals.cs:12)\`, the answer is \`("Assets/Scripts/PlayerVitals.cs", 12)\`.`,
+        starter: `def top_frame(trace):
+    last = trace.split("\\n")[-1]                  # the oldest call, not the first line in your code
+    place = last[last.rfind("(at ") + 4:-1]
+    path, _, number = place.rpartition(":")
+    return (path, int(number))`,
+        solution: `def top_frame(trace):
+    for line in trace.split("\\n"):
+        at = line.rfind("(at ")
+        if at < 0 or not line.endswith(")"):
+            continue
+        place = line[at + 4:-1]
+        path, _, number = place.rpartition(":")
+        if path.startswith("Assets/") and number.isdigit():
+            return (path, int(number))
+    return None`,
+        hints: ['Go through the lines from the first; skip any line without "(at ".', 'rpartition(":") splits at the last colon, so the path keeps any colon it has, and the line number is what is left.'],
+        explain: `This is what double-clicking a message in the Console does: it finds the first frame in the project and opens that file at that line. Reading from the top matters because the first frame is where the error happened; the frames below are the callers that led there. Package frames come first when your code passed a bad value into a package, as in the second test: the mistake is still in your line.`,
+        tests: [
+          { setup: 'T = "NullReferenceException: Object reference not set to an instance of an object\\nPlayerVitals.Heal (System.Int32 amount) (at Assets/Scripts/PlayerVitals.cs:12)\\nPickup.OnTriggerEnter (UnityEngine.Collider other) (at Assets/Scripts/Pickup.cs:9)"', call: 'top_frame(T)', expect: '("Assets/Scripts/PlayerVitals.cs", 12)' },
+          { setup: 'T = "ArgumentException: bad value\\nUnityEngine.InputSystem.InputAction.ReadValue () (at ./Library/PackageCache/com.unity.inputsystem@abc/InputSystem/Actions/InputAction.cs:1204)\\nGun.Update () (at Assets/Scripts/Combat/Gun.cs:31)"', call: 'top_frame(T)', expect: '("Assets/Scripts/Combat/Gun.cs", 31)' },
+          { call: 'top_frame("Healed 25: 60 to 85\\nUnityEngine.Debug:Log (object,UnityEngine.Object)")', expect: 'None' },
+          { name: 'a folder with a space', setup: 'T = "IndexOutOfRangeException: Index was outside the bounds of the array.\\nWaveSpawner.Next () (at Assets/Game Logic/WaveSpawner.cs:120)\\nWaveSpawner.Update () (at Assets/Game Logic/WaveSpawner.cs:44)"', call: 'top_frame(T)', expect: '("Assets/Game Logic/WaveSpawner.cs", 120)', hidden: true },
+          { name: 'an empty trace', call: 'top_frame("")', expect: 'None', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Console window reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/Console.html' },
+      { title: 'Debug C# code in Unity (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/managed-code-debugging.html' },
+      { title: 'Unity Development with VS Code (Visual Studio Code docs)', url: 'https://code.visualstudio.com/docs/other/unity' },
+      { title: 'Debug.Log (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Debug.Log.html' },
+      { title: 'Debug.Assert (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Debug.Assert.html' },
+      { title: 'MonoBehaviour.OnDrawGizmosSelected (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/MonoBehaviour.OnDrawGizmosSelected.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'version-control',
+    branch: 'ship',
+    title: 'Version Control for Unity Projects',
+    short: 'Version control',
+    level: 1,
+    minutes: 35,
+    prereqs: ['first-scene'],
+    tags: ['version control', 'Git', 'commit', 'branch', 'merge', '.gitignore', '.gitattributes', 'Git LFS', '.meta file', 'GUID', 'Library', 'Visible Meta Files', 'Force Text', 'Smart Merge', 'UnityYAMLMerge', 'merge conflict', 'git bisect'],
+    summary: 'Version control keeps every saved state of a project, so changes can be compared, undone and shared. A Unity project is committed as its Assets, Packages and ProjectSettings folders, with every .meta file, because the GUIDs inside them are how scenes and prefabs refer to assets; Library, Temp, Logs and builds are left out with a .gitignore. Large binary files go to Git LFS, scenes and prefabs are saved as text so that they can be merged, and teams avoid two people editing one scene at the same time.',
+    why: `A project without version control is one bad save away from losing days of work, and a team without it spends its time mailing files around. Unity adds traps of its own: a forgotten .meta file silently breaks every reference to an asset, a committed Library folder makes the repository huge, and two people editing the same scene can lose each other's changes. Knowing what to commit, and why, avoids all three.`,
+    objectives: [
+      'Choose which folders and files of a Unity project to commit, with a .gitignore',
+      'Explain how .meta files and their GUIDs hold a project\'s references together',
+      'Set up Git LFS for large binary files, and keep scenes mergeable'
+    ],
+    sections: [
+      { type: 'text', title: 'What to commit', md: `**Version control** records snapshots of a project, **commits**, each with a message, so that you can see what changed, go back, and work on **branches** that are **merged** later. Git is the most common choice; Unity also has its own service, Unity Version Control.
+
+A Unity project has a few top-level folders, and only three of them belong in the repository:
+
+| Folder | Commit it? | Why |
+| --- | --- | --- |
+| Assets | yes | your scenes, scripts, art and sounds, with their .meta files |
+| Packages | yes | manifest.json and packages-lock.json: which packages and versions the project uses |
+| ProjectSettings | yes | input, tags, layers, quality, physics and every other project setting |
+| Library | no | the imported versions of the assets, rebuilt by Unity from Assets; often gigabytes |
+| Temp, Logs, obj | no | made while Unity runs |
+| UserSettings | no | your own editor layout and preferences for this project |
+| Builds | no | the output of a build, which can be made again |
+
+A **.gitignore** file at the root of the project lists what Git leaves out. GitHub keeps a standard one for Unity; its first lines are:
+
+\`\`\`text
+/[Ll]ibrary/
+/[Tt]emp/
+/[Oo]bj/
+/[Bb]uild/
+/[Bb]uilds/
+/[Ll]ogs/
+/[Uu]ser[Ss]ettings/
+*.csproj
+*.sln
+\`\`\`
+
+The project files that VS Code reads, .csproj and .sln, are left out too: Unity writes them again on every machine.` },
+      { type: 'text', title: '.meta files and GUIDs', md: `Unity writes a **.meta** file next to every file and folder in Assets. It holds the asset's **GUID**, a unique identifier, and its import settings. Scenes and prefabs do not refer to assets by name or path but by GUID, so an asset can be renamed or moved inside Unity without breaking anything. That is also why the .meta files must be committed with their assets:
+
+- A file committed without its .meta gets a new GUID on the next machine that opens the project, and every reference to it there points at nothing.
+- A file deleted while its .meta stays behind leaves an orphan .meta in the repository.
+- Moving or renaming an asset outside Unity, in a file explorer, separates it from its .meta, unless you move the .meta too.
+
+**Edit > Project Settings > Version Control** sets the Mode; the default, **Visible Meta Files**, suits Git. **Edit > Project Settings > Editor > Asset Serialization** is **Force Text** by default, so scenes, prefabs and materials are saved as readable text, YAML, which Git can compare and merge.` },
+      { type: 'image', title: 'The Version Control mode', src: 'assets/images/unity/version-control-settings.png', alt: "The Project Settings window open at Version Control, whose only setting, Mode, reads Visible Meta Files; the list of settings pages on the left runs from Adaptive Performance to Visual Scripting.", after: `The Version Control page in a new Unity 6.4 project. With Visible Meta Files, the default, every .meta file is an ordinary file beside its asset, so Git sees it and commits it like any other file.` },
+      { type: 'image', title: 'Asset Serialization', src: 'assets/images/unity/version-control-serialization.png', alt: "The Editor page of Project Settings: under Asset Serialization, Mode reads Force Text and Reduce version control noise is ticked; the Unity Remote settings sit above it and Scene Handling below.", after: `Force Text, the default, saves scenes, prefabs and materials as YAML text. **Reduce version control noise**, ticked here, writes references and other short YAML structures on one line instead of wrapping them at 80 characters, which keeps the differences between two commits smaller.` },
+      { type: 'demo', title: 'How a scene finds its material', md: `What a scene file, a material and its .meta file hold, and what happens when the .meta is lost.`, demo: 'dg-meta-guid' },
+      { type: 'code', title: 'Checking a commit', md: `A list of files about to be committed, checked against Unity's ignore rules and for assets and .meta files that have lost their partner.`, code: `# Which files of a project belong in version control, and does every asset have its .meta file?
+IGNORED = ("Library/", "Temp/", "Logs/", "obj/", "UserSettings/", "Builds/")
+files = [
+    "Assets/Scenes/Level1.unity", "Assets/Scenes/Level1.unity.meta",
+    "Assets/Scripts/Player.cs", "Assets/Scripts/Player.cs.meta",
+    "Assets/Scripts/Enemy.cs",                                   # its .meta was never committed
+    "Assets/Art/hero.png.meta",                                  # the picture was deleted, its .meta was not
+    "Packages/manifest.json", "ProjectSettings/ProjectSettings.asset",
+    "Library/ArtifactDB", "Temp/UnityLockfile", "Logs/AssetImportWorker0.log",
+]
+kept = [f for f in files if not f.startswith(IGNORED)]
+print("commit:", len(kept), "of", len(files), "files")
+assets = [f for f in kept if f.startswith("Assets/") and not f.endswith(".meta")]
+metas = [f for f in kept if f.endswith(".meta")]
+print("assets without a .meta:", [a for a in assets if a + ".meta" not in metas])
+print(".meta without an asset:", [m for m in metas if m[:-5] not in assets])`, after: `Three files are left out by the ignore rules. Of the rest, Enemy.cs has no .meta, so a teammate's Unity would give it a new GUID and every prefab using that script would lose it; hero.png.meta has no picture, a leftover that Unity would delete on the next machine. Both are easy to catch before a commit and hard to trace after it.` },
+      { type: 'code', title: 'GUIDs from a script', lang: 'csharp', run: false, md: `An Editor script that prints the path and GUID of every asset selected in the Project window, the same GUID its .meta file holds. Save it in a folder called Editor; it adds **Tools > Show GUIDs of Selection** and reads no input.`, code: `using UnityEditor;
+using UnityEngine;
+
+public static class ShowGuids
+{
+    [MenuItem("Tools/Show GUIDs of Selection")]
+    static void Show()
+    {
+        foreach (Object asset in Selection.objects)
+        {
+            string path = AssetDatabase.GetAssetPath(asset);
+            Debug.Log(path + "  guid " + AssetDatabase.AssetPathToGUID(path), asset);
+        }
+    }
+}` },
+      { type: 'check', question: { type: 'mcq', q: 'A teammate pulls your commit and finds that a prefab has lost its script: "The referenced script on this Behaviour is missing". What did you most likely forget to commit?', options: ['The script\'s .meta file', 'The Library folder', 'The .sln file', 'UserSettings'], answer: 0, explain: 'Without the .meta, the script gets a new GUID on their machine, and the prefab still refers to the old one.' } },
+      { type: 'text', title: 'Large files and Git LFS', md: `Git keeps every version of every file forever, so a 200 MB texture changed ten times costs 2 GB in every copy of the repository. **Git LFS** (Large File Storage) stores large binary files on a separate server and keeps only small pointers in Git. A **.gitattributes** file says which files go to LFS:
+
+\`\`\`text
+*.psd filter=lfs diff=lfs merge=lfs -text
+*.png filter=lfs diff=lfs merge=lfs -text
+*.fbx filter=lfs diff=lfs merge=lfs -text
+*.wav filter=lfs diff=lfs merge=lfs -text
+*.unity merge=unityyamlmerge
+*.prefab merge=unityyamlmerge
+\`\`\`
+
+Run \`git lfs install\` once on each machine, and set this up before the first large file is committed: moving files to LFS later rewrites history.` },
+      { type: 'text', title: 'Merging scenes and prefabs', md: `Text serialization lets Git merge scenes, but two people moving objects in the same scene still edit the same lines and get a **merge conflict**, which is hard to resolve by hand in a long YAML file. Teams avoid it:
+
+- One person per scene at a time, or scenes split into parts loaded together, such as level geometry, lighting and gameplay.
+- Prefabs for anything that more than one scene uses, so that a change happens once, in the prefab file.
+- **Smart Merge**: Unity's **UnityYAMLMerge** tool, installed with the Editor in its Data/Tools folder, merges scenes and prefabs by objects rather than lines. Define it in Git's configuration as a merge driver called unityyamlmerge, which the \`merge=unityyamlmerge\` lines above select.
+- Small, frequent commits with clear messages, so that a change is easy to find, review and undo.` },
+      { type: 'check', question: { type: 'mcq', q: 'Why is the Library folder left out of version control?', options: ['Unity rebuilds it from Assets on every machine, and it can be huge', 'It holds passwords', 'Git cannot store binary files', 'Unity deletes it on every start'], answer: 0, explain: 'Library is a cache of imported assets: large, machine-specific and rebuilt automatically.' } }
+    ],
+    when: `- Version control from the first day of every project, even alone: it is the undo button for the whole project.
+- Git with the standard Unity .gitignore for most teams; Git LFS as soon as art and sound arrive.
+- Branches for features and experiments, merged back when they work.`,
+    pitfalls: `- Committing Library, Temp or Builds, which bloats the repository and causes needless conflicts.
+- Committing an asset without its .meta file, or a .meta without its asset.
+- Renaming or moving assets in a file explorer instead of in Unity.
+- Adding Git LFS after large files are already in the history.
+- Two people editing the same scene at the same time without Smart Merge.`,
+    takeaways: [
+      'Commit Assets, Packages and ProjectSettings; ignore Library, Temp, Logs, obj, UserSettings and Builds.',
+      'Every asset has a .meta file with its GUID; references use GUIDs, so the .meta files must be committed.',
+      'Force Text serialization makes scenes mergeable; UnityYAMLMerge merges them by objects.',
+      'Large binary files go to Git LFS, set up in .gitattributes before they are first committed.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'Which of these folders belongs in the repository?', options: ['ProjectSettings', 'Library', 'Temp', 'Logs'], answer: 0, explain: 'ProjectSettings holds the project\'s settings; the others are rebuilt or written while Unity runs.' },
+      { type: 'tf', q: 'Scenes refer to the assets they use by the assets\' GUIDs, not by their file names.', answer: true, explain: 'That is why renaming inside Unity is safe and losing a .meta file is not.' },
+      { type: 'fill', q: 'Which Git extension stores large binary files outside the repository and keeps pointers to them in Git? Give its short name.', answer: ['Git LFS', 'LFS', 'git lfs', 'git-lfs'], explain: 'Git Large File Storage.' },
+      { type: 'mcq', q: 'What is Asset Serialization set to by default, so that scenes can be merged?', options: ['Force Text', 'Force Binary', 'Mixed', 'Compressed'], answer: 0, explain: 'Force Text saves scenes, prefabs and materials as YAML text.' },
+      { type: 'mcq', q: 'You rename hero.png to player.png in a file explorer while Unity is closed, and leave hero.png.meta alone. What happens when Unity opens?', options: ['player.png gets a new GUID and references to the picture break', 'Unity renames the .meta to match', 'Nothing: references use the file name', 'Git refuses the change'], answer: 0, explain: 'Unity sees a new file without a .meta and an orphan .meta; the old GUID is lost.' },
+      { type: 'match', q: 'Match each file to its job.', pairs: [['.gitignore', 'What Git leaves out'], ['.gitattributes', 'Which files go to LFS and how they merge'], ['.meta', 'An asset\'s GUID and import settings'], ['manifest.json', 'The packages the project uses']], explain: 'Each small text file does one job.' }
+    ],
+    problems: [
+      {
+        id: 'meta-check',
+        title: 'Check the .meta Files',
+        difficulty: 'easy',
+        prompt: `Before a commit, every file and folder under \`Assets/\` needs its \`.meta\` file, and every \`.meta\` file needs its asset. Write \`meta_problems(paths)\` that takes a list of paths and returns a tuple \`(missing, orphans)\` of two sorted lists:
+
+- \`missing\`: paths under \`Assets/\` that are not .meta files and have no \`path + ".meta"\` in the list.
+- \`orphans\`: .meta files under \`Assets/\` whose asset, the path without the final \`.meta\`, is not in the list.
+
+Paths outside \`Assets/\`, such as \`Packages/manifest.json\`, have no .meta files and are ignored.
+
+Example: \`meta_problems(["Assets/Player.cs", "Assets/Player.cs.meta", "Assets/Enemy.cs"])\` returns \`(["Assets/Enemy.cs"], [])\`.`,
+        starter: `def meta_problems(paths):
+    missing = [p for p in paths if p + ".meta" not in paths]          # also flags the .meta files, and Packages
+    return (missing, [])`,
+        solution: `def meta_problems(paths):
+    under = [p for p in paths if p.startswith("Assets/")]
+    metas = {p for p in under if p.endswith(".meta")}
+    assets = {p for p in under if not p.endswith(".meta")}
+    missing = sorted(a for a in assets if a + ".meta" not in metas)
+    orphans = sorted(m for m in metas if m[:-5] not in assets)
+    return (missing, orphans)`,
+        hints: ['Split the paths under Assets/ into .meta files and the rest first.', 'm[:-5] removes the five characters of ".meta" from the end of a path.'],
+        explain: `Unity runs the same check every time it opens a project: it writes .meta files for assets that lack one, with new GUIDs, and deletes .meta files whose asset is gone. Done on one machine, that silently breaks references on every other machine, which is why the check belongs before the commit. Git hooks and continuous integration can run exactly this function on every push.`,
+        tests: [
+          { call: 'meta_problems(["Assets/Player.cs", "Assets/Player.cs.meta", "Assets/Enemy.cs"])', expect: '(["Assets/Enemy.cs"], [])' },
+          { call: 'meta_problems(["Assets/Art", "Assets/Art.meta", "Assets/Art/hero.png.meta", "Packages/manifest.json"])', expect: '([], ["Assets/Art/hero.png.meta"])' },
+          { call: 'meta_problems([])', expect: '([], [])' },
+          { name: 'both kinds, sorted', call: 'meta_problems(["Assets/C.cs.meta", "Assets/B.cs", "Assets/A.cs", "Assets/B.cs.meta", "Assets/Z.mat.meta"])', expect: '(["Assets/A.cs"], ["Assets/C.cs.meta", "Assets/Z.mat.meta"])', hidden: true },
+          { name: 'outside Assets is ignored', call: 'meta_problems(["ProjectSettings/TagManager.asset", "Packages/packages-lock.json", "Assets/Scenes", "Assets/Scenes.meta"])', expect: '([], [])', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Asset metadata (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/AssetMetadata.html' },
+      { title: 'Version control integrations (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/Versioncontrolintegration.html' },
+      { title: 'Smart merge (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/SmartMerge.html' },
+      { title: 'Unity.gitignore (GitHub\'s gitignore templates)', url: 'https://github.com/github/gitignore/blob/main/Unity.gitignore' },
+      { title: 'Git Large File Storage', url: 'https://git-lfs.com/' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'profiling-performance',
+    branch: 'ship',
+    title: 'Profiling and Performance',
+    short: 'Profiling',
+    level: 2,
+    minutes: 45,
+    prereqs: ['debugging'],
+    tags: ['performance', 'Profiler', 'CPU Usage', 'Timeline', 'Hierarchy', 'GC Alloc', 'frame budget', 'frame time', 'frames per second', '1% low', 'CPU bound', 'GPU bound', 'garbage collection', 'incremental GC', 'object pooling', 'ObjectPool', 'ProfilerMarker', 'pandas'],
+    summary: 'A game feels smooth when every frame fits its budget: 16.67 ms at 60 frames per second. The Profiler shows where each frame\'s time goes, on the CPU and the GPU, which methods take it, and which allocate memory. An average frame rate hides the spikes players notice, so look at the slowest frames too; in Unity, common causes are too much work per frame and the garbage collector cleaning up after allocations, which object pooling and allocation-free code avoid.',
+    why: `Players forgive simple graphics much more readily than stutter. A game that averages 80 frames per second but stalls for 20 ms every few seconds feels worse than a steady 60, and guessing at the cause wastes days. Measuring first, with the Profiler and with numbers like the slowest 1% of frames, shows what to fix and proves the fix worked.`,
+    objectives: [
+      'Turn a frame rate into a frame budget, and judge frame times by their slowest frames as well as their average',
+      'Find the methods that take a frame\'s time and allocate memory with the Profiler',
+      'Avoid garbage collection spikes with object pooling and allocation-free code'
+    ],
+    sections: [
+      { type: 'text', title: 'Frame budgets', md: `At a target frame rate, every frame has a **budget** of milliseconds:
+
+$$ budget = 1000 / fps $$
+:::where
+budget — the time one frame may take, in milliseconds
+fps — the target frame rate, in frames per second
+:::
+
+That is 33.3 ms at 30 fps, 16.67 ms at 60, 8.33 ms at 120. Within it, the CPU runs scripts, physics, animation and the work of preparing draw calls, while the GPU draws; they work side by side, so the frame takes about as long as the slower of the two. A game is **CPU-bound** when the CPU is the slower one, and lowering the render scale then changes nothing; it is **GPU-bound** when the GPU is, and optimising scripts changes nothing.
+
+Averages mislead. A frame rate of 80 can hide frames of 20 ms or more, and those are what players feel as stutter. Measure the **slowest 1% of frames** as well, often reported as the "1% low" frame rate.` },
+      { type: 'text', title: 'The Profiler', md: `**Window > Analysis > Profiler** records every frame while the game runs in the Editor or in a development build. Its chart shows the frame times over the last few hundred frames, stacked by area: scripts, rendering, physics, garbage collection and more; click a frame to see inside it.
+
+- The **CPU Usage** module's details pane shows the frame as a **Timeline** of the threads, or as a **Hierarchy** table of every call, with its **Total** and **Self** times in milliseconds, how many **Calls**, and how many bytes it allocated, **GC Alloc**.
+- Sort the Hierarchy by Total ms to find what takes the frame, and by GC Alloc to find what makes garbage.
+- **ProfilerMarker**s, from \`Unity.Profiling\`, label your own sections so they show up by name: \`static readonly ProfilerMarker think = new ProfilerMarker("EnemyAI.Think");\` and \`using (think.Auto()) { ... }\` around the work.
+- **Deep Profile** records every C# method, at a large cost to speed; use it briefly, to narrow down a slow area.
+
+The Editor itself adds overhead; confirm what you find in a development build on the target device.` },
+      { type: 'code', title: 'Reading 1200 frames', md: `The bundled dataset frame_times_synthetic.csv holds 1200 frames of a made-up wave shooter: the enemies alive, the CPU and GPU times, the frame time, the garbage allocated, and whether the garbage collector ran. The questions a profiler session answers, in numbers:`, code: `import pandas as pd
+
+frames = pd.read_csv("data/frame_times_synthetic.csv")   # synthetic, made by tools/make-datasets.py
+budget = 1000 / 60                                        # 16.67 ms for 60 frames per second
+slow = frames[frames.frame_ms > budget]
+print(f"{len(frames)} frames, average {frames.frame_ms.mean():.2f} ms = {1000 / frames.frame_ms.mean():.1f} fps")
+print(f"over the {budget:.2f} ms budget: {len(slow)} frames")
+print(f"  with a garbage collection: {int(slow.gc_collect.sum())}")
+print(f"  with 45 or more enemies:   {(slow.enemies >= 45).sum()}")
+worst = frames.frame_ms.nlargest(len(frames) // 100)     # the slowest 1% of frames
+print(f"slowest 1%: average {worst.mean():.2f} ms = {1000 / worst.mean():.1f} fps")
+print(f"CPU slower than GPU in {(frames.cpu_ms > frames.gpu_ms).mean():.0%} of frames")`, after: `The average says 82.5 fps, comfortably above 60, yet 45 frames miss the budget and the slowest 1% run at 52 fps. Nearly all the slow frames come at the peaks of the waves, with 45 or more enemies, and five of them also had a garbage collection. The CPU is the slower side in 93% of frames, so the work is in the scripts: making the enemies cheaper, and allocating less, would help; lowering the render scale would not.`, predict: { type: 'mcq', q: 'The average frame rate of these 1200 frames is above 80 fps. How many frames do you expect to miss the 16.67 ms budget?', options: ['Dozens', 'None, the average is well above 60', 'Exactly one', 'More than half'], answer: 0, explain: 'An average hides the slow frames; here 45 frames are over budget.', expect: ['over the 16.67 ms budget: 45 frames'] } },
+      { type: 'chart', title: 'Second by second', md: `The average frame time and the slowest frame in each second of the 1200 frames, with the 16.67 ms budget.`, chart: { kind: 'line', x: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], series: [
+        { name: 'Average frame', y: [7.89, 9.39, 10.99, 12.75, 10.57, 9.16, 10.68, 12.48, 13.8, 11.36, 10.32, 12.0, 13.81, 15.24, 12.3, 11.86, 13.22, 14.87, 16.51, 13.32] },
+        { name: 'Slowest frame', y: [9.01, 10.7, 12.23, 19.52, 14.16, 10.32, 11.94, 19.57, 14.99, 15.61, 11.44, 13.14, 22.41, 16.61, 16.55, 20.67, 14.77, 16.31, 24.29, 18.14] }
+      ], hlines: [{ y: 16.67, label: '60 fps budget' }], xLabel: 'Second of play', yLabel: 'Frame time (ms)' }, after: `Every second's average stays under the budget, so an average frame-rate counter would look fine all the way. The slowest frames tell a different story: in six of the twenty seconds one frame breaks the budget, by up to 7.6 ms, and the four waves build up to the worst one in second 19. Numbers from tools/charts/frame_times.py.` },
+      { type: 'demo', title: 'A running average of frame times', md: `A frame-time counter smooths the numbers so that they can be read. Step through it on 24 frames around a garbage collection, or on your own data: pick a column for the frame and one for its time.`, demo: 'walk-frame-smoothing' },
+      { type: 'text', title: 'Garbage collection', md: `C# objects created with \`new\` live on the **managed heap**. When nothing refers to them any more they become **garbage**, and the **garbage collector** finds and frees them. Unity uses **incremental** collection by default, spreading the work over several frames, but a heap that fills quickly still forces long collections, and every allocation costs time anyway.
+
+Common sources of garbage every frame:
+
+- Strings built in Update, such as \`"Score: " + score\` for a label that changes every frame; update text only when the value changes.
+- New lists and arrays in Update, LINQ queries, and lambdas that capture variables.
+- \`GetComponents\`, \`FindObjectsByType\` and physics queries that return new arrays; the NonAlloc and list-taking versions fill a list you keep.
+- Instantiate and Destroy for things that come and go all the time: bullets, hit effects, enemies.
+
+The Profiler's GC Alloc column shows which calls allocate. Aim for zero bytes in a normal gameplay frame.` },
+      { type: 'image', title: 'Garbage in the Profiler', src: 'assets/images/unity/profiling-performance-gc-alloc.png', alt: "The Profiler after recording a scene in Play mode, stopped on one frame: the CPU Usage and Rendering charts at the top, and below them the Hierarchy view sorted by GC Alloc and opened down to BehaviourUpdate, where ShotGarbage.Update() allocates 0.9 KB in 4 GC.Alloc calls while DebugUpdater.Update() and BulletPool.Update() allocate 0 B.", after: `A test scene recorded in the Editor and then stopped. ShotGarbage does two of the things in the list above in every Update: it builds "Score: " + score and a new list of 64 positions. That makes four allocations, 0.9 KB, in every frame, and sorting by GC Alloc puts its line at the top. BulletPool, the pool in the next section, fires a bullet every 0.1 s and allocates nothing. The arrows open the Hierarchy level by level: PlayerLoop, UpdateScene, Update.ScriptRunBehaviourUpdate and BehaviourUpdate, which lists the Update of every script.` },
+      { type: 'code', title: 'An object pool for bullets', lang: 'csharp', run: false, md: `**Object pooling** reuses objects instead of creating and destroying them: a bullet that has expired is switched off and put back, and the next shot takes it out again. Unity's \`ObjectPool<T>\` does the bookkeeping. BulletPool fires a bullet every 0.1 s from its own position and returns each one after 1.5 s; it reads no input.`, code: `using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Pool;
+
+public class BulletPool : MonoBehaviour
+{
+    [SerializeField] GameObject bulletPrefab;
+    [SerializeField] float fireInterval = 0.1f;
+    [SerializeField] float lifetime = 1.5f;
+    [SerializeField] float speed = 20f;
+    ObjectPool<GameObject> pool;
+    readonly Queue<(GameObject bullet, float expires)> live = new();
+    float nextShot;
+
+    void Awake()
+    {
+        pool = new ObjectPool<GameObject>(
+            createFunc: () => Instantiate(bulletPrefab),     // only when the pool is empty
+            actionOnGet: b => b.SetActive(true),
+            actionOnRelease: b => b.SetActive(false),
+            actionOnDestroy: b => Destroy(b),
+            collectionCheck: true,                             // catches a bullet released twice
+            defaultCapacity: 20, maxSize: 100);
+    }
+
+    void Update()
+    {
+        if (Time.time >= nextShot)
+        {
+            nextShot = Time.time + fireInterval;
+            GameObject bullet = pool.Get();
+            bullet.transform.SetPositionAndRotation(transform.position, transform.rotation);
+            live.Enqueue((bullet, Time.time + lifetime));
+        }
+        while (live.Count > 0 && live.Peek().expires <= Time.time)
+            pool.Release(live.Dequeue().bullet);               // back to the pool, not destroyed
+
+        foreach (var (bullet, _) in live)
+            bullet.transform.position += bullet.transform.forward * speed * Time.deltaTime;
+    }
+}` },
+      { type: 'check', question: { type: 'mcq', q: 'The Profiler shows a game is GPU-bound. Which change is most likely to help?', options: ['Lower the Render Scale or the shadow settings', 'Optimise the enemy AI scripts', 'Pool the bullets', 'Remove Debug.Log calls'], answer: 0, explain: 'When the GPU is the slower side, only less drawing work shortens the frame.' } }
+    ],
+    when: `- Profile before optimising, and again after, to prove the change helped.
+- Watch the slowest frames, not only the average; set a budget per platform and keep frames inside it.
+- Pool objects that are created and destroyed often; keep gameplay frames free of allocations.`,
+    pitfalls: `- Optimising by guesswork, or code that never shows up in the Profiler.
+- Judging performance by the average frame rate alone.
+- Building strings, lists or LINQ queries in Update for things that rarely change.
+- Trusting Editor numbers for a phone: profile a development build on the device.
+- Leaving Deep Profile on, which makes every frame far slower than in the real game.`,
+    takeaways: [
+      'The frame budget is 1000 / fps milliseconds: 16.67 ms at 60 fps.',
+      'Averages hide stutter: report the slowest 1% of frames, or the frames over budget.',
+      'The Profiler\'s CPU Usage Hierarchy shows where time goes and, in GC Alloc, what makes garbage.',
+      'Object pools and allocation-free code keep the garbage collector quiet.'
+    ],
+    quiz: [
+      { type: 'fill', q: 'What is the frame budget, in milliseconds, at 120 frames per second? Give two decimals.', answer: ['8.33'], explain: '1000 / 120 = 8.33 ms.' },
+      { type: 'mcq', q: 'Which Profiler column shows how many bytes a call allocated on the managed heap?', options: ['GC Alloc', 'Self ms', 'Calls', 'Total'], answer: 0, explain: 'GC Alloc lists the bytes allocated, the garbage the collector will have to clean up.' },
+      { type: 'tf', q: 'A game that averages 90 frames per second cannot have frames over the 60 fps budget.', answer: false, explain: 'An average hides spikes; a few slow frames barely move it.' },
+      { type: 'mcq', q: 'What does an object pool do with a bullet that has hit something?', options: ['Switches it off and keeps it for the next shot', 'Destroys it at once', 'Leaves it where it hit', 'Moves it to another scene'], answer: 0, explain: 'Reusing objects avoids the allocation and the garbage of Instantiate and Destroy.' },
+      { type: 'mcq', q: 'Which line, run in Update every frame, allocates garbage every frame?', options: ['label.text = "Score: " + score;', 'transform.position += velocity * Time.deltaTime;', 'if (health <= 0) Die();', 'timer -= Time.deltaTime;'], answer: 0, explain: 'Concatenating a string creates a new string each time; the others work on values only.' },
+      { type: 'match', q: 'Match each symptom to its likely cause.', pairs: [['A spike every few seconds, with GC in the chart', 'Garbage collection'], ['Lower render scale helps', 'GPU-bound'], ['Frame time grows with the number of enemies', 'Per-enemy script work'], ['Slow only in the Editor', 'Editor overhead or Deep Profile']], explain: 'The Profiler tells these apart.' }
+    ],
+    problems: [
+      {
+        id: 'frame-report',
+        title: 'A Frame-Time Report',
+        difficulty: 'medium',
+        prompt: `Write \`frame_report(times_ms, fps=60)\` that summarises a list of frame times, in milliseconds, as a tuple \`(average_fps, slow_frames, low_fps)\`:
+
+- \`average_fps\`: 1000 divided by the mean frame time, rounded to 1 decimal.
+- \`slow_frames\`: how many frames take longer than the budget, \`1000 / fps\` milliseconds.
+- \`low_fps\`: the "1% low": take the slowest \`len(times_ms) // 100\` frames, but at least one frame, and return 1000 divided by their mean time, rounded to 1 decimal.
+
+Example: \`frame_report([10, 10, 10, 40])\` returns \`(57.1, 1, 25.0)\`: the mean is 17.5 ms, one frame is over 16.67 ms, and the slowest frame, 40 ms, means 25 fps.`,
+        starter: `def frame_report(times_ms, fps=60):
+    average_fps = round(1000 / (sum(times_ms) / len(times_ms)), 1)
+    return (average_fps, 0, average_fps)          # as if the average told the whole story`,
+        solution: `def frame_report(times_ms, fps=60):
+    budget = 1000 / fps
+    average_fps = round(1000 / (sum(times_ms) / len(times_ms)), 1)
+    slow = sum(1 for t in times_ms if t > budget)
+    count = max(1, len(times_ms) // 100)
+    worst = sorted(times_ms, reverse=True)[:count]
+    low_fps = round(1000 / (sum(worst) / count), 1)
+    return (average_fps, slow, low_fps)`,
+        hints: ['sorted(times_ms, reverse=True) puts the slowest frames first.', 'max(1, n // 100) gives at least one frame even for short lists.'],
+        explain: `Benchmarks report the 1% low for the same reason this lesson does: two games with the same average can feel completely different, and the slowest frames are the difference. Counting frames over budget is the simplest test of the same idea, and a good number to track in automated performance tests from build to build.`,
+        tests: [
+          { call: 'frame_report([10, 10, 10, 40])', expect: '(57.1, 1, 25.0)' },
+          { call: 'frame_report([16, 16, 16, 16])', expect: '(62.5, 0, 62.5)' },
+          { call: 'frame_report([12.5] * 199 + [50])', expect: '(78.8, 1, 32.0)' },
+          { name: 'a 120 fps target', call: 'frame_report([8] * 300 + [40, 30, 20], 120)', expect: '(121.7, 3, 33.3)', hidden: true },
+          { name: 'right at the budget', call: 'frame_report([16.67, 16.66, 16.68])', expect: '(60.0, 2, 60.0)', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Unity Profiler (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/Profiler.html' },
+      { title: 'CPU Usage Profiler module reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/ProfilerCPU.html' },
+      { title: 'Garbage collection modes (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/performance-incremental-garbage-collection.html' },
+      { title: 'ObjectPool<T> (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Pool.ObjectPool_1.html' },
+      { title: 'ProfilerMarker (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Unity.Profiling.ProfilerMarker.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'playtesting-telemetry',
+    branch: 'ship',
+    title: 'Playtesting with Numbers',
+    short: 'Playtesting',
+    level: 2,
+    minutes: 40,
+    prereqs: ['debugging'],
+    tags: ['playtesting', 'telemetry', 'analytics', 'event log', 'CSV', 'Application.persistentDataPath', 'session', 'funnel', 'difficulty spike', 'death heatmap', 'pandas', 'groupby', 'privacy', 'consent'],
+    summary: 'Watching people play shows what confuses them; logging what they do shows how many hit the same wall, and where. A game can write events, such as an attempt starting, a death with its position, a level completed or a player quitting, to a file in Application.persistentDataPath, and pandas turns those files into a funnel of how many players reach and finish each level, deaths per attempt, and the exact spots where players die. Telemetry needs the players\' consent and no personal data.',
+    why: `Designers are the worst judges of their own difficulty: they know every jump. A handful of playtesters, logged, shows where the game loses people, often at a single obstacle the designer never noticed was hard. Turning those logs into a few numbers and a chart is quick with pandas, and it settles arguments that opinions cannot.`,
+    objectives: [
+      'Log gameplay events from Unity to a CSV file, without personal data',
+      'Read an event log with pandas and build a funnel of players per level',
+      'Find a difficulty spike from deaths per attempt and where the deaths happen'
+    ],
+    sections: [
+      { type: 'text', title: 'Watching and counting', md: `A **playtest** puts the game in front of people who have not seen it. Watching them, silently, shows where they hesitate and what they misunderstand. **Telemetry**, events the game records as it is played, adds what watching cannot: counts across many players, exact positions and times, and a record that can be read later.
+
+Keep the events few and meaningful, each one a row with the same columns:
+
+| Column | Example | Meaning |
+| --- | --- | --- |
+| session | s07 | a random id for one play session: no name, no account, no device id |
+| level | 3 | where the event happened |
+| attempt | 2 | which try at the level |
+| event | death | start, death, complete or quit |
+| time_s | 8.4 | seconds since the attempt started |
+| x_m | 42.6 | how far along the level, in metres |
+
+Ask players before recording, say what is recorded, and keep it anonymous. Data about play, not about people, answers the design questions.` },
+      { type: 'code', title: 'A logger in Unity', lang: 'csharp', run: false, md: `PlaytestLogger writes one CSV row per event to a file in **Application.persistentDataPath**, the folder each platform gives a game for its own files, where [the saving lesson](#/concept/game-state-saving) keeps its save files too. It survives scene loads, numbers the attempts at each level, and writes decimals with a dot whatever the computer's language. Other scripts call \`PlaytestLogger.Instance.StartAttempt(level)\` and \`Log("death", x)\`; it reads no input.`, code: `using System;
+using System.Globalization;
+using System.IO;
+using UnityEngine;
+
+public class PlaytestLogger : MonoBehaviour
+{
+    public static PlaytestLogger Instance { get; private set; }
+    string session;
+    StreamWriter writer;
+    int level, attempt;
+    float attemptStart;
+
+    void Awake()
+    {
+        if (Instance != null) { Destroy(gameObject); return; }
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+        session = Guid.NewGuid().ToString("N").Substring(0, 8);        // random: nothing about the player
+        string path = Path.Combine(Application.persistentDataPath, "playtest_" + session + ".csv");
+        writer = new StreamWriter(path) { AutoFlush = true };
+        writer.WriteLine("session,level,attempt,event,time_s,x_m");
+    }
+
+    public void StartAttempt(int levelNumber)
+    {
+        if (levelNumber != level) { level = levelNumber; attempt = 0; }
+        attempt++;
+        attemptStart = Time.time;
+        Log("start", 0f);
+    }
+
+    public void Log(string eventName, float x)
+    {
+        string time = (Time.time - attemptStart).ToString("0.0", CultureInfo.InvariantCulture);
+        writer.WriteLine(string.Join(",", session, level, attempt, eventName, time, x.ToString("0.0", CultureInfo.InvariantCulture)));
+    }
+
+    void OnApplicationQuit() => writer?.Dispose();
+}` },
+      { type: 'text', title: 'Funnels and spikes', md: `Two questions come first:
+
+- **Where do players stop?** A **funnel** counts, for each level, how many players started it and how many finished it. The drop from one level to the next is the share of players the game lost there.
+- **Where is it too hard?** **Deaths per attempt** at each level shows difficulty, and the positions of the deaths show the exact spot: a cluster at one distance is one obstacle, not a whole level.
+
+\`groupby\` in pandas answers both: group the events by level, then count rows, or distinct sessions with \`nunique\`.` },
+      { type: 'code', title: 'Reading 60 playtests', md: `The bundled dataset playtest_sessions_synthetic.csv is the event log of 60 made-up players of a five-level platformer, with the columns of the table above.`, code: `import pandas as pd
+
+events = pd.read_csv("data/playtest_sessions_synthetic.csv")   # synthetic, made by tools/make-datasets.py
+per_level = pd.DataFrame({
+    "players": events[events.event == "start"].groupby("level").session.nunique(),
+    "finished": events[events.event == "complete"].groupby("level").session.nunique(),
+    "attempts": events[events.event == "start"].groupby("level").size(),
+    "deaths": events[events.event == "death"].groupby("level").size(),
+    "quits": events[events.event == "quit"].groupby("level").size(),
+}).fillna(0).astype(int)
+per_level["deaths per attempt"] = (per_level.deaths / per_level.attempts).round(2)
+print(per_level.to_string())
+deaths3 = events[(events.event == "death") & (events.level == 3)]
+print("level 3 deaths by metre:", deaths3.x_m.round().value_counts().sort_index().to_dict())`, after: `Level 3 stands out on every count: 121 attempts for 58 players, 0.57 deaths per attempt against 0.35 at most elsewhere, and 6 of the 13 quits. The positions say why: 58 of its 69 deaths happen between 41 and 44 m, at one jump. The fix is that jump, a wider platform or a checkpoint just before it, not the whole level. The next playtest checks whether the cluster has gone.`, predict: { type: 'mcq', q: 'Which level do you expect to have the most deaths per attempt?', options: ['Level 3', 'Level 5, the last one', 'Level 1', 'They are all about the same'], answer: 0, explain: 'The data has a spike at level 3: 0.57 deaths per attempt.', expect: ['3           58        52       121      69      6                0.57'] } },
+      { type: 'chart', title: 'The funnel', md: `Players who started and players who finished each level, from the same 60 sessions.`, chart: { kind: 'bar', x: ['Level 1', 'Level 2', 'Level 3', 'Level 4', 'Level 5'], series: [
+        { name: 'Started', y: [60, 60, 58, 52, 50] },
+        { name: 'Finished', y: [60, 58, 52, 50, 47] }
+      ], xLabel: 'Level', yLabel: 'Players' }, after: `Every bar pair is a step of the funnel: each level loses the players who started but did not finish it. Level 3 loses 6 of its 58 players, the largest drop, and those players never see levels 4 and 5, so a fix at level 3 is worth more than any polish later in the game. Numbers from tools/charts/playtest_funnel.py.` },
+      { type: 'check', question: { type: 'mcq', q: 'Deaths at one level cluster between 41 and 44 m. What does that suggest?', options: ['One obstacle near 42 m is too hard', 'The whole level is too long', 'The players were not paying attention', 'The logger is broken'], answer: 0, explain: 'A tight cluster of positions points at one spot; spread-out deaths would point at the whole level.' } }
+    ],
+    when: `- Telemetry in every playtest build, with consent, from the first playable level onwards.
+- Funnels to find where players stop; deaths per attempt and death positions to find why.
+- The same analysis after each change, to check that a fix worked and did not move the problem.`,
+    pitfalls: `- Logging names, emails or device ids: a random session id answers every design question.
+- Logging without asking, or without saying what is recorded.
+- Writing decimals with the computer's language settings, so that 42,6 breaks the CSV columns.
+- Reading averages over all players when the problem is at one spot for some of them.
+- Changing several things at once, so that the next playtest cannot say which change helped.`,
+    takeaways: [
+      'Log few, meaningful events with the same columns: session, level, attempt, event, time and position.',
+      'A funnel shows where players stop; deaths per attempt and their positions show where it is too hard.',
+      'pandas groupby with size and nunique turns an event log into these tables in a few lines.',
+      'Ask for consent and keep telemetry anonymous.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'Where should a Unity game write its own log files?', options: ['Application.persistentDataPath', 'The Assets folder', 'The Library folder', 'The desktop'], answer: 0, explain: 'persistentDataPath is the folder each platform gives a game for its own files; Assets does not exist in a build.' },
+      { type: 'fill', q: 'A level was started by 50 players and finished by 40. What fraction of its players did it lose? Give a decimal.', answer: ['0.2', '.2', '0.20'], explain: '10 of 50 = 0.2.' },
+      { type: 'tf', q: 'A random session id is enough to group events by play session; no name or device id is needed.', answer: true, explain: 'The design questions are about play, not about people.' },
+      { type: 'mcq', q: 'Which pandas call counts the distinct sessions in each level?', options: ['events.groupby("level").session.nunique()', 'events.groupby("level").size()', 'events.session.sum()', 'events.level.mean()'], answer: 0, explain: 'nunique counts distinct values; size counts rows, so it counts attempts or events instead.' },
+      { type: 'mcq', q: 'Why does the logger format numbers with CultureInfo.InvariantCulture?', options: ['So that decimals are written with a dot, whatever the computer\'s language', 'To make the file smaller', 'To hide the player\'s name', 'To write faster'], answer: 0, explain: 'Some languages write 42,6 for 42.6, which would split one column into two in a CSV file.' },
+      { type: 'match', q: 'Match each question to the number that answers it.', pairs: [['Where do players stop playing?', 'The funnel of started and finished'], ['Which level is hardest?', 'Deaths per attempt'], ['Which obstacle is the problem?', 'The positions of the deaths'], ['Did the fix work?', 'The same numbers in the next playtest']], explain: 'Each question has its own measure.' }
+    ],
+    problems: [
+      {
+        id: 'level-funnel',
+        title: 'Build the Funnel',
+        difficulty: 'medium',
+        prompt: `Write \`funnel(events)\` that turns an event log into a funnel. Each event is a tuple \`(session, level, event)\`, where \`event\` is \`"start"\`, \`"death"\`, \`"complete"\` or \`"quit"\`.
+
+Return a list with one tuple \`(level, started, finished)\` per level that has at least one start, sorted by level, where \`started\` is the number of different sessions with a \`"start"\` at that level, and \`finished\` the number of different sessions with a \`"complete"\` there. A session that starts a level three times still counts once.
+
+Example: with \`[("a", 1, "start"), ("a", 1, "complete"), ("b", 1, "start"), ("b", 1, "death"), ("b", 1, "start"), ("b", 1, "complete"), ("a", 2, "start"), ("a", 2, "death"), ("a", 2, "quit")]\`, the result is \`[(1, 2, 2), (2, 1, 0)]\`.`,
+        starter: `def funnel(events):
+    counts = {}
+    for session, level, event in events:
+        if event == "start":
+            counts[level] = counts.get(level, 0) + 1   # counts attempts, not players, and never the finishers
+    return [(level, n, 0) for level, n in sorted(counts.items())]`,
+        solution: `def funnel(events):
+    started, finished = {}, {}
+    for session, level, event in events:
+        if event == "start":
+            started.setdefault(level, set()).add(session)
+        elif event == "complete":
+            finished.setdefault(level, set()).add(session)
+    return [(level, len(started[level]), len(finished.get(level, ()))) for level in sorted(started)]`,
+        hints: ['Keep a set of sessions per level, so that a session counts once however many times it starts.', 'dict.setdefault(level, set()).add(session) creates the set the first time a level appears.'],
+        explain: `Sets do the work that nunique does in pandas: they count each session once. A funnel built from attempts instead of players would make the hardest level look like the most popular one, the mistake the starter makes. Every analytics service draws this same chart; building it from the raw events shows exactly what it counts.`,
+        tests: [
+          { call: 'funnel([("a", 1, "start"), ("a", 1, "complete"), ("b", 1, "start"), ("b", 1, "death"), ("b", 1, "start"), ("b", 1, "complete"), ("a", 2, "start"), ("a", 2, "death"), ("a", 2, "quit")])', expect: '[(1, 2, 2), (2, 1, 0)]' },
+          { call: 'funnel([])', expect: '[]' },
+          { call: 'funnel([("x", 3, "start"), ("y", 1, "start"), ("x", 3, "complete"), ("y", 1, "death")])', expect: '[(1, 1, 0), (3, 1, 1)]' },
+          { name: 'many attempts by one player', call: 'funnel([("p", 2, "start")] * 5 + [("p", 2, "complete")])', expect: '[(2, 1, 1)]', hidden: true },
+          { name: 'three players, two levels', call: 'funnel([(s, 1, "start") for s in "abc"] + [(s, 1, "complete") for s in "ab"] + [(s, 2, "start") for s in "ab"] + [("a", 2, "complete")])', expect: '[(1, 3, 2), (2, 2, 1)]', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Application.persistentDataPath (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Application-persistentDataPath.html' },
+      { title: 'MonoBehaviour.OnApplicationQuit (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/MonoBehaviour.OnApplicationQuit.html' },
+      { title: 'pandas.DataFrame.groupby (pandas documentation)', url: 'https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.groupby.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'builds',
+    branch: 'ship',
+    title: 'Builds for Each Platform',
+    short: 'Builds',
+    level: 2,
+    minutes: 40,
+    prereqs: ['scenes'],
+    tags: ['build', 'Build Profiles', 'platform', 'Scene List', 'Player settings', 'product name', 'version', 'semantic versioning', 'Development Build', 'Windows build', 'Web build', 'WebAssembly', 'Brotli', 'gzip', 'Decompression Fallback', 'Mono', 'IL2CPP', 'BuildPipeline', 'command line'],
+    summary: 'A build turns the project into a player that runs without Unity, for one platform at a time. File > Build Profiles picks the platform, the scenes and options such as Development Build; Player settings give the game its name, version, icon and window. A Windows build is a folder of about 100 MB for a small project, to be shipped whole; a Web build is a page with WebAssembly code and compressed data, about 14 MB here, that needs a server set up for its compression. Builds can also be made from a script or the command line.',
+    why: `A game only exists for players once it is built, and every platform has its own surprises: the scene missing from the build, the Web page that will not load from a double-click, the folder shipped without its DLLs, the save files that move when the product name changes. Knowing what a build contains and which settings matter turns the last step of a project into a routine instead of a scramble the night before a deadline.`,
+    objectives: [
+      'Make Windows and Web builds with Build Profiles, choosing the scenes and options',
+      'Set the Player settings that matter: name, version, icon and resolution',
+      'Explain what a build contains, how big it is, and how a Web build must be served',
+      'Make builds from a script and the command line, with semantic version numbers'
+    ],
+    sections: [
+      { type: 'text', title: 'From project to player', md: `**File > Build Profiles** is where builds are made. A **platform profile**, such as Windows or Web, holds settings shared by all platforms; a **build profile** is an asset of its own, with its own scene list and options, so that a project can keep a development profile and a release profile side by side. If the window shows no list of platforms, untick **Hide Classic Platforms** under **Edit > Project Settings > Editor > Build Profiles**; some new projects start with it ticked.
+
+The parts that matter most:
+
+- **Scene List**: the scenes in the build, in order. The scene at index 0 loads first, so put the menu or a boot scene there, as in [the scenes lesson](#/concept/scenes).
+- **Switch Profile**: makes the platform active, and Unity reimports the assets that differ for it, which can take minutes in a large project.
+- **Development Build**: includes debug symbols, so that the Profiler and a debugger can connect, with **Autoconnect Profiler** and **Script Debugging** beside it. Leave it off for release builds, which are smaller and faster.
+- **Build** writes the player to a folder; **Build And Run** also starts it.` },
+      { type: 'image', title: 'The Build Profiles window', src: 'assets/images/unity/builds-build-profiles.png', alt: "The Build Profiles window with the Web platform selected and marked Active: the Platforms list on the left from Windows, iOS and Web down to QNX; on the right a Unity Play banner, the shared Scene List with MainMenu, Level1 and Level2 at indexes 0 to 2, Platform Settings for Web such as Texture Compression, Development Build and Code Optimization, and Publish to Play, Build and Build And Run buttons at the bottom.", after: `The course's screenshot project after its last build, which was for the Web, so Web is the active platform; a new project on Windows shows Windows as active. Platform profiles share the greyed Scene List, the same three scenes as in the scenes lesson, and **Add Build Profile** makes a build profile with a list of its own. The banner and the **Publish to Play** button belong to Unity Play, Unity's site for sharing Web games.` },
+      { type: 'text', title: 'Player settings that matter', md: `**Edit > Project Settings > Player**, or the **Player Settings** button in Build Profiles, holds what the built game shows of itself:
+
+| Setting | What it does |
+| --- | --- |
+| Company Name, Product Name | the window title, and the folder of Application.persistentDataPath, so changing them after release moves the players' save files |
+| Version | the version the game reports, such as 1.4.2; a new project starts at 0.1.0 |
+| Default Icon | the icon of the executable and the window |
+| Resolution and Presentation | fullscreen or windowed, the default resolution, running in the background |
+| Splash Image | the logo shown while the game starts |
+| Other Settings: Scripting Backend | **Mono**, which compiles C# at runtime, or **IL2CPP**, which converts it to C++ ahead of time; Web builds always use IL2CPP |
+
+Set the names and the version before the first build that anyone else plays.` },
+      { type: 'text', title: 'What a Windows build contains', md: `A Windows build is a folder, not a single file. A build of this course's small screenshot project, with three scenes, measured 106 MB in 188 files and took 162 s:
+
+| Part | Size | What it is |
+| --- | --- | --- |
+| UnityPlayer.dll | 36.9 MB | the engine |
+| \`<Product>_Data/Managed\` | 34.2 MB | your scripts as Assembly-CSharp.dll, and the .NET libraries Mono needs |
+| the rest of \`<Product>_Data\` | 17.3 MB | scenes, assets and settings |
+| MonoBleedingEdge | 9.1 MB | the Mono runtime |
+| D3D12, crash handler, DirectStorage | 8.0 MB | graphics, crash reports and fast loading |
+| \`<Product>.exe\` | 0.7 MB | a small launcher |
+
+Ship the whole folder, usually as a zip, and test it on a computer that has never had Unity on it. One folder must stay behind: **\`<Product>_BurstDebugInformation_DoNotShip\`**, which Unity writes next to the build for debugging Burst code, as its name says.` },
+      { type: 'code', title: 'Downloading a Web build', md: `The same project built for the Web: every file, its share of the download, and how long the download takes at three connection speeds.`, code: `# The files of a Web build of a small Universal 3D project, compressed with Brotli, and how long they take to download.
+web = {                                   # bytes, measured from a Unity 6.4 Web build
+    "Web.wasm.br (the code)": 8823109,
+    "Web.data.br (scenes and assets)": 4988763,
+    "Web.framework.js.br": 78623,
+    "Web.loader.js": 26982,
+    "index.html and TemplateData": 19496,
+}
+total = sum(web.values())
+for name, size in web.items():
+    print(f"{name:32} {size / 1e6:5.2f} MB  {size / total:4.0%}")
+print(f"{'total':32} {total / 1e6:5.2f} MB")
+for mbit in [5, 25, 100]:
+    print(f"at {mbit:3} Mbit/s: {total * 8 / (mbit * 1e6):5.1f} s to download")`, after: `The Web build is about an eighth of the Windows folder, because IL2CPP turns the code into compact WebAssembly and everything is compressed. Most of it is code, the engine and your scripts together, and the rest is the scenes and assets. On a slow connection the player still waits over 20 seconds before the first frame, which is why Web games keep their first scene small and load the rest later.`, predict: { type: 'mcq', q: 'Which part of this 14 MB Web build is the largest?', options: ['The WebAssembly code', 'The scenes and assets', 'The HTML page and its template', 'The loader'], answer: 0, explain: 'The .wasm file, the engine and scripts compiled to WebAssembly, is 63% of the download.', expect: ['Web.wasm.br (the code)            8.82 MB   63%'] } },
+      { type: 'text', title: 'Serving a Web build', md: `A Web build is a folder with **index.html**, a **TemplateData** folder for the page, and a **Build** folder with the loader, the framework, the WebAssembly code and the data. Two things trip people up:
+
+- Opening index.html with a double-click does not work: browsers refuse to load the files from disk. **Build And Run** starts a small local web server and opens the page; to share the game, upload the folder to a web server or a site such as itch.io.
+- The files are compressed, with Brotli in projects from the Universal 3D template, or gzip. The server must send them with a **Content-Encoding** header that tells the browser how they are compressed, and Chrome and Firefox only accept Brotli over HTTPS. Where the server cannot be configured, tick **Decompression Fallback** in the Web Player settings' Publishing Settings: Unity adds a decompressor written in JavaScript, at the cost of a larger and slower load.
+
+Web builds also have limits of their own: no threads by default, memory that grows from a fixed start, and no access to the player's files except through the browser.` },
+      { type: 'check', question: { type: 'mcq', q: 'A Web build works with Build And Run but shows a blank page when a friend double-clicks index.html. Why?', options: ['Browsers will not load the build\'s files from disk; it must be served by a web server', 'The build is missing a scene', 'Brotli only works in Firefox', 'The Development Build box was ticked'], answer: 0, explain: 'Build And Run starts a local server; a double-click opens the page from disk, where the browser blocks the files.' } },
+      { type: 'code', title: 'A build from a script', lang: 'csharp', run: false, md: `An Editor script that builds the enabled scenes of the scene list for Windows and logs the result, the same build that Build Profiles makes. Put it in a folder called Editor; it adds **Tools > Build Windows** and reads no input. A build server runs the same method from the command line:
+
+\`\`\`text
+Unity.exe -batchmode -quit -projectPath C:/Projects/MyGame -executeMethod BuildScript.BuildWindows -logFile build.log
+\`\`\``, code: `using System.Linq;
+using UnityEditor;
+using UnityEditor.Build.Reporting;
+using UnityEngine;
+
+public static class BuildScript
+{
+    [MenuItem("Tools/Build Windows")]
+    public static void BuildWindows()
+    {
+        string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();
+        var options = new BuildPlayerOptions
+        {
+            scenes = scenes,
+            target = BuildTarget.StandaloneWindows64,
+            locationPathName = "Builds/Windows/" + PlayerSettings.productName + ".exe",
+            options = BuildOptions.None                 // a release build; BuildOptions.Development for a development one
+        };
+        BuildReport report = BuildPipeline.BuildPlayer(options);
+        Debug.Log("Build " + report.summary.result + ": " + report.summary.totalSize / 1000000 + " MB in "
+            + report.summary.totalTime.TotalSeconds.ToString("0") + " s");
+    }
+}` },
+      { type: 'text', title: 'Versions and a release checklist', md: `Give every build that leaves your computer a **version** in Player settings, and use **semantic versioning**: major.minor.patch, such as 1.4.2. Raise the patch number for fixes, the minor number for new features that keep saves and settings working, and the major number for changes that break them, resetting the numbers after the one you raise. Players and testers can then say exactly which build they mean, and a save file can record the version that wrote it, as in [the saving lesson](#/concept/game-state-saving).
+
+Before each release:
+
+1. Every scene in the Scene List, the first one at index 0.
+2. Development Build off; names, icon and version set.
+3. Tests pass, as in [the tests lesson](#/concept/unity-tests).
+4. Build, then run it on a clean machine or in a fresh browser, and play from the start to the end.
+5. Keep the build out of version control, and tag the commit it was built from with its version.` }
+    ],
+    when: `- A first build as soon as something is playable, and regular builds from then on, so that platform problems show up early.
+- Development builds to profile and debug on the target machine; release builds for players.
+- Builds from a script or the command line once you build often, or on a build server.`,
+    pitfalls: `- Leaving a scene out of the Scene List, or putting the wrong one at index 0.
+- Shipping only the .exe of a Windows build, without its folder.
+- Shipping the BurstDebugInformation_DoNotShip folder.
+- Opening a Web build by double-clicking index.html, or serving Brotli files without the right headers or HTTPS.
+- Changing the company or product name after release, which moves every player's save files.`,
+    takeaways: [
+      'File > Build Profiles picks the platform, the scenes (index 0 loads first) and Development Build.',
+      'Player settings name the game, give it a version and an icon; the names also decide where saves go.',
+      'A Windows build is a whole folder, about 100 MB for a small project; a Web build is about 14 MB here, compressed, and must be served.',
+      'Use major.minor.patch versions, and build from a script or the command line to make builds repeatable.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'Where do you choose the platform and the scenes for a build in Unity 6.4?', options: ['File > Build Profiles', 'Edit > Preferences', 'Window > Analysis > Profiler', 'Assets > Create'], answer: 0, explain: 'Build Profiles holds the platforms, the build profiles and their scene lists.' },
+      { type: 'fill', q: 'Which index in the Scene List holds the scene that loads first?', answer: ['0'], explain: 'Index 0 loads when the player starts.' },
+      { type: 'tf', q: 'A release build should have Development Build ticked, so that players can use the Profiler.', answer: false, explain: 'Development builds are larger and slower; they are for profiling and debugging.' },
+      { type: 'mcq', q: 'Which version follows 2.3.7 for a release that adds a new level and keeps old saves working?', options: ['2.4.0', '2.3.8', '3.0.0', '2.4.7'], answer: 0, explain: 'A new feature that keeps compatibility raises the minor number and resets the patch.' },
+      { type: 'mcq', q: 'Why might changing the Product Name after release be a problem?', options: ['It changes Application.persistentDataPath, so the game no longer finds the players\' saves', 'It deletes the build', 'It renames every scene', 'It switches the scripting backend'], answer: 0, explain: 'The save folder is named after the company and the product.' },
+      { type: 'match', q: 'Match each file of a Web build to what it holds.', pairs: [['Web.wasm.br', 'The engine and your scripts, compiled to WebAssembly'], ['Web.data.br', 'Scenes and assets'], ['Web.loader.js', 'The script the page runs to start loading'], ['index.html', 'The page that hosts the game']], explain: 'The page loads the loader, which downloads the rest.' }
+    ],
+    problems: [
+      {
+        id: 'version-bump',
+        title: 'Bump the Version',
+        difficulty: 'easy',
+        prompt: `Write \`bump(version, part)\` for semantic versions of the form \`"major.minor.patch"\`, three whole numbers. \`part\` is \`"major"\`, \`"minor"\` or \`"patch"\`:
+
+- \`"patch"\` raises the last number.
+- \`"minor"\` raises the middle number and sets the patch number to 0.
+- \`"major"\` raises the first number and sets the other two to 0.
+
+Return the new version as a string.
+
+Example: \`bump("1.4.2", "minor")\` returns \`"1.5.0"\`.`,
+        starter: `def bump(version, part):
+    major, minor, patch = version.split(".")
+    return f"{major}.{minor}.{patch}1"          # glues a 1 on instead of adding, and ignores part`,
+        solution: `def bump(version, part):
+    major, minor, patch = (int(n) for n in version.split("."))
+    if part == "major":
+        return f"{major + 1}.0.0"
+    if part == "minor":
+        return f"{major}.{minor + 1}.0"
+    return f"{major}.{minor}.{patch + 1}"`,
+        hints: ['Split at the dots and turn each part into an int before adding.', 'Raising a number resets every number to its right.'],
+        explain: `Turning the parts into numbers matters: as text, 1.9.9 plus a patch would not become 1.9.10, and versions compared as text put 1.10.0 before 1.9.0. Build scripts often bump the version automatically and write it into PlayerSettings.bundleVersion, so that every build carries a version that no other build has.`,
+        tests: [
+          { call: 'bump("1.4.2", "patch")', expect: '"1.4.3"' },
+          { call: 'bump("1.4.2", "minor")', expect: '"1.5.0"' },
+          { call: 'bump("1.4.2", "major")', expect: '"2.0.0"' },
+          { name: 'past nine', call: 'bump("0.9.9", "patch")', expect: '"0.9.10"', hidden: true },
+          { name: 'a two-digit minor number', call: 'bump("2.10.0", "minor")', expect: '"2.11.0"', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Introduction to build profiles (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/build-profiles.html' },
+      { title: 'Build Profiles window reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/build-profiles-reference.html' },
+      { title: 'Player settings (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/class-PlayerSettings.html' },
+      { title: 'Windows build settings reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/WindowsStandaloneBinaries.html' },
+      { title: 'Deploy a Web application (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/webgl-deploying.html' },
+      { title: 'BuildPipeline.BuildPlayer (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/BuildPipeline.BuildPlayer.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'unity-tests',
+    branch: 'ship',
+    title: 'Tests with the Unity Test Framework',
+    short: 'Tests',
+    level: 3,
+    minutes: 45,
+    prereqs: ['debugging', 'cs-classes'],
+    tags: ['testing', 'unit test', 'Unity Test Framework', 'Test Runner', 'NUnit', '[Test]', '[TestCase]', '[UnityTest]', 'Edit Mode tests', 'Play Mode tests', 'assembly definition', 'asmdef', 'Assert', 'boundary values', 'regression', 'command line', 'continuous integration'],
+    summary: 'An automated test runs a piece of the game and checks the result, so that a rule broken by a later change is caught at once instead of by players. The Unity Test Framework runs NUnit tests from the Test Runner window: Edit Mode tests check plain rules such as damage formulas in milliseconds, and Play Mode tests, written as coroutines with [UnityTest], let frames and physics run. Tests live in their own assembly that references the game\'s code, and the same tests run from the command line on every build.',
+    why: `Every change to a game can break something that used to work, and nobody replays the whole game after each change. A few dozen tests of the rules that matter, damage, scoring, saving, the state machine, run in seconds and catch those breaks the moment they happen. They also make bigger changes less frightening, because the tests say what still works.`,
+    objectives: [
+      'Write Edit Mode tests for game rules with [Test], [TestCase] and Assert',
+      'Write a Play Mode test that lets frames and physics run with [UnityTest]',
+      'Set up test assemblies that reference the game\'s code, and run tests from the Test Runner and the command line',
+      'Choose test cases at the boundaries where bugs hide'
+    ],
+    sections: [
+      { type: 'text', title: 'What a test is', md: `An automated **test** is a small method that sets up a situation, runs a piece of the game's code and checks the result with an **assert**. If the assert fails, the test fails and says what it expected and what it got. A **unit test** checks one rule on its own, such as how armor reduces damage; together, tests pin down what the code is supposed to do.
+
+The **Unity Test Framework**, included with the Editor, runs tests written with **NUnit**, the usual C# test library, and adds Unity's own kind of test. Open the **Test Runner** with **Window > General > Test Runner**: it lists every test, runs them, and shows each one green when it passes and red when it fails, with the failure's message and stack trace.
+
+There are two kinds:
+
+| Kind | Runs | Good for |
+| --- | --- | --- |
+| Edit Mode tests | in the Editor, without entering Play mode, in milliseconds | rules in plain C#: damage, scores, inventories, save data, state machines |
+| Play Mode tests | in Play mode, frame by frame, or in a built player | things that need frames, physics, scenes or MonoBehaviour messages |` },
+      { type: 'code', title: 'A rule, a bug and six tests', md: `A damage rule, a copy with a bug in it, and a table of tests run against both, which is what a test framework does.`, code: `# The damage rule of a game, a buggy copy of it, and the table of tests that tells them apart.
+def damage(attack, armor, critical):
+    reduction = min(armor / 100, 0.75)              # armor takes away up to 75% of the damage
+    hit = attack * (1 - reduction) * (2 if critical else 1)
+    return max(1, round(hit))                       # every hit does at least 1
+
+def damage_buggy(attack, armor, critical):
+    hit = attack * (1 - armor / 100) * (2 if critical else 1)   # forgot the 75% cap
+    return max(1, round(hit))
+
+tests = [                                           # name, arguments, expected result
+    ("no armor", (20, 0, False), 20),
+    ("critical hit", (20, 0, True), 40),
+    ("half armor", (20, 50, False), 10),
+    ("armor at the cap", (20, 75, False), 5),
+    ("armor above the cap", (20, 200, False), 5),
+    ("at least one", (1, 90, False), 1),
+]
+for rule in (damage, damage_buggy):
+    failed = [name for name, args, expected in tests if rule(*args) != expected]
+    print(f"{rule.__name__}: {len(tests) - len(failed)} passed, {len(failed)} failed {failed}")`, after: `Five of the six tests pass on the buggy copy too. Only the test with armor beyond the cap catches the missing cap, where the buggy rule lets armor go past 100% and the "at least 1" rule hides the result. That is the pattern to remember: bugs live at the edges, at the cap, at zero, at the first and last item, so put test cases on both sides of every edge.`, predict: { type: 'mcq', q: 'Which of the six tests fails for the buggy copy, which forgot the 75% cap?', options: ['armor above the cap', 'armor at the cap', 'half armor', 'Every test fails'], answer: 0, explain: 'At 75 armor both versions remove 75%; only beyond the cap do they differ.', expect: ['damage_buggy: 5 passed, 1 failed [\'armor above the cap\']'] } },
+      { type: 'text', title: 'Test assemblies', md: `Tests live in a **test assembly**: a folder with an **assembly definition** (.asmdef) file that references NUnit and the test runner, so that the test code is compiled separately and left out of builds. **Assets > Create > Testing > Test Assembly Folder** makes one, a Tests folder whose Tests.asmdef references nunit.framework.dll, UnityEngine.TestRunner and UnityEditor.TestRunner; **Assets > Create > Testing > C# Test Script** adds a test script to it.
+
+One catch: scripts without an assembly definition go into the default assembly, Assembly-CSharp, and **an assembly definition cannot reference Assembly-CSharp**. So the game code under test needs its own assembly definition, such as a Rules.asmdef in the folder of the rules, made with **Assets > Create > Scripting > Assembly Definition**, and the test assembly lists it under **Assembly Definition References**.
+
+A test assembly whose only platform is the Editor holds Edit Mode tests. One that can run on other platforms holds Play Mode tests, which can also run inside a built player.` },
+      { type: 'code', title: 'The rule in C#', lang: 'csharp', run: false, md: `The damage rule as plain C#, in a folder with its own assembly definition called Rules, so that tests can reference it. It has no MonoBehaviour and no scene, which makes it quick to test.`, code: `using UnityEngine;
+
+public static class DamageRules
+{
+    // Armor takes away a share of the damage, up to 75%; a critical hit doubles it; every hit does at least 1.
+    public static int Damage(int attack, int armor, bool critical)
+    {
+        float reduction = Mathf.Min(armor / 100f, 0.75f);
+        float damage = attack * (1f - reduction) * (critical ? 2f : 1f);
+        return Mathf.Max(1, Mathf.RoundToInt(damage));
+    }
+}` },
+      { type: 'code', title: 'Edit Mode tests', lang: 'csharp', run: false, md: `The same six checks as NUnit tests, in the Tests folder. \`[Test]\` marks a test; \`[TestCase]\` runs one test method with several sets of arguments, each shown as its own test in the Test Runner.`, code: `using NUnit.Framework;
+
+public class DamageRulesTests
+{
+    [Test]
+    public void NoArmorDealsFullDamage() => Assert.AreEqual(20, DamageRules.Damage(20, 0, false));
+
+    [Test]
+    public void CriticalHitDoublesDamage() => Assert.AreEqual(40, DamageRules.Damage(20, 0, true));
+
+    [TestCase(20, 50, 10)]
+    [TestCase(20, 75, 5)]
+    [TestCase(20, 200, 5)]      // beyond the cap, a quarter still gets through
+    public void ArmorReducesDamage(int attack, int armor, int expected) =>
+        Assert.AreEqual(expected, DamageRules.Damage(attack, armor, false));
+
+    [Test]
+    public void EveryHitDoesAtLeastOne() => Assert.AreEqual(1, DamageRules.Damage(1, 90, false));
+}` },
+      { type: 'image', title: 'The Test Runner after Run All', src: 'assets/images/unity/unity-tests-test-runner.png', alt: "The Test Runner window on its EditMode tab after Run All: a tree from UnityAtlasShots and Tests.dll down to DamageRulesTests with six green ticks, ArmorReducesDamage(20,50,10), ArmorReducesDamage(20,75,5), ArmorReducesDamage(20,200,5), CriticalHitDoublesDamage, EveryHitDoesAtLeastOne and NoArmorDealsFullDamage, and the counters at the top right reading 6 passed and 0 failed.", after: `These tests, with the rule above, in the course's screenshot project in Unity 6.4. Each [TestCase] of ArmorReducesDamage is listed as a test of its own, with its arguments in brackets, and all six passed. The PlayMode tab holds the Play Mode test below, which passed as well.` },
+      { type: 'code', title: 'A Play Mode test', lang: 'csharp', run: false, md: `A Play Mode test is a coroutine marked \`[UnityTest]\`: each \`yield\` lets the game run, so physics, Update and Start happen as they would in play. This one drops a ball and checks that gravity pulled it down by more than a metre in half a second, about 1.2 m in theory. It goes in a test assembly that can run in Play mode.`, code: `using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+public class FallingTests
+{
+    [UnityTest]
+    public IEnumerator BallFallsUnderGravity()
+    {
+        var ball = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+        ball.AddComponent<Rigidbody>();
+        float start = ball.transform.position.y;
+
+        yield return new WaitForSeconds(0.5f);                    // let physics run for half a second
+
+        Assert.Less(ball.transform.position.y, start - 1f);       // fell by more than 1 m
+        Object.Destroy(ball);
+    }
+}` },
+      { type: 'check', question: { type: 'mcq', q: 'A test assembly cannot see the class it should test, which sits in Assets/Scripts with no assembly definition. What fixes it?', options: ['Give the scripts their own assembly definition and reference it from the test assembly', 'Move the test into Assets/Scripts without an assembly definition', 'Mark the class [Test]', 'Run the tests in Play mode'], answer: 0, explain: 'Assembly definitions cannot reference Assembly-CSharp, so the code under test needs an assembly of its own.' } },
+      { type: 'text', title: 'Running tests everywhere', md: `In the Test Runner, **Run All** runs every test of the tab, and a right-click runs one test or a group. Tests also run from the command line, without opening the Editor's window, which is how a build server checks every change:
+
+\`\`\`text
+Unity.exe -batchmode -projectPath C:/Projects/MyGame -runTests -testPlatform EditMode -testResults results.xml
+\`\`\`
+
+\`-testPlatform\` is EditMode, PlayMode, or a platform to build a player for and run the Play Mode tests on it; \`-testResults\` names the NUnit XML file with every result, and \`-testFilter\` picks tests by name. Running the tests on every commit, **continuous integration**, catches a break within minutes of the change that caused it, while the change is still fresh in mind.
+
+What to test first: the rules whose mistakes cost most and are hard to see in play, such as damage and economy formulas, save and load, and state machines. When a bug is found, first write a test that fails because of it, then fix it: the test keeps it from coming back, a **regression test**.` },
+      { type: 'check', question: { type: 'mcq', q: 'Which attribute makes a test a coroutine that can wait for frames?', options: ['[UnityTest]', '[Test]', '[TestCase]', '[SerializeField]'], answer: 0, explain: '[UnityTest] tests return IEnumerator and yield to let the game run.' } }
+    ],
+    when: `- Edit Mode tests for every rule in plain C#: formulas, inventories, save data, state machines.
+- Play Mode tests for behaviour that needs frames: physics, coroutines, scene setup, timing.
+- A regression test for every bug you fix, written to fail before the fix.
+- Command-line runs on a build server for every commit, once a team grows past one person.`,
+    pitfalls: `- Game code in Assembly-CSharp, which test assemblies cannot reference.
+- Testing only the middle of a range and never its edges, where the bugs are.
+- Play Mode tests that depend on the frame rate or on luck, and fail now and then.
+- Tests that check how code works inside rather than what it promises, so that every refactor breaks them.
+- Putting game rules inside MonoBehaviours where they cannot be tested without a scene.`,
+    takeaways: [
+      'Edit Mode tests check plain rules in milliseconds; Play Mode tests let frames and physics run with [UnityTest].',
+      'Tests live in a test assembly, which must reference an assembly definition holding the code under test.',
+      'Put test cases on both sides of every edge: caps, zero, first and last items.',
+      'Run tests from the command line on every change, and add a regression test for every fixed bug.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'Where do you open the list of tests and run them?', options: ['Window > General > Test Runner', 'File > Build Profiles', 'Window > Analysis > Profiler', 'Edit > Project Settings > Editor'], answer: 0, explain: 'The Test Runner lists Edit Mode and Play Mode tests in two tabs.' },
+      { type: 'tf', q: 'An Edit Mode test can check a damage formula without entering Play mode.', answer: true, explain: 'Plain C# rules need no frames, so they run in the Editor in milliseconds.' },
+      { type: 'fill', q: 'Which command-line argument makes Unity run the tests of a project?', answer: ['-runTests', 'runTests', '-runtests'], explain: 'With -testPlatform and -testResults, it runs the tests and writes an XML report.' },
+      { type: 'mcq', q: 'A cap at 75% armor is tested with armor 0, 50 and 75 only. What is missing?', options: ['A case above 75, on the other side of the cap', 'A case with armor 25', 'A Play Mode test', 'Nothing: three cases are enough'], answer: 0, explain: 'Only a value beyond the cap checks that the cap works.' },
+      { type: 'mcq', q: 'What is a regression test?', options: ['A test written for a fixed bug, so that it cannot come back unnoticed', 'A test that runs slower over time', 'A test of the newest feature only', 'A test that is allowed to fail'], answer: 0, explain: 'It fails before the fix and passes after, and keeps passing as long as the bug stays fixed.' },
+      { type: 'match', q: 'Match each attribute or call to its job.', pairs: [['[Test]', 'A plain test method'], ['[TestCase(20, 50, 10)]', 'The same test with these arguments'], ['[UnityTest]', 'A test that yields to let frames run'], ['Assert.AreEqual', 'Fail unless the two values are equal']], explain: 'Together they cover most tests a game needs.' }
+    ],
+    problems: [
+      {
+        id: 'tiny-test-runner',
+        title: 'A Tiny Test Runner',
+        difficulty: 'easy',
+        prompt: `Write \`run_tests(fn, cases)\` that runs a function against a table of test cases and returns the names of the cases that fail, in the order of the table.
+
+- Each case is a tuple \`(name, args, expected)\`, where \`args\` is a tuple of arguments.
+- A case passes when \`fn(*args) == expected\`.
+- A case whose call raises an exception fails too, and the run carries on with the next case.
+
+Example: \`run_tests(lambda a, b: a + b, [("adds", (2, 3), 5), ("wrong", (2, 2), 5)])\` returns \`["wrong"]\`.`,
+        starter: `def run_tests(fn, cases):
+    return [name for name, args, expected in cases if fn(*args) != expected]   # stops at the first exception`,
+        solution: `def run_tests(fn, cases):
+    failed = []
+    for name, args, expected in cases:
+        try:
+            ok = fn(*args) == expected
+        except Exception:
+            ok = False
+        if not ok:
+            failed.append(name)
+    return failed`,
+        hints: ['Loop over the cases and keep a list of failed names.', 'Wrap the call in try and except Exception, so that one crash fails one case instead of the whole run.'],
+        explain: `This is the core of NUnit, pytest and the Unity Test Framework: run every case, catch whatever goes wrong, and report by name. Catching exceptions per case matters, because a crash in one test must not hide the results of the others; the Test Runner shows such a test in red with the exception's message and stack trace.`,
+        tests: [
+          { call: 'run_tests(lambda a, b: a + b, [("adds", (2, 3), 5), ("wrong", (2, 2), 5)])', expect: '["wrong"]' },
+          { call: 'run_tests(lambda x: 10 // x, [("zero", (0,), 0), ("five", (5,), 2)])', expect: '["zero"]' },
+          { call: 'run_tests(lambda: 1, [])', expect: '[]' },
+          { name: 'an exception in the middle', call: 'run_tests(lambda s: s.upper(), [("text", ("ab",), "AB"), ("number", (3,), "3"), ("empty", ("",), "")])', expect: '["number"]', hidden: true },
+          { name: 'every case fails', call: 'run_tests(lambda n: n, [("a", (1,), 2), ("b", (3,), 4)])', expect: '["a", "b"]', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Testing your code (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/test-framework/test-framework-introduction.html' },
+      { title: 'Edit mode and Play mode tests (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/test-framework/edit-mode-vs-play-mode-tests.html' },
+      { title: 'Create a test assembly (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/test-framework/workflow-create-test-assembly.html' },
+      { title: 'Test Framework command-line reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/test-framework/reference-command-line.html' },
+      { title: 'Organizing scripts into assemblies (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/assembly-definition-files.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'capstone-platformer',
+    branch: 'ship',
+    title: 'Capstone: A 2D Platformer',
+    short: '2D platformer',
+    level: 3,
+    minutes: 90,
+    prereqs: ['character-controller', 'physics-2d', 'sprites-tilemaps', 'ui-basics', 'game-state-saving', 'enemy-state-machines', 'builds'],
+    tags: ['capstone', 'project', '2D platformer', 'Rigidbody2D', 'gravity scale', 'coyote time', 'jump buffer', 'Tilemap', 'Composite Collider 2D', 'patrol', 'ledge check', 'stomp', 'checkpoint', 'respawn', 'HUD', 'best times', 'JSON', 'build'],
+    summary: 'A short 2D platformer, built from the lessons of this course: a hero who runs and jumps with coyote time and a jump buffer, three levels made of tiles, enemies that patrol and can be stomped, coins, checkpoints, a HUD, best times saved between sessions, and a build for Windows or the Web. Each step ends with a checkpoint problem that tests its central rule in Python, and the jump\'s numbers decide how wide the gaps in the levels may be.',
+    why: `Lessons teach one idea at a time; a game needs them all at once, and most of what makes a game hard to finish only appears when they meet: the jump that feels wrong once real level geometry is under it, the enemy that falls off ledges, the save file that breaks when a level is added. Building a small, complete platformer from start to build turns the separate lessons into one workflow, and leaves you with a game to show and a project to grow.`,
+    objectives: [
+      'Plan a small 2D game as five steps, each built on lessons you have done',
+      'Size the level\'s gaps from the hero\'s jump numbers',
+      'Combine movement, tiles, enemies, UI, saving and a build into one finished game',
+      'Check each step\'s rule with a test before moving on'
+    ],
+    sections: [
+      { type: 'text', title: 'The game you will build', md: `**Moss & Ledge**, a name you can change, is a side-scrolling platformer of three short levels. The hero runs and jumps across platforms of tiles, collects coins, touches checkpoints, and avoids or stomps on slimes that patrol the ground. Falling or touching a slime from the side sends the hero back to the last checkpoint. Each level ends at a flag; the HUD shows coins and time, and the best time for every level is saved.
+
+Five steps take it from an empty project to a build; each lists the lessons it draws on, and each ends with a **checkpoint**, a short practice problem that checks the rule at the heart of the step:
+
+1. A hero that feels good to move.
+2. Levels made of tiles, with a camera that follows.
+3. Enemies that patrol and can be stomped.
+4. Coins, checkpoints, a HUD and best times.
+5. Polish, tests and a build.
+
+Start from the **Universal 2D** template in Unity 6.4, and put the project under version control before the first change, as in [the version control lesson](#/concept/version-control).` },
+      { type: 'code', title: 'How wide can a gap be?', md: `Level design starts from the hero's numbers. With a top speed of 8 m/s and a jump that starts at 12 m/s upwards, how far does a jump from flat ground carry the hero, for three gravity scales? One tile is one metre.`, code: `# Can the hero clear the gaps of a level? A jump from flat ground at full run, landing at the same height.
+import math
+run_speed = 8.0                 # metres per second, the top speed of the controller
+jump_speed = 12.0               # metres per second upwards when the jump starts
+for gravity_scale in [2.0, 3.0, 4.0]:
+    g = 9.81 * gravity_scale    # Rigidbody2D.gravityScale multiplies the project's gravity
+    air = 2 * jump_speed / g                     # up and back down to the same height
+    height = jump_speed ** 2 / (2 * g)
+    distance = run_speed * air
+    print(f"gravity scale {gravity_scale}: {air:.2f} s in the air, {height:.2f} m high, {distance:.2f} m far, widest gap {math.floor(distance)} tiles")`, after: `Platformers usually raise gravity well above the real value, so that jumps feel snappy rather than floaty; at a gravity scale of 3 the hero is in the air for 0.82 s, rises 2.45 m and travels 6.52 m. So the levels can use gaps of up to 6 tiles at full run, and platforms up to 2 tiles above the ground; the hardest jumps should come close to those limits and the first ones stay far from them. Change the gravity scale or the jump speed later, and every gap in every level has to be checked again, which is why the numbers belong in one place.`, predict: { type: 'mcq', q: 'With a gravity scale of 3, what is the widest gap, in whole tiles, that a full-speed jump clears?', options: ['6 tiles', '9 tiles', '4 tiles', '12 tiles'], answer: 0, explain: 'The hero is in the air for 2 × 12 / 29.43 = 0.82 s and covers 8 × 0.82 = 6.52 m.', expect: ['gravity scale 3.0: 0.82 s in the air, 2.45 m high, 6.52 m far, widest gap 6 tiles'] } },
+      { type: 'text', title: 'Step 1: a hero that feels good', md: `Build the hero from [the character controller lesson](#/concept/character-controller), on a **Rigidbody2D** as in [2D physics](#/concept/physics-2d): acceleration and deceleration towards a top speed, a variable jump height, **coyote time** so that a jump just after running off a ledge still counts, and a **jump buffer** so that a jump pressed just before landing happens on landing. Freeze the body's rotation, set **Interpolate**, and read input through the Input System.
+
+Tune the feel before building levels: the gap numbers above depend on the top speed, the jump speed and the gravity scale. Put those in one place, such as a ScriptableObject from [the data assets lesson](#/concept/scriptable-objects), so that the level designer and the code read the same values.
+
+**Checkpoint 1** checks the rule that decides whether a jump happens.` },
+      { type: 'text', title: 'Step 2: levels from tiles', md: `Paint the levels with **Tilemaps**, as in [sprites and tilemaps](#/concept/sprites-tilemaps): a Ground tilemap that the hero stands on, with a **Tilemap Collider 2D** merged into one shape by a **Composite Collider 2D**, and a decoration tilemap without colliders. Put the ground on its own layer, so that the hero's ground check, a short box cast downwards, only sees ground, as in [layers](#/concept/layers-masks).
+
+Make the camera follow with a dead zone and keep it inside the level's bounds, as in [the camera lesson](#/concept/cameras-cinemachine). Each level is its own scene, loaded by name or build index from [the scenes lesson](#/concept/scenes); the gaps follow the jump numbers of step 1.
+
+**Checkpoint 2** works out the widest gap from the hero's numbers, the check every level must pass.` },
+      { type: 'text', title: 'Step 3: enemies that patrol', md: `A slime is a small state machine from [the enemy AI lesson](#/concept/enemy-state-machines): it walks along the ground, turns round at walls and at ledges, and is squashed when the hero lands on it. A **ledge check** is a short raycast down from a point just ahead of its feet; if it hits no ground, the slime turns instead of walking off.
+
+When the hero touches a slime, the contact normal decides what happened: pointing up from the slime means the hero landed on top, a **stomp**, which destroys the slime and bounces the hero; anything else hurts the hero, who then respawns. Make the slimes a prefab with a variant for a faster kind, as in [the prefabs lesson](#/concept/prefabs).
+
+**Checkpoint 3** runs a slime's patrol along a row of tiles.` },
+      { type: 'code', title: 'Checkpoints and respawning', lang: 'csharp', run: false, md: `Checkpoint goes on a flag with a trigger collider. The level's first checkpoint has Is Start ticked; touching any checkpoint further along the level moves the respawn point there. The hero's script moves the hero to \`Checkpoint.RespawnPoint\` and sets its velocity to zero when it falls below the level or is hurt. It reads no input.`, code: `using UnityEngine;
+
+[RequireComponent(typeof(Collider2D))]
+public class Checkpoint : MonoBehaviour
+{
+    public static Vector3 RespawnPoint { get; private set; }
+    [SerializeField] bool isStart;                 // the level's first checkpoint
+
+    void Start()
+    {
+        if (isStart) RespawnPoint = transform.position;
+    }
+
+    void OnTriggerEnter2D(Collider2D other)
+    {
+        if (other.CompareTag("Player") && transform.position.x > RespawnPoint.x)
+            RespawnPoint = transform.position;     // only a checkpoint further on moves the respawn point
+    }
+}` },
+      { type: 'text', title: 'Step 4: coins, a HUD and best times', md: `Coins are trigger colliders that add to a counter and play a sound, as in [the audio lesson](#/concept/audio). A HUD on a Screen Space Overlay canvas, anchored to the corners as in [the UI lesson](#/concept/ui-basics), shows the coins and the time, updated only when they change.
+
+When the hero touches the goal, compare the time with the level's best and save the best times as JSON in Application.persistentDataPath, with a version number, as in [the saving lesson](#/concept/game-state-saving); a game manager with states Menu, Playing, Paused and LevelComplete keeps the flow in one place.
+
+**Checkpoint 4** finds the respawn point from the checkpoints passed, and **checkpoint 5** updates the best times.` },
+      { type: 'text', title: 'Step 5: polish, test and build', md: `Polish is what players feel: a puff of dust on landing from a particle system, as in [particles](#/concept/particles), a squash of the sprite on landing, sounds for jumps and coins, a short screen shake on a stomp. Then:
+
+- **Tests**: put the rules, jump decision, gap check, best times, into plain C# classes with their own assembly definition and test them in Edit Mode, as in [the tests lesson](#/concept/unity-tests).
+- **Playtest**: log deaths with their positions, as in [playtesting with numbers](#/concept/playtesting-telemetry), and widen any gap where deaths cluster.
+- **Build**: add the three level scenes and the menu to the scene list, set the product name and icon, and make a Windows or Web build, as in [the builds lesson](#/concept/builds).
+
+The game is done when a new player can finish all three levels, best times survive a restart, and the build runs on a computer that has never had Unity installed.` },
+      { type: 'check', question: { type: 'mcq', q: 'Halfway through the project you raise the gravity scale from 3 to 4 to make jumps snappier. What else has to change?', options: ['Every gap must be checked again: the widest jump falls from 6 tiles to 4', 'Nothing: gravity only changes how jumps look', 'Only the camera\'s dead zone', 'The tile size'], answer: 0, explain: 'More gravity shortens the time in the air, and with it the distance a jump covers.' } }
+    ],
+    checkpoints: [
+      { step: '1. A hero that feels good', problem: 'pf-can-jump', goal: 'Decide whether a jump happens, with coyote time and a jump buffer.' },
+      { step: '2. Levels from tiles', problem: 'pf-widest-gap', goal: 'Work out the widest gap a jump clears.' },
+      { step: '3. Enemies that patrol', problem: 'pf-patrol', goal: 'Walk a slime along a row of tiles, turning at walls and ledges.' },
+      { step: '4. Checkpoints', problem: 'pf-respawn', goal: 'Find the respawn point from the checkpoints passed.' },
+      { step: '5. Best times', problem: 'pf-best-times', goal: 'Keep the best time per level, and say when a run beats it.' }
+    ],
+    when: `- A first complete game, small enough to finish in a few weekends.
+- A base for your own platformer: new levels, enemies and powers fit into the same structure.
+- A portfolio piece: a finished, built game says more than any number of prototypes.`,
+    pitfalls: `- Building many levels before the movement feels right, then having to rebuild them when the jump changes.
+- Hard-coding the jump numbers in several scripts, so that the level design and the code disagree.
+- Enemies that walk off ledges because they only check for walls.
+- Best times saved without a version number, which breaks when the save format changes.
+- Testing only in the Editor and finding at the end that the build is missing a scene.`,
+    takeaways: [
+      'Plan the game as steps that each end in something playable and checked.',
+      'The hero\'s speed, jump and gravity set the size of every gap; keep them in one place.',
+      'Ledge checks, stomps from the contact normal and checkpoints make a platformer fair.',
+      'Finish with tests, a playtest and a build that runs without Unity.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'What does coyote time let a player do?', options: ['Jump for a moment after running off a ledge', 'Jump twice in the air', 'Jump higher by holding the button', 'Pass through enemies'], answer: 0, explain: 'A jump pressed just after leaving the ground still counts, which makes ledges feel fair.' },
+      { type: 'fill', q: 'A hero runs at 8 m/s and stays in the air for 0.75 s. How many metres does the jump cover?', answer: ['6', '6.0'], explain: '8 × 0.75 = 6 m.' },
+      { type: 'mcq', q: 'How does a slime know it stands at a ledge?', options: ['A short raycast down from just ahead of its feet hits no ground', 'Its Rigidbody2D stops moving', 'Its sprite changes', 'The Tilemap sends it a message'], answer: 0, explain: 'The ledge check looks for ground where the next step would land.' },
+      { type: 'tf', q: 'When the hero lands on top of a slime, the contact normal points up from the slime.', answer: true, explain: 'That is how a stomp is told apart from a hit from the side.' },
+      { type: 'mcq', q: 'Where should the best times be saved?', options: ['As JSON in Application.persistentDataPath', 'In the Assets folder', 'In a static variable', 'In the scene file'], answer: 0, explain: 'persistentDataPath survives restarts and exists in builds; static variables are lost when the game closes.' }
+    ],
+    problems: [
+      {
+        id: 'pf-can-jump',
+        title: 'Checkpoint 1: Can the Hero Jump?',
+        difficulty: 'easy',
+        prompt: `Write \`can_jump(since_grounded, since_pressed, coyote=0.1, buffer=0.15)\` that decides whether a jump starts this frame.
+
+- \`since_grounded\` is how many seconds ago the hero last stood on the ground; 0 means it stands on it now.
+- \`since_pressed\` is how many seconds ago jump was pressed.
+- The jump happens when the hero was on the ground within the last \`coyote\` seconds **and** the press came within the last \`buffer\` seconds. Both limits count: exactly 0.1 s of coyote time still jumps.
+
+Example: \`can_jump(0.08, 0.1)\` is True: the hero ran off a ledge 0.08 s ago and pressed jump 0.1 s ago.`,
+        starter: `def can_jump(since_grounded, since_pressed, coyote=0.1, buffer=0.15):
+    return since_grounded == 0 and since_pressed == 0     # no coyote time and no buffer: feels unfair`,
+        solution: `def can_jump(since_grounded, since_pressed, coyote=0.1, buffer=0.15):
+    return since_grounded <= coyote and since_pressed <= buffer`,
+        hints: ['Both conditions must hold: recently grounded and recently pressed.', 'Use <= so that the limits themselves still count.'],
+        explain: `In the hero's script the two numbers are timers: one reset to zero every frame the ground check succeeds, one reset when jump is pressed; both grow by Time.deltaTime otherwise. When a jump starts, set both past their limits, so that one press does not jump twice. The small windows make the game read the player's intent rather than the exact frame.`,
+        tests: [
+          { call: 'can_jump(0.08, 0.1)', expect: 'True' },
+          { call: 'can_jump(0.12, 0)', expect: 'False' },
+          { call: 'can_jump(0, 0.2)', expect: 'False' },
+          { name: 'both limits exactly', call: 'can_jump(0.1, 0.15)', expect: 'True', hidden: true },
+          { name: 'other limits', call: 'can_jump(0.05, 0.05, 0.02, 0.1)', expect: 'False', hidden: true }
+        ]
+      },
+      {
+        id: 'pf-widest-gap',
+        title: 'Checkpoint 2: The Widest Gap',
+        difficulty: 'easy',
+        prompt: `Write \`widest_gap(run_speed, jump_speed, gravity)\` that returns the widest gap, in whole tiles of 1 m, that a jump from flat ground at full speed clears, landing at the same height.
+
+- The hero is in the air for \`2 * jump_speed / gravity\` seconds.
+- It covers \`run_speed\` times that in metres; the answer is that distance rounded down to a whole number.
+- Add a tiny amount, such as 1e-9, before rounding down, so that a distance of exactly 4 m is not lost to rounding.
+
+Example: \`widest_gap(8, 12, 29.43)\` returns 6: 0.82 s in the air, 6.52 m.`,
+        starter: `def widest_gap(run_speed, jump_speed, gravity):
+    return round(run_speed * jump_speed / gravity)       # only half the time in the air, and rounded the wrong way`,
+        solution: `import math
+
+def widest_gap(run_speed, jump_speed, gravity):
+    air = 2 * jump_speed / gravity
+    return math.floor(run_speed * air + 1e-9)`,
+        hints: ['The time up is jump_speed / gravity, and the time down is the same.', 'math.floor rounds down; a gap of 6.52 m of jump is a gap of 6 tiles.'],
+        explain: `Rounding down matters: a jump that covers 6.52 m clears a 6-tile gap but not a 7-tile one, and in a game the player meets the edge case every time. Real levels also leave a margin, because the player rarely jumps from the very last pixel at full speed; designers often keep ordinary gaps a tile or two below this limit.`,
+        tests: [
+          { call: 'widest_gap(8, 12, 29.43)', expect: '6' },
+          { call: 'widest_gap(8, 12, 19.62)', expect: '9' },
+          { call: 'widest_gap(6, 10, 30)', expect: '4' },
+          { name: 'exactly one second in the air', call: 'widest_gap(5, 4.905, 9.81)', expect: '5', hidden: true },
+          { name: 'standing still', call: 'widest_gap(0, 12, 9.81)', expect: '0', hidden: true }
+        ]
+      },
+      {
+        id: 'pf-patrol',
+        title: 'Checkpoint 3: A Slime on Patrol',
+        difficulty: 'medium',
+        prompt: `A slime walks along a row of tiles, one tile per step. The row is a string: \`"."\` is floor it can walk on, any other character is a wall or a ledge it must not enter, and outside the string is off the level.
+
+Write \`patrol(row, x, direction, steps)\` that runs \`steps\` steps from tile \`x\` moving in \`direction\` (1 for right, -1 for left), and returns \`(x, direction)\` at the end.
+
+- Each step, if the next tile, \`x + direction\`, is floor, the slime moves there.
+- Otherwise it turns round, \`direction = -direction\`, and stays where it is for that step.
+
+Example: \`patrol("#....#", 1, 1, 5)\` returns \`(3, -1)\`: it walks to tile 4, turns at the wall, and walks back one tile.`,
+        starter: `def patrol(row, x, direction, steps):
+    return (x + direction * steps, direction)          # walks straight through walls and off ledges`,
+        solution: `def patrol(row, x, direction, steps):
+    for _ in range(steps):
+        nxt = x + direction
+        if nxt < 0 or nxt >= len(row) or row[nxt] != ".":
+            direction = -direction             # a wall or a ledge ahead: turn round this step
+        else:
+            x = nxt
+    return (x, direction)`,
+        hints: ['Loop once per step and look at the tile the slime would step onto.', 'Check that the next index is inside the string before reading it.'],
+        explain: `In Unity the same decision comes from two checks before each move: a short raycast ahead for walls, and a raycast down from just ahead of the feet for ground. Turning on the step instead of moving keeps the slime from ever standing on a bad tile, and the same loop handles a slime trapped on a single tile, which turns every step.`,
+        tests: [
+          { call: 'patrol("#....#", 1, 1, 3)', expect: '(4, 1)' },
+          { call: 'patrol("#....#", 1, 1, 5)', expect: '(3, -1)' },
+          { call: 'patrol("..._..", 0, 1, 4)', expect: '(1, -1)' },
+          { name: 'a single tile', call: 'patrol(".", 0, -1, 3)', expect: '(0, 1)', hidden: true },
+          { name: 'back and forth', call: 'patrol("#..#", 2, -1, 6)', expect: '(1, 1)', hidden: true }
+        ]
+      },
+      {
+        id: 'pf-respawn',
+        title: 'Checkpoint 4: Where to Respawn',
+        difficulty: 'easy',
+        prompt: `Write \`respawn_point(checkpoints, furthest_x)\` that returns where the hero respawns. \`checkpoints\` lists the x positions of a level's checkpoints, in any order; \`furthest_x\` is the furthest the hero has got.
+
+- The hero respawns at the furthest checkpoint it has reached: the largest checkpoint x that is at most \`furthest_x\`.
+- If it has reached none, it respawns at the first checkpoint of the level, the smallest x.
+
+Example: \`respawn_point([0, 12, 30, 51], 35)\` returns 30.`,
+        starter: `def respawn_point(checkpoints, furthest_x):
+    return checkpoints[-1]                    # the last one in the list, reached or not`,
+        solution: `def respawn_point(checkpoints, furthest_x):
+    reached = [c for c in checkpoints if c <= furthest_x]
+    return max(reached) if reached else min(checkpoints)`,
+        hints: ['Keep only the checkpoints at or before furthest_x.', 'max of the reached ones, or min of all of them when none was reached.'],
+        explain: `The Checkpoint script above keeps the same rule as it goes: a checkpoint only moves the respawn point forwards, so walking back past an earlier flag does not undo progress. Using the furthest position reached, rather than the current one, is what makes that work.`,
+        tests: [
+          { call: 'respawn_point([0, 12, 30, 51], 35)', expect: '30' },
+          { call: 'respawn_point([0, 12, 30, 51], 12)', expect: '12' },
+          { call: 'respawn_point([30, 0, 12], 5)', expect: '0' },
+          { name: 'none reached yet', call: 'respawn_point([5, 20], 2)', expect: '5', hidden: true },
+          { name: 'one checkpoint', call: 'respawn_point([0], 100)', expect: '0', hidden: true }
+        ]
+      },
+      {
+        id: 'pf-best-times',
+        title: 'Checkpoint 5: Best Times',
+        difficulty: 'easy',
+        prompt: `Best times are saved as a dictionary from level name to seconds, ready for JSON. Write \`record(best, level, seconds)\` that returns a tuple \`(new_best, improved)\`:
+
+- \`new_best\` is a new dictionary, a copy of \`best\`, with \`level\` set to \`seconds\` if the level had no time yet or \`seconds\` is lower than its time. Do not change \`best\` itself.
+- \`improved\` is True when the time was recorded, False otherwise. Equal times do not count as an improvement.
+
+Example: \`record({"1": 40.0}, "1", 38.2)\` returns \`({"1": 38.2}, True)\`.`,
+        starter: `def record(best, level, seconds):
+    best[level] = seconds                      # overwrites slower times too, and changes the caller's dictionary
+    return (best, True)`,
+        solution: `def record(best, level, seconds):
+    old = best.get(level)
+    if old is None or seconds < old:
+        new = dict(best)
+        new[level] = seconds
+        return (new, True)
+    return (dict(best), False)`,
+        hints: ['dict(best) makes a copy that you can change safely.', 'best.get(level) returns None for a level with no time yet.'],
+        explain: `Returning a new dictionary instead of changing the old one keeps the saved data and the current run apart until you decide to save, which avoids half-written saves when something goes wrong. The improved flag tells the level-complete screen when to announce a new best time.`,
+        tests: [
+          { call: 'record({"1": 40.0}, "1", 38.2)', expect: '({"1": 38.2}, True)' },
+          { call: 'record({"1": 40.0}, "1", 42.5)', expect: '({"1": 40.0}, False)' },
+          { call: 'record({}, "1", 42.5)', expect: '({"1": 42.5}, True)' },
+          { name: 'a second level', call: 'record({"1": 40.0}, "2", 70.0)', expect: '({"1": 40.0, "2": 70.0}, True)', hidden: true },
+          { name: 'an equal time', call: 'record({"1": 40.0}, "1", 40.0)', expect: '({"1": 40.0}, False)', hidden: true },
+          { name: 'the original is untouched', setup: 'B = {"1": 40.0}\nrecord(B, "1", 30.0)', call: 'B', expect: '{"1": 40.0}', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Rigidbody2D.gravityScale (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Rigidbody2D-gravityScale.html' },
+      { title: 'Tilemap Collider 2D component reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/tilemaps/work-with-tilemaps/tilemap-collider-2d-reference.html' },
+      { title: 'Physics2D.Raycast (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Physics2D.Raycast.html' },
+      { title: 'Application.persistentDataPath (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Application-persistentDataPath.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'capstone-arena',
+    branch: 'ship',
+    title: 'Capstone: A 3D Arena Game',
+    short: '3D arena',
+    level: 3,
+    minutes: 90,
+    prereqs: ['character-controller', 'cameras-cinemachine', 'navmesh', 'ui-basics', 'audio', 'particles', 'builds'],
+    tags: ['capstone', 'project', '3D', 'arena', 'CharacterController', 'camera-relative movement', 'Cinemachine', 'NavMesh', 'NavMeshAgent', 'waves', 'spawn points', 'hitscan', 'invulnerability', 'combo', 'particles', 'object pooling', 'build'],
+    summary: 'A 3D arena game built from the lessons of this course: the player moves relative to a Cinemachine camera, enemies find their way across a baked NavMesh and attack, waves grow until the player falls, and hits throw sparks and sounds. A HUD shows health, the wave and a combo score, the high score is saved, and the game ships as a build. Each of its five steps ends with a checkpoint problem that tests the step\'s rule.',
+    why: `An arena game is a compact test of everything a 3D game needs: movement that matches the camera, enemies that navigate, fights that read clearly, difficulty that grows at the right speed, and performance that holds up when forty enemies are on screen. Finishing one, from an empty Universal 3D project to a build, shows how the systems of this course fit together and where they strain.`,
+    objectives: [
+      'Plan a small 3D game as five steps, each built on lessons you have done',
+      'Grow waves of enemies at a chosen rate, and spawn them away from the player',
+      'Combine camera-relative movement, NavMesh enemies, combat, effects, UI and saving into one game',
+      'Keep it fast with pooling and the Profiler, and ship a build'
+    ],
+    sections: [
+      { type: 'text', title: 'The game you will build', md: `**Last Lantern**, a name you can change, takes place in a walled courtyard with pillars and crates. The player moves with the left stick or WASD, relative to a camera that follows from behind, and fires a short-range beam at whatever the camera aims at. Enemies pour in from gates at the edges in waves, find their way around the obstacles on a baked NavMesh, and strike when they reach the player. Each wave is larger than the last; when the player's health runs out, the game shows the wave reached and the score, and saves the high score.
+
+Five steps, each ending with a checkpoint problem:
+
+1. Move and look, relative to the camera.
+2. An arena with a NavMesh, and enemies that chase.
+3. Waves that grow, spawned away from the player.
+4. Fighting back: hits, damage, effects and a combo score.
+5. A HUD, performance and a build.
+
+Start from the **Universal 3D** template in Unity 6.4, which already has the AI Navigation package, add Cinemachine from the Package Manager, and commit before the first change.` },
+      { type: 'code', title: 'How the waves grow', md: `Each wave has 25% more enemies than the one before, starting from 4, never more than 40, and they arrive 0.4 s apart.`, code: `# Waves for an arena: each wave has 25% more enemies than the last, up to 40, and they arrive 0.4 s apart.
+first, growth, cap, gap = 4, 1.25, 40, 0.4
+total = 0
+for wave in range(1, 13):
+    count = min(cap, round(first * growth ** (wave - 1)))
+    total += count
+    print(f"wave {wave:2}: {count:2} enemies, spawned over {count * gap:4.1f} s, {total:3} so far")`, after: `Growth by a fixed percentage starts gently, 4, 5, 6, 8, and then climbs fast: wave 10 has 30 enemies and wave 12 hits the cap of 40. The cap protects the frame rate as much as the player: forty agents, their effects and their sounds are the budget to profile for. The early waves are where new players learn; if playtests show them dying in wave 3, lower the growth rather than the cap.`, predict: { type: 'mcq', q: 'Starting from 4 and growing by 25% per wave, about how many enemies does wave 10 have?', options: ['About 30', 'About 13', 'About 40', 'About 100'], answer: 0, explain: '4 × 1.25⁹ ≈ 29.8, which rounds to 30.', expect: ['wave 10: 30 enemies, spawned over 12.0 s, 133 so far'] } },
+      { type: 'text', title: 'Step 1: move and look', md: `Move the player with a **CharacterController**, as in [the character controller lesson](#/concept/character-controller), and follow it with a **CinemachineCamera** with Orbital Follow and Rotation Composer, as in [the camera lesson](#/concept/cameras-cinemachine). Input moves the player **relative to the camera**: pushing up moves away from the camera, whichever way it faces. Take the camera's forward and right directions, flatten them onto the ground, and combine them with the stick:
+
+$$ move = right × stick.x + forward × stick.y $$
+:::where
+move — the direction to move in, on the ground
+right — the camera's right direction, flattened onto the ground and normalised
+forward — the camera's forward direction, flattened onto the ground and normalised
+stick — the input, with x to the right and y forwards, each from −1 to 1
+:::
+
+Normalise the result when it is longer than 1, so that diagonals are not faster, and turn the player towards it with Quaternion.RotateTowards.
+
+**Checkpoint 1** computes the move direction from the stick and the camera's yaw.` },
+      { type: 'text', title: 'Step 2: an arena and enemies that chase', md: `Block out the courtyard with primitives, then bake a **NavMesh Surface** over it, as in [the NavMesh lesson](#/concept/navmesh); crates that can be pushed get a **NavMesh Obstacle** with Carve ticked. An enemy is a prefab with a **NavMeshAgent** and the state machine of [the enemy AI lesson](#/concept/enemy-state-machines): Chase sets the destination to the player a few times a second, and Attack stops the agent within reach and strikes after a wind-up, so that the player can see the blow coming.
+
+Give enemies an avoidance priority that varies a little, so that crowds flow round each other instead of jamming in doorways.` },
+      { type: 'code', title: 'Waves', lang: 'csharp', run: false, md: `WaveSpawner runs the waves as a coroutine. Each enemy appears at a spawn point at least a few metres from the player, snapped onto the NavMesh with \`NavMesh.SamplePosition\`; when every enemy of a wave is gone, a short pause follows and the next, larger wave starts. Enemies destroy themselves when their health runs out. It reads no input.`, code: `using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AI;
+
+public class WaveSpawner : MonoBehaviour
+{
+    [SerializeField] GameObject enemyPrefab;            // a NavMeshAgent with the enemy's state machine
+    [SerializeField] Transform[] spawnPoints;
+    [SerializeField] Transform player;
+    [SerializeField] int firstWave = 4;
+    [SerializeField] float growth = 1.25f;              // each wave has 25% more enemies
+    [SerializeField] int maxPerWave = 40;
+    [SerializeField] float minSpawnDistance = 8f;       // never right next to the player
+    public int Wave { get; private set; }
+    readonly List<GameObject> alive = new();
+
+    IEnumerator Start()
+    {
+        while (true)
+        {
+            Wave++;
+            int count = Mathf.Min(maxPerWave, Mathf.RoundToInt(firstWave * Mathf.Pow(growth, Wave - 1)));
+            for (int i = 0; i < count; i++)
+            {
+                Spawn();
+                yield return new WaitForSeconds(0.4f);
+            }
+            yield return new WaitUntil(() => { alive.RemoveAll(e => e == null); return alive.Count == 0; });
+            yield return new WaitForSeconds(3f);         // a breather before the next wave
+        }
+    }
+
+    void Spawn()
+    {
+        Transform point = spawnPoints[Random.Range(0, spawnPoints.Length)];
+        for (int tries = 0; tries < 5 && Vector3.Distance(point.position, player.position) < minSpawnDistance; tries++)
+            point = spawnPoints[Random.Range(0, spawnPoints.Length)];
+        if (NavMesh.SamplePosition(point.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+            alive.Add(Instantiate(enemyPrefab, hit.position, point.rotation));
+    }
+}` },
+      { type: 'text', title: 'Step 3: waves that grow', md: `Place spawn points at the gates, a few metres outside the walls if enemies should walk in, and let WaveSpawner choose among those far enough from the player. The growth rate, the cap and the pause between waves are the main difficulty dials; keep them in the Inspector and tune them from playtests, as in [the balance lesson](#/concept/balance-curves).
+
+**Checkpoint 2** computes the size of each wave, and **checkpoint 3** orders the spawn points so that the farthest from the player come first.` },
+      { type: 'text', title: 'Step 4: fighting back', md: `The player's beam is a **raycast** from the camera through the centre of the screen, as in [the raycasts lesson](#/concept/raycasts), limited to the Enemies layer. A hit subtracts health, flashes the enemy white as in [the materials lesson](#/concept/materials-shaders), throws sparks from a pooled world-space particle system as in [particles](#/concept/particles), and plays a sound with a little random pitch, as in [audio](#/concept/audio).
+
+When an enemy hits the player, the player is **invulnerable** for a moment, so that a crowd cannot take all its health in one frame. Kills in quick succession build a **combo** that multiplies the score; a pause resets it.
+
+**Checkpoint 4** scores a run of kills with a combo, and **checkpoint 5** counts the hits that land through the invulnerability window.` },
+      { type: 'text', title: 'Step 5: a HUD, performance and a build', md: `The HUD shows health, the wave and the score, anchored to the corners as in [the UI lesson](#/concept/ui-basics), and a game-over panel with the high score, saved as in [the saving lesson](#/concept/game-state-saving). Then check performance in the waves that matter, the large ones:
+
+- Pool enemies, sparks and sounds instead of creating and destroying them, as in [the profiling lesson](#/concept/profiling-performance).
+- Profile wave 12, with forty agents, in a development build, and keep its frames within budget.
+- Bake the courtyard's lighting, as in [baked lighting](#/concept/global-illumination), and give only the player's lantern real-time shadows.
+
+Finish with tests of the rules, a short playtest, and a build, as in [the builds lesson](#/concept/builds). The game is done when a new player can reach wave 5, the high score survives a restart, and wave 12 runs at the target frame rate on the target machine.` },
+      { type: 'check', question: { type: 'mcq', q: 'Players complain that pushing up on the stick moves them sideways after the camera turns. What is missing?', options: ['Movement relative to the camera\'s forward and right directions', 'A higher movement speed', 'A NavMeshAgent on the player', 'More waves'], answer: 0, explain: 'Without camera-relative input, up always means world forward, whatever the camera shows.' } }
+    ],
+    checkpoints: [
+      { step: '1. Move and look', problem: 'ar-move-dir', goal: 'Turn the stick and the camera\'s yaw into a move direction.' },
+      { step: '2. Waves that grow', problem: 'ar-wave-size', goal: 'Work out how many enemies each wave has.' },
+      { step: '3. Spawning away from the player', problem: 'ar-spawn-order', goal: 'Order the spawn points, farthest from the player first.' },
+      { step: '4. A combo score', problem: 'ar-combo', goal: 'Score a run of kills, with a multiplier for quick kills.' },
+      { step: '5. Invulnerability', problem: 'ar-hits', goal: 'Count the hits that land through a moment of invulnerability.' }
+    ],
+    when: `- A first complete 3D game, with the systems most action games share.
+- A base for your own arena, horde or survival game: new enemies, weapons and arenas fit into the same structure.
+- A stress test of your performance habits: forty agents show what the Profiler lessons are for.`,
+    pitfalls: `- Movement in world directions, so that the controls fight the camera.
+- Spawning enemies on top of the player, or off the NavMesh where agents cannot move.
+- Waves that grow by a fixed number, which stays too easy, or by too large a percentage, which becomes impossible within a few waves.
+- Damage without a moment of invulnerability, so that a crowd kills the player in a single frame.
+- Instantiating and destroying every enemy and spark, and finding the garbage collector in every large wave.`,
+    takeaways: [
+      'Move relative to the camera: right × stick.x + forward × stick.y, flattened and normalised.',
+      'Grow waves by a percentage with a cap, and spawn on the NavMesh away from the player.',
+      'Invulnerability windows and combos shape how a fight feels.',
+      'Profile the largest wave in a build, and pool what comes and goes.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'Why flatten the camera\'s forward direction onto the ground before using it for movement?', options: ['So that a camera tilted down does not push the player into the floor or slow it down', 'To make the camera move', 'Because NavMesh needs it', 'To save memory'], answer: 0, explain: 'A tilted forward has a vertical part; flattening and normalising keeps the speed the same whatever the camera\'s pitch.' },
+      { type: 'fill', q: 'A wave has 8 enemies and the next wave has 25% more. How many does the next wave have?', answer: ['10'], explain: '8 × 1.25 = 10.' },
+      { type: 'mcq', q: 'What does NavMesh.SamplePosition do for a spawn point?', options: ['Finds the nearest point on the NavMesh, so that the agent can move', 'Bakes the NavMesh', 'Moves the player', 'Plays a sound'], answer: 0, explain: 'An agent placed off the NavMesh cannot move; sampling snaps the spawn onto it.' },
+      { type: 'tf', q: 'During an invulnerability window, further hits on the player do no damage.', answer: true, explain: 'That keeps a crowd from taking all the player\'s health in one frame.' },
+      { type: 'mcq', q: 'Which wave should you profile to set the performance budget?', options: ['The largest one, at the cap', 'The first one', 'Any one', 'None: the Editor numbers are enough'], answer: 0, explain: 'The frame budget must hold when the most agents and effects are on screen.' }
+    ],
+    problems: [
+      {
+        id: 'ar-move-dir',
+        title: 'Checkpoint 1: Moving with the Camera',
+        difficulty: 'medium',
+        prompt: `Write \`move_dir(stick_x, stick_y, yaw_deg)\` that returns the direction to move on the ground, \`(x, z)\`, for a stick input and a camera turned \`yaw_deg\` degrees about the vertical axis. At a yaw of 0 the camera looks along +z.
+
+- The camera's forward on the ground is \`(sin(yaw), cos(yaw))\` and its right is \`(cos(yaw), -sin(yaw))\`, as \`(x, z)\` pairs with the yaw in radians.
+- The move is \`right * stick_x + forward * stick_y\`.
+- If its length is more than 1, divide it by its length, so that diagonals are not faster.
+- Round both parts to 3 decimals.
+
+Example: \`move_dir(1, 1, 0)\` returns \`(0.707, 0.707)\`.`,
+        starter: `def move_dir(stick_x, stick_y, yaw_deg):
+    return (stick_x, stick_y)                  # ignores the camera, and diagonals are faster`,
+        solution: `import math
+
+def move_dir(stick_x, stick_y, yaw_deg):
+    yaw = math.radians(yaw_deg)
+    fx, fz = math.sin(yaw), math.cos(yaw)              # the camera's forward on the ground
+    rx, rz = math.cos(yaw), -math.sin(yaw)             # and its right
+    x, z = rx * stick_x + fx * stick_y, rz * stick_x + fz * stick_y
+    length = math.hypot(x, z)
+    if length > 1:
+        x, z = x / length, z / length
+    return (round(x, 3), round(z, 3))`,
+        hints: ['Convert the yaw to radians with math.radians before taking sin and cos.', 'math.hypot(x, z) is the length of the move.'],
+        explain: `In Unity the camera gives you the two directions directly: \`Vector3.ProjectOnPlane(cam.forward, Vector3.up).normalized\` and the same for \`cam.right\`, then \`Vector3.ClampMagnitude(right * x + forward * y, 1f)\`. Clamping rather than always normalising keeps a gently pushed stick slow, which players use to walk.`,
+        tests: [
+          { call: 'move_dir(0, 1, 90)', expect: '(1.0, 0.0)' },
+          { call: 'move_dir(1, 1, 0)', expect: '(0.707, 0.707)' },
+          { call: 'move_dir(1, 0, 90)', expect: '(0.0, -1.0)' },
+          { name: 'a gentle push behind', call: 'move_dir(0.5, 0, 180)', expect: '(-0.5, 0.0)', hidden: true },
+          { name: 'no input', call: 'move_dir(0, 0, 45)', expect: '(0.0, 0.0)', hidden: true }
+        ]
+      },
+      {
+        id: 'ar-wave-size',
+        title: 'Checkpoint 2: Wave Sizes',
+        difficulty: 'easy',
+        prompt: `Write \`wave_size(wave, first=4, growth=1.25, cap=40)\` that returns how many enemies wave number \`wave\` has: \`first * growth ** (wave - 1)\`, rounded to the nearest whole number with Python's \`round\`, and never more than \`cap\`.
+
+Example: \`wave_size(10)\` returns 30, and \`wave_size(12)\` returns 40, the cap.`,
+        starter: `def wave_size(wave, first=4, growth=1.25, cap=40):
+    return first + wave                         # grows by one enemy per wave, with no cap`,
+        solution: `def wave_size(wave, first=4, growth=1.25, cap=40):
+    return min(cap, round(first * growth ** (wave - 1)))`,
+        hints: ['The first wave is wave 1, so it uses growth to the power 0.', 'min(cap, ...) keeps the count at or below the cap.'],
+        explain: `Python's round and Unity's Mathf.RoundToInt both round halves to the nearest even number, so the C# WaveSpawner and this function agree wave by wave. Percentage growth with a cap is a common shape for difficulty: gentle at first, steep in the middle, flat at the top, where other dials, such as faster or tougher enemies, can take over.`,
+        tests: [
+          { call: 'wave_size(1)', expect: '4' },
+          { call: 'wave_size(10)', expect: '30' },
+          { call: 'wave_size(12)', expect: '40' },
+          { name: 'other settings', call: 'wave_size(3, 10, 1.5, 100)', expect: '22', hidden: true },
+          { name: 'a cap below the first wave', call: 'wave_size(1, 7, 2, 5)', expect: '5', hidden: true },
+          { name: 'the first twelve waves', call: '[wave_size(w) for w in range(1, 13)]', expect: '[4, 5, 6, 8, 10, 12, 15, 19, 24, 30, 37, 40]', hidden: true }
+        ]
+      },
+      {
+        id: 'ar-spawn-order',
+        title: 'Checkpoint 3: Spawning Away from the Player',
+        difficulty: 'medium',
+        prompt: `Write \`spawn_order(points, player, min_dist)\` that returns the indices of the spawn points to use, farthest from the player first.
+
+- \`points\` is a list of \`(x, z)\` positions and \`player\` an \`(x, z)\` position.
+- Leave out every point closer to the player than \`min_dist\`; a point exactly \`min_dist\` away is kept.
+- Sort the rest by distance, farthest first; points at the same distance keep their order in the list.
+
+Example: \`spawn_order([(0, 10), (10, 0), (2, 2), (-12, 0)], (0, 0), 8)\` returns \`[3, 0, 1]\`.`,
+        starter: `def spawn_order(points, player, min_dist):
+    return list(range(len(points)))            # every point, even one on top of the player`,
+        solution: `import math
+
+def spawn_order(points, player, min_dist):
+    far = [(math.dist(p, player), i) for i, p in enumerate(points) if math.dist(p, player) >= min_dist]
+    return [i for d, i in sorted(far, key=lambda t: (-t[0], t[1]))]`,
+        hints: ['math.dist(p, player) is the straight-line distance between two points.', 'Sort by the negative distance to get the farthest first, and by the index to break ties.'],
+        explain: `Spawning far from the player gives it time to see enemies coming, which is what makes a horde feel fair. Choosing at random among the far points, rather than always the farthest, keeps waves from becoming predictable; the WaveSpawner above draws at random and retries when a point is too close.`,
+        tests: [
+          { call: 'spawn_order([(0, 10), (10, 0), (2, 2), (-12, 0)], (0, 0), 8)', expect: '[3, 0, 1]' },
+          { call: 'spawn_order([(1, 1)], (0, 0), 8)', expect: '[]' },
+          { call: 'spawn_order([(5, 0), (0, 5), (3, 4)], (0, 0), 5)', expect: '[0, 1, 2]' },
+          { name: 'a player away from the centre', call: 'spawn_order([(0, 0), (10, 12), (20, 0)], (10, 0), 9)', expect: '[1, 0, 2]', hidden: true },
+          { name: 'every point too close', call: 'spawn_order([(1, 0), (0, 1)], (0, 0), 1.5)', expect: '[]', hidden: true }
+        ]
+      },
+      {
+        id: 'ar-combo',
+        title: 'Checkpoint 4: A Combo Score',
+        difficulty: 'medium',
+        prompt: `Write \`combo_score(kill_times, window=2.0, base=100, max_multiplier=5)\` that scores a run of kills. \`kill_times\` lists the times of the kills, in seconds, in order.
+
+- The first kill has a multiplier of 1.
+- A kill at most \`window\` seconds after the previous kill raises the multiplier by 1, up to \`max_multiplier\`.
+- A kill later than that resets the multiplier to 1.
+- Each kill scores \`base\` times its multiplier; return the total.
+
+Example: \`combo_score([0, 1, 2])\` returns 600: 100 + 200 + 300.`,
+        starter: `def combo_score(kill_times, window=2.0, base=100, max_multiplier=5):
+    return base * len(kill_times)              # no combo at all`,
+        solution: `def combo_score(kill_times, window=2.0, base=100, max_multiplier=5):
+    total, multiplier, last = 0, 0, None
+    for t in kill_times:
+        if last is not None and t - last <= window:
+            multiplier = min(max_multiplier, multiplier + 1)
+        else:
+            multiplier = 1
+        total += base * multiplier
+        last = t
+    return total`,
+        hints: ['Remember the time of the previous kill and the current multiplier.', 'Compare t - last with the window to decide whether the combo continues.'],
+        explain: `A combo rewards the player for staying in the fight, which pushes against hiding at the edge of the arena. The cap keeps scores comparable, and the window is a design dial: shorten it and only expert play keeps the combo alive. In Unity, the HUD shows the multiplier and a bar for the time left in the window.`,
+        tests: [
+          { call: 'combo_score([0, 1, 2])', expect: '600' },
+          { call: 'combo_score([0, 3, 6])', expect: '300' },
+          { call: 'combo_score([0, 1, 2, 3, 4, 5, 6])', expect: '2500' },
+          { name: 'no kills', call: 'combo_score([])', expect: '0', hidden: true },
+          { name: 'a reset in the middle', call: 'combo_score([0, 2, 4.5], 2, 10)', expect: '40', hidden: true }
+        ]
+      },
+      {
+        id: 'ar-hits',
+        title: 'Checkpoint 5: Invulnerability',
+        difficulty: 'easy',
+        prompt: `After a hit that counts, the player is invulnerable for \`invulnerable\` seconds, and hits during that time do nothing. Write \`hits_taken(hit_times, invulnerable=1.0)\` that returns how many hits count.
+
+- \`hit_times\` lists the times of the enemies' hits, in seconds, in any order.
+- A hit counts if it comes at or after the moment the last counted hit's invulnerability ends, \`t >= last + invulnerable\`, or if no hit has counted yet.
+
+Example: \`hits_taken([0, 0.5, 1.0, 1.2, 3])\` returns 3: the hits at 0, 1.0 and 3.`,
+        starter: `def hits_taken(hit_times, invulnerable=1.0):
+    return len(hit_times)                      # every hit counts: a crowd wins in one frame`,
+        solution: `def hits_taken(hit_times, invulnerable=1.0):
+    count, safe_until = 0, None
+    for t in sorted(hit_times):
+        if safe_until is None or t >= safe_until:
+            count += 1
+            safe_until = t + invulnerable
+    return count`,
+        hints: ['Sort the times first; hits can arrive in any order in the list.', 'Keep the time until which the player is safe, and move it on with every counted hit.'],
+        explain: `Invulnerability is a short timer in the player's health script, usually shown by the player flashing. Without it, five enemies striking in the same frame would take five hits' worth of health at once; with it, a crowd is dangerous but readable. The same pattern, a cooldown after an event, also limits how often a weapon fires or a sound plays.`,
+        tests: [
+          { call: 'hits_taken([0, 0.5, 1.0, 1.2, 3])', expect: '3' },
+          { call: 'hits_taken([])', expect: '0' },
+          { call: 'hits_taken([2, 0, 1], 1.0)', expect: '3' },
+          { name: 'a short window', call: 'hits_taken([0, 0.25, 0.5], 0.2)', expect: '3', hidden: true },
+          { name: 'hits in the same frame', call: 'hits_taken([5, 5, 5], 0.5)', expect: '1', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'CharacterController (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/CharacterController.html' },
+      { title: 'NavMesh.SamplePosition (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/AI.NavMesh.SamplePosition.html' },
+      { title: 'Vector3.ProjectOnPlane (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Vector3.ProjectOnPlane.html' },
+      { title: 'WaitUntil (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/WaitUntil.html' }
+    ]
+  }
+  ]);
+})(typeof globalThis !== 'undefined' ? globalThis : window);

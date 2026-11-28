@@ -9,15 +9,15 @@
     // progress, uploaded files and progress files, so several courses published on one site (you.github.io/one,
     // you.github.io/two) never mix up their data, and a progress file from one course cannot be imported into another.
     // Changing it later starts everyone's progress afresh.
-    id: 'course-atlas',
-    name: 'Course Atlas',                        // shown in the header, page titles, legal pages and exported files
-    tagline: 'From first ideas to real projects', // shown under the name in the sidebar
-    subject: 'game development',                 // completes sentences such as "an interactive map of game development"
-    owner: 'Your Name',                          // copyright holder on the legal pages and in static lesson pages
-    contact: 'https://github.com/your-name',     // where people can reach you about the course (legal pages)
+    id: 'unity-atlas',
+    name: 'Unity Atlas',                         // shown in the header, page titles, legal pages and exported files
+    tagline: 'From a first scene to a shipped game', // shown under the name in the sidebar
+    subject: 'game development with Unity',      // completes sentences such as "an interactive map of game development"
+    owner: 'markotofu',                           // copyright holder on the legal pages and in static lesson pages
+    contact: 'https://github.com/markotofu',     // where people can reach you about the course (legal pages)
     year: '2026',                                // copyright year
     updated: '23 November 2026',                 // "last updated" date of the terms of use and privacy policy
-    siteUrl: 'https://your-name.github.io/your-course' // the published address, used by the static lesson pages and sitemap
+    siteUrl: 'https://markotofu.github.io/gamedev-learning' // the published address, used by the static lesson pages and sitemap
   };
   MLA.course.storageKey = MLA.course.id + '.state.v1';        // localStorage key of the learner's progress
   MLA.course.datasetsDb = MLA.course.id + '-datasets';        // IndexedDB database of uploaded files

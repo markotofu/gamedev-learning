@@ -180,7 +180,7 @@
     },
     template: `
     <div class="stack placement">
-      <section-head title="Placement test" sub="Already know some of this? Answer up to 15 questions, and the lessons you know are marked as known, so your path starts at the first gap." />
+      <section-head title="Placement test" :sub="'Already know some of this? Answer up to ' + PL.MAX + ' questions, and the lessons you know are marked as known, so your path starts at the first gap.'" />
 
       <div v-if="phase==='intro'" class="card placement-intro">
         <ul class="placement-points">

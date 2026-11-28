@@ -405,4 +405,287 @@
     arrow('M160 90 V166') + label(208, 134, 'apply f') + arrow('M660 90 V166') + label(708, 134, 'apply f') +
     label(410, 254, 'Invariant: f(g · x) = f(x), the output does not change. Equivariant: the output moves with the input.'),
     'Going down then across or across then down gives the same result: that is what equivariance means. Convolutions are equivariant to shifts, and equivariant networks build in rotations or permutations the same way, so they need not learn each orientation from data.');
+
+  // Game development: the systems an engine runs in every frame (lesson what-is-engine)
+  diagram('engine', '0 0 820 330', 'Diagram of a game engine: your game on top, the engine systems of every frame in the middle, the platform below',
+    box(10, 10, 130, 56, 'dg-pur', ['Unity Editor'], 'build, test, tune') + arrow('M140 38 H148') +
+    box(150, 10, 660, 56, 'dg-grn', ['Your game'], 'scripts with your rules, scenes, models, sounds') +
+    arrow('M340 66 V112') + label(390, 88, 'your rules') +
+    arrow('M745 66 V112') + label(678, 88, 'scenes and assets') +
+    label(540, 104, 'THE ENGINE, EVERY FRAME', 'dg-s dg-b') +
+    box(10, 116, 120, 60, 'dg-box', ['Input'], 'keys, pad, touch') + arrow('M130 146 H143') +
+    box(145, 116, 120, 60, 'dg-box', ['Physics'], 'fixed steps') + arrow('M265 146 H278') +
+    box(280, 116, 120, 60, 'dg-acc', ['Scripts'], 'your Update code') + arrow('M400 146 H413') +
+    box(415, 116, 120, 60, 'dg-box', ['Animation'], 'poses and blends') + arrow('M535 146 H548') +
+    box(550, 116, 120, 60, 'dg-box', ['Audio'], 'mix, 3D sound') + arrow('M670 146 H683') +
+    box(685, 116, 120, 60, 'dg-amb', ['Rendering'], 'draw the frame') +
+    arrow('M745 176 V198 H70 V180') + label(410, 216, 'next frame: about 60 times a second') +
+    box(10, 240, 795, 56, 'dg-box', ['The platform'], 'Windows, macOS, Linux, the web, Android, iOS, consoles: each with its own graphics, sound and input interfaces') +
+    label(410, 318, 'The engine talks to each platform for you, so the same game builds for all of them.'),
+    'The engine (middle row) runs the same systems in every frame, in roughly this order, and calls your scripts at one point among them. Your game (top) supplies the rules and the assets, and the editor is where you make them. The platform (bottom) is what the engine talks to on each device.');
+
+  // Unity Hub between projects and installed editors (lesson install-unity)
+  diagram('hub', '0 0 820 275', 'Diagram of Unity Hub listing two projects and installing two editor versions, each project opening with its own version',
+    label(110, 84, 'lists the projects') + label(110, 186, 'installs the editors') +
+    box(10, 95, 200, 70, 'dg-acc', ['Unity Hub'], 'installs, projects, licence') +
+    arrow('M210 115 H252 V48 H296') + arrow('M210 145 H252 V212 H296') +
+    label(555, 12, 'PROJECTS', 'dg-s dg-b') + label(555, 266, 'EDITORS', 'dg-s dg-b') +
+    box(300, 20, 230, 56, 'dg-grn', ['Tilt Maze'], 'made with 6000.4.11f1') +
+    box(580, 20, 230, 56, 'dg-grn', ['Old jam game'], 'made with Unity 6.0 LTS') +
+    box(300, 184, 230, 56, 'dg-box', ['Unity 6.4'], '6000.4.11f1 with Web Build Support') +
+    box(580, 184, 230, 56, 'dg-box', ['Unity 6.0 LTS'], 'kept for the older project') +
+    arrow('M415 76 V180') + label(468, 132, 'opens with') +
+    arrow('M695 76 V180') + label(748, 132, 'opens with'),
+    'The Hub installs editor versions side by side and keeps the list of projects. Each project remembers the editor version it was made with, and the Hub opens it with that version, so an old project keeps working while new ones use the newest editor.');
+
+  // The default layout of the editor (lesson editor-tour)
+  diagram('editor-layout', '0 0 820 380', 'Map of the default Unity Editor layout: the toolbar on top, the Hierarchy on the left, the Scene and Game views in the middle, the Inspector on the right, and the Project window and Console at the bottom',
+    box(10, 10, 800, 44, 'dg-box', ['Toolbar'], 'Play, Pause and Step in the middle') +
+    box(10, 64, 190, 206, 'dg-grn', ['Hierarchy'], 'the objects in the scene') +
+    box(210, 64, 390, 206, 'dg-acc', ['Scene view', 'Game view'], 'two tabs: build here, play there') +
+    box(610, 64, 200, 306, 'dg-pur', ['Inspector'], 'settings of the selection') +
+    box(10, 280, 590, 90, 'dg-amb', ['Project', 'Console'], 'two tabs: the files, and the messages'),
+    'The default layout of the Unity 6.4 editor. The Scene and Game views share one place as two tabs, and so do the Project window and the Console. Drag a tab to move a window; Window > Layouts > Default restores this arrangement.');
+
+  // A method call: arguments copied in, a result returned (lesson cs-methods)
+  diagram('method-call', '0 0 820 250', 'Diagram of a method call: Update passes hp = 40 and 25 to Heal, which receives copies in its parameters, computes 65 and returns it to the caller',
+    box(10, 30, 200, 80, 'dg-grn', ['The caller: Update()'], 'hp is 40') +
+    arrow('M210 70 H316') + label(263, 60, 'copies 40, 25') +
+    box(320, 10, 490, 120, 'dg-acc', ['Heal(int health, int amount)'], 'health = 40 and amount = 25: copies, not hp itself') +
+    arrow('M565 130 V146') +
+    box(320, 150, 490, 56, 'dg-box', ['return health + amount'], 'computes 65 and hands it back') +
+    arrow('M320 178 H110 V114') + label(215, 196, 'returns 65') +
+    label(410, 236, 'The result reaches hp only through an assignment: hp = Heal(hp, 25).'),
+    'Heal works on copies of hp and 25, so nothing inside it can change hp. The value it returns travels back to the caller, which keeps it only by assigning it; a call such as Heal(hp, 25) on its own computes 65 and throws it away.');
+
+  // References and copies: a class against a struct (lesson cs-classes)
+  diagram('references', '0 0 820 236', 'Diagram comparing a class and a struct: two class variables refer to one Weapon object, while two Vector3 variables hold separate copies',
+    label(205, 18, 'A CLASS: A REFERENCE TYPE', 'dg-s dg-b') + label(615, 18, 'A STRUCT: A VALUE TYPE', 'dg-s dg-b') +
+    box(20, 34, 130, 48, 'dg-box', ['pistol']) + box(20, 116, 130, 48, 'dg-box', ['sidearm']) +
+    arrow('M150 58 L236 92') + arrow('M150 140 L236 112') +
+    box(240, 68, 160, 64, 'dg-grn', ['Weapon object'], 'ammo = 7') +
+    label(205, 196, 'sidearm = pistol copies the reference:') + label(205, 214, 'one object, two names') +
+    '<line x1="410" y1="30" x2="410" y2="222" class="dg-line"/>' +
+    box(440, 34, 170, 48, 'dg-amb', ['p'], '(0, 1, 0)') + box(440, 116, 170, 48, 'dg-amb', ['q'], '(5, 1, 0)') +
+    arrow('M525 82 V112') + label(612, 102, 'q = p copies the value') +
+    label(615, 196, 'then q.x = 5 changes q only:') + label(615, 214, 'two separate values'),
+    'Left: assigning a class variable copies the reference, so pistol and sidearm name the same Weapon, and a change made through either is seen through both. Right: assigning a struct such as Vector3 copies the whole value, so changing q leaves p as it was.');
+
+  // The order of the MonoBehaviour event functions (lesson monobehaviour-lifecycle)
+  diagram('lifecycle', '0 0 820 320', 'Diagram of the MonoBehaviour lifecycle: Awake, OnEnable and Start once; then every frame FixedUpdate zero or more times, Update, LateUpdate and rendering; finally OnDisable and OnDestroy',
+    label(410, 16, 'ONCE, WHEN THE OBJECT STARTS', 'dg-s dg-b') +
+    box(60, 26, 200, 54, 'dg-grn', ['Awake'], 'set up the object itself') + arrow('M260 53 H296') +
+    box(300, 26, 220, 54, 'dg-grn', ['OnEnable'], 'subscribe to events') + arrow('M520 53 H556') +
+    box(560, 26, 200, 54, 'dg-grn', ['Start'], 'link to other objects') +
+    arrow('M660 80 V96 H115 V122') + label(410, 116, 'EVERY FRAME', 'dg-s dg-b') +
+    box(20, 126, 190, 60, 'dg-amb', ['FixedUpdate'], 'once per physics step') + arrow('M210 156 H226') +
+    box(230, 126, 170, 60, 'dg-acc', ['Update'], 'once per frame') + arrow('M400 156 H416') +
+    box(420, 126, 170, 60, 'dg-acc', ['LateUpdate'], 'after every Update') + arrow('M590 156 H606') +
+    box(610, 126, 190, 60, 'dg-box', ['Rendering'], 'draw the frame') +
+    arrow('M705 186 V206 H115 V190') + label(470, 222, 'next frame') +
+    arrow('M290 206 V256') + label(382, 244, 'disabled or destroyed') +
+    box(180, 260, 220, 54, 'dg-red', ['OnDisable'], 'unsubscribe from events') + arrow('M400 287 H436') +
+    box(440, 260, 200, 54, 'dg-red', ['OnDestroy'], 'final clean-up, once'),
+    'Awake, OnEnable and Start run as the object starts. Every frame then runs FixedUpdate once for each physics step that is due (none, one or several), Update and LateUpdate once each, and draws the frame. Disabling the component calls OnDisable; destroying the object calls OnDisable and then OnDestroy.');
+
+  // A GameObject built from components (lesson gameobjects-components)
+  diagram('components', '0 0 820 320', 'Diagram of a Player GameObject made of components: Transform, Mesh Renderer, Capsule Collider and Rigidbody from the engine, and two scripts, PlayerMover and Health, that reach the others with GetComponent',
+    '<rect x="10" y="10" width="800" height="300" rx="12" class="dg-box"/>' + label(410, 34, 'GameObject: Player', 'dg-t') +
+    box(30, 50, 180, 56, 'dg-pur', ['Transform'], 'position, rotation, scale') +
+    box(225, 50, 180, 56, 'dg-pur', ['Mesh Renderer'], 'how it is drawn') +
+    box(420, 50, 180, 56, 'dg-pur', ['Capsule Collider'], 'its shape for physics') +
+    box(615, 50, 180, 56, 'dg-pur', ['Rigidbody'], 'gravity and forces') +
+    label(410, 128, 'ENGINE COMPONENTS ABOVE, YOUR SCRIPTS BELOW', 'dg-s dg-b') +
+    arrow('M300 190 V156 H705 V110') + label(470, 150, 'GetComponent&lt;Rigidbody&gt;() in Awake') +
+    box(120, 190, 240, 60, 'dg-grn', ['PlayerMover'], 'reads input, moves the body') +
+    box(460, 190, 240, 60, 'dg-grn', ['Health'], 'takes damage, heals') +
+    label(410, 286, 'A pickup reaches Health with other.TryGetComponent(out Health health)'),
+    'Everything the player does comes from its components. The top row is the engine\'s own: a position, a look, a shape and physics. The bottom row is your scripts, which add the rules and reach the other components with GetComponent, once, in Awake.');
+
+  // A class family and an interface (lesson cs-inheritance-interfaces)
+  diagram('inheritance', '0 0 820 300', 'Diagram of Grunt and Knight inheriting from an abstract Character that implements IDamageable, a Barrel that implements IDamageable on its own, and an Explosion that calls TakeDamage through the interface',
+    box(300, 10, 220, 56, 'dg-cyn', ['IDamageable'], 'interface: TakeDamage(int)') +
+    box(60, 120, 240, 60, 'dg-pur', ['Character'], 'abstract: health, virtual TakeDamage') +
+    box(380, 120, 180, 60, 'dg-amb', ['Barrel'], 'not a Character') +
+    box(610, 120, 200, 60, 'dg-acc', ['Explosion'], 'damages whatever it hits') +
+    arrow('M180 120 V90 H330 V70') + label(255, 84, 'implements') +
+    arrow('M470 120 V70') + label(526, 100, 'implements') +
+    arrow('M710 120 V38 H524') + label(617, 30, 'calls TakeDamage') +
+    box(20, 230, 160, 56, 'dg-grn', ['Grunt'], 'keeps TakeDamage') +
+    box(200, 230, 180, 56, 'dg-grn', ['Knight'], 'override: armour first') +
+    arrow('M100 230 V184') + label(132, 212, 'inherits') +
+    arrow('M290 230 V184') + label(322, 212, 'inherits') +
+    label(615, 262, 'One base class each, any number of interfaces'),
+    'Grunt and Knight inherit from the abstract Character, which implements IDamageable, and Knight overrides TakeDamage. Barrel is no Character but implements IDamageable as well, so the Explosion can damage all three through the interface without knowing what they are.');
+
+  // One event, several listeners, and a UnityEvent (lesson cs-events)
+  diagram('events', '0 0 820 300', 'Diagram of PlayerHealth raising one HealthChanged event that three scripts subscribed to, HealthBar, HurtSound and CameraShake, and a UnityEvent onDied wired in the Inspector to a game-over screen',
+    label(125, 80, 'raises HealthChanged?.Invoke(80)') +
+    box(10, 90, 230, 76, 'dg-acc', ['PlayerHealth'], 'event Action&lt;int&gt; HealthChanged') +
+    arrow('M240 128 H290 V58 H346') + arrow('M240 128 H346') + arrow('M240 128 H290 V198 H346') +
+    box(350, 30, 240, 56, 'dg-grn', ['HealthBar'], 'Show(80)') +
+    box(350, 100, 240, 56, 'dg-grn', ['HurtSound'], 'Play()') +
+    box(350, 170, 240, 56, 'dg-grn', ['CameraShake'], 'Shake()') +
+    label(705, 110, 'each listener subscribed') + label(705, 128, 'with += in OnEnable and') + label(705, 146, 'leaves with -= in OnDisable') +
+    box(10, 240, 230, 50, 'dg-amb', ['onDied'], 'a UnityEvent') + arrow('M240 265 H346') +
+    box(350, 240, 240, 50, 'dg-box', ['GameOverScreen'], 'SetActive(true), set in the Inspector'),
+    'PlayerHealth raises one event and never learns who listens: three scripts subscribed to it on their own, and each reacts to the same call. Below it, a UnityEvent whose listener was chosen in the Inspector rather than in code.');
+
+  // A parent chain, and the muzzle point carried up it (lesson transforms-hierarchy)
+  diagram('hierarchy', '0 0 820 316', 'Diagram of a tank hierarchy: the Tank holds the Turret, which holds the Barrel, which holds the Muzzle, each with local values measured in its parent. Beside it, the muzzle point (2, 0) in barrel space goes up the chain to (1.73, -0.5) in turret space, (1.73, 0.5) in tank space and (2.5, 1.73) in world space',
+    '<rect x="10" y="10" width="470" height="268" rx="10" class="dg-box"/>' + label(245, 32, 'Tank', 'dg-t') + label(245, 49, 'position (3, 0), rotation 90°: in the world') +
+    '<rect x="30" y="62" width="430" height="202" rx="10" class="dg-box"/>' + label(245, 84, 'Turret', 'dg-t') + label(245, 101, 'local position (0, 1), rotation 0°: in the tank') +
+    '<rect x="50" y="114" width="390" height="136" rx="10" class="dg-box"/>' + label(245, 136, 'Barrel', 'dg-t') + label(245, 153, 'local position (0, 0.5), rotation −30°: in the turret') +
+    '<rect x="70" y="166" width="350" height="70" rx="10" class="dg-amb"/>' + label(245, 193, 'Muzzle', 'dg-t') + label(245, 211, 'local position (2, 0): in the barrel, at its tip') +
+    box(500, 18, 300, 40, 'dg-grn', ['(2.5, 1.73) in world space']) +
+    arrow('M560 94 V62') + label(690, 82, 'Tank: turn 90°, add (3, 0)') +
+    box(500, 94, 300, 40, 'dg-box', ['(1.73, 0.5) in tank space']) +
+    arrow('M560 170 V138') + label(690, 158, 'Turret: add (0, 1)') +
+    box(500, 170, 300, 40, 'dg-box', ['(1.73, −0.5) in turret space']) +
+    arrow('M560 246 V214') + label(690, 234, 'Barrel: turn −30°, add (0, 0.5)') +
+    box(500, 246, 300, 40, 'dg-amb', ['(2, 0) in barrel space']) +
+    label(245, 304, 'Each box is measured in the box around it') + label(630, 304, 'TransformPoint goes up; InverseTransformPoint comes down'),
+    'On the left, every object\'s Inspector values are local: measured in the space of the box around it. On the right, the muzzle point starts as (2, 0) in the barrel\'s space and is carried up one parent at a time, each applying its scale, rotation and position, until it is in world space.');
+
+  // Sprites, tiles, the Tile Palette and the Tilemaps of a scene (lesson sprites-tilemaps)
+  diagram('tilemap', '0 0 820 300', 'Diagram of a tilemap level: a sprite grass.png is used by a Grass tile, which sits on a Tile Palette; the palette paints tiles into two Tilemaps, Ground and Walls, under one Grid in the scene',
+    box(20, 24, 220, 56, 'dg-amb', ['grass.png'], 'a texture imported as a Sprite') +
+    arrow('M130 80 V114') + label(185, 102, 'used by') +
+    box(20, 118, 220, 56, 'dg-amb', ['Grass tile'], 'a Tile asset using the sprite') +
+    arrow('M130 174 V208') + label(185, 196, 'placed on') +
+    box(20, 212, 220, 56, 'dg-cyn', ['Tile Palette'], 'tiles to pick and paint with') +
+    '<rect x="300" y="14" width="500" height="272" rx="12" class="dg-box"/>' + label(550, 38, 'Grid: cells 1 x 1 unit', 'dg-t') +
+    box(330, 56, 440, 76, 'dg-grn', ['Tilemap: Ground'], 'Tilemap Renderer on the sorting layer Ground') +
+    box(330, 152, 440, 76, 'dg-pur', ['Tilemap: Walls'], 'Tilemap Renderer and Tilemap Collider 2D') +
+    arrow('M240 240 H285 V94 H326') + arrow('M240 240 H285 V190 H326') + label(268, 140, 'paints') +
+    label(550, 262, 'Each Tilemap stores one tile per cell, such as cell (3, -1)'),
+    'A tile is an asset that refers to a sprite, and a palette is the set of tiles you paint with. In the scene, a Grid sets the cell size, and each Tilemap under it stores which tile sits in which cell and draws them, here a Ground layer to walk on and a Walls layer that blocks.');
+
+  // A prefab, its instances with overrides, and a variant (lesson prefabs)
+  diagram('prefab', '0 0 820 300', 'Diagram of an Enemy prefab with three instances in a scene, one with no overrides, one overriding speed and one overriding colour, and a FastEnemy variant of Enemy with an instance of its own',
+    box(30, 16, 250, 60, 'dg-acc', ['Enemy.prefab'], 'speed 3, health 50, red') +
+    box(540, 16, 250, 60, 'dg-pur', ['FastEnemy.prefab'], 'a variant of Enemy: speed 7') +
+    arrow('M280 46 H536') + label(410, 38, 'Create &gt; Prefab Variant') +
+    '<rect x="10" y="104" width="800" height="150" rx="12" class="dg-box"/>' + label(760, 126, 'SCENE', 'dg-s dg-b') +
+    box(30, 150, 160, 70, 'dg-grn', ['Enemy A'], 'no overrides') +
+    box(210, 150, 160, 70, 'dg-grn', ['Enemy B'], 'override: speed 6') +
+    box(390, 150, 160, 70, 'dg-grn', ['Enemy C'], 'override: blue') +
+    box(600, 150, 190, 70, 'dg-grn', ['FastEnemy'], 'speed 7 from the variant') +
+    arrow('M110 76 V146') + arrow('M160 76 L290 146') + arrow('M210 76 L470 146') + arrow('M695 76 V146') +
+    label(410, 282, 'Change Enemy.prefab and every instance and the variant follow, except the values they override'),
+    'The prefab asset holds the values; each instance in the scene follows it except where it overrides a value, as B and C do. FastEnemy is a variant: it stores only its own speed and inherits the rest from Enemy, so a fix to Enemy reaches it too.');
+
+  // Shared data in ScriptableObject assets, state in each instance (lesson scriptable-objects)
+  diagram('data-assets', '0 0 820 300', 'Diagram of two EnemyStats assets, Grunt and Archer, in the Project window. Three Grunt enemies in the scene point at the Grunt asset and one Archer enemy at the Archer asset; each enemy keeps its own health in its EnemyUnit component',
+    label(150, 26, 'PROJECT: DATA ASSETS', 'dg-s dg-b') + label(560, 26, 'SCENE: INSTANCES', 'dg-s dg-b') +
+    box(30, 52, 240, 76, 'dg-pur', ['Grunt.asset'], 'EnemyStats: maxHealth 50, armor 2') +
+    box(30, 172, 240, 76, 'dg-pur', ['Archer.asset'], 'EnemyStats: maxHealth 30, armor 0') +
+    box(420, 40, 300, 46, 'dg-grn', ['Grunt (1)'], 'EnemyUnit: health 50') +
+    box(420, 96, 300, 46, 'dg-grn', ['Grunt (2)'], 'EnemyUnit: health 32') +
+    box(420, 152, 300, 46, 'dg-grn', ['Grunt (3)'], 'EnemyUnit: health 50') +
+    box(420, 216, 300, 46, 'dg-grn', ['Archer'], 'EnemyUnit: health 30') +
+    arrow('M416 63 H330 V90 H274') + arrow('M416 119 H330 V90 H274') + arrow('M416 175 H330 V90 H274') + arrow('M416 239 H350 V210 H274') +
+    label(380, 288, 'Stats live once, in the asset; health lives in each enemy'),
+    'Every Grunt points at the same Grunt asset, so a designer changes the stats of all of them in one place, and the data takes no extra memory per enemy. What changes during play, such as health, stays in each enemy\'s own component.');
+
+  // One physics step (lesson rigidbody)
+  diagram('physics-step', '0 0 820 270', 'Diagram of one physics step, repeated every 0.02 seconds: FixedUpdate scripts add forces; forces, gravity and damping change the velocity; contacts and joints correct it; the velocity moves the body; then OnCollision and OnTrigger messages are sent',
+    box(10, 40, 150, 78, 'dg-acc', ['FixedUpdate'], 'your AddForce calls') +
+    arrow('M160 79 H180') +
+    box(184, 40, 150, 78, 'dg-box', ['Velocity'], 'forces and damping') +
+    arrow('M334 79 H354') +
+    box(358, 40, 150, 78, 'dg-box', ['Solve'], 'contacts and joints') +
+    arrow('M508 79 H528') +
+    box(532, 40, 130, 78, 'dg-box', ['Move'], 'position += v × Δt') +
+    arrow('M662 79 H682') +
+    box(686, 40, 124, 78, 'dg-grn', ['Messages'], 'collision events') +
+    arrow('M748 118 V180 H85 V122', 'dash') + label(416, 172, 'the next step, 0.02 s of game time later (Time.fixedDeltaTime)') +
+    label(259, 140, 'v += (F / m + g) × Δt') + label(259, 156, 'then v ×= 1 − damping × Δt') +
+    label(416, 222, 'Rendering happens between steps; Interpolate smooths the drawn position from one step to the next'),
+    'Everything a Rigidbody does happens inside these steps, at a fixed rate whatever the frame rate. Forces added in FixedUpdate count for one step; the solver stops bodies passing through each other; collision and trigger messages arrive after the bodies have moved.');
+
+  // The steps of one URP frame (lesson urp-basics)
+  diagram('urp-frame', '0 0 820 300', 'Diagram of one frame in URP: cull the objects and lights the camera can see, render shadow maps from the lights, draw opaque objects into the colour and depth buffers, draw the skybox, draw transparent objects back to front, apply post-processing, draw the UI, and show the image',
+    box(10, 30, 180, 66, 'dg-box', ['1 Cull'], 'what the camera can see') + arrow('M190 63 H216') +
+    box(220, 30, 180, 66, 'dg-box', ['2 Shadow maps'], 'depth seen from each light') + arrow('M400 63 H426') +
+    box(430, 30, 180, 66, 'dg-acc', ['3 Opaque objects'], 'front to back, with depth') + arrow('M610 63 H636') +
+    box(640, 30, 170, 66, 'dg-box', ['4 Skybox'], 'only where nothing is drawn') +
+    arrow('M725 96 V134 H100 V172') +
+    box(10, 176, 180, 66, 'dg-amb', ['5 Transparent'], 'back to front, blended') + arrow('M190 209 H216') +
+    box(220, 176, 180, 66, 'dg-pur', ['6 Post-processing'], 'bloom, colour grading') + arrow('M400 209 H426') +
+    box(430, 176, 180, 66, 'dg-box', ['7 UI'], 'drawn on top') + arrow('M610 209 H636') +
+    box(640, 176, 170, 66, 'dg-grn', ['Image on screen']) +
+    label(410, 278, 'Steps 2 to 5 reuse the depth buffer: hidden pixels are skipped, and shadows test against the shadow maps'),
+    'Culling decides what is worth drawing at all. Shadow maps come next, because the opaque pass needs them to darken pixels in shadow. Opaque objects fill the colour and depth buffers, the sky fills what is left, and transparent objects blend over the result. Post-processing then works on the finished image, and the UI goes on top.');
+
+  // A hero's Animator Controller: parameters, states and transitions (lesson animation-animator)
+  diagram('animator', '0 0 820 300', 'Diagram of an Animator Controller for a hero: the parameters Speed, a Float, and Hurt, a Trigger; Entry leads to the default state Idle; Idle goes to Run when Speed is above 0.1 and Run back to Idle when it is below 0.1; Any State goes to Hurt when the Hurt trigger is set, and Hurt returns to Idle at its exit time',
+    '<rect x="10" y="20" width="190" height="118" rx="8" class="dg-box"/>' + label(105, 46, 'Parameters', 'dg-t') +
+    label(105, 74, 'Speed: Float') + label(105, 94, 'Hurt: Trigger') + label(105, 120, 'set by scripts') +
+    box(250, 30, 110, 44, 'dg-grn', ['Entry']) +
+    box(250, 130, 150, 56, 'dg-amb', ['Idle'], 'default state') +
+    box(610, 130, 150, 56, 'dg-box', ['Run'], 'loops the run clip') +
+    box(250, 236, 150, 50, 'dg-cyn', ['Any State']) +
+    box(610, 236, 150, 50, 'dg-red', ['Hurt'], 'plays once') +
+    arrow('M305 74 V126') +
+    arrow('M400 146 H606', 'acc') + label(503, 138, 'Speed > 0.1') +
+    arrow('M606 172 H404') + label(503, 190, 'Speed < 0.1') +
+    arrow('M400 261 H606') + label(503, 253, 'Hurt trigger: used up') +
+    arrow('M685 236 V214 H360 V190', 'dash') + label(522, 208, 'at its exit time, no condition'),
+    'Each state plays a clip, and Idle, in orange, is where the controller starts. Arrows are transitions: Idle and Run swap on the Speed parameter, with no exit time, so the hero reacts at once. Any State reaches Hurt from wherever the hero is, and setting the trigger is used up by that transition. Hurt has only one way out, a transition with an exit time and no condition, so the hurt clip always plays to the end.');
+
+  // The same HUD on two screen shapes, each element following its anchors (lesson ui-basics)
+  (function () {
+    const y0 = 36, H = 180;
+    const diamond = (x, y) => '<path d="M' + x + ' ' + (y - 6) + ' L' + (x + 6) + ' ' + y + ' L' + x + ' ' + (y + 6) + ' L' + (x - 6) + ' ' + y + ' Z" class="dg-acc"/>';
+    const hud = (x0, W, title, note) => {
+      const cx = x0 + W / 2;
+      return '<rect x="' + x0 + '" y="' + y0 + '" width="' + W + '" height="' + H + '" rx="4" class="dg-box"/>' +
+        box(x0 + 12, y0 + 12, 96, 26, 'dg-red', ['health']) +
+        box(cx - 32, y0 + 12, 64, 26, 'dg-box', ['pause']) +
+        box(x0 + W - 12 - 80, y0 + 12, 80, 26, 'dg-amb', ['score']) +
+        box(x0 + 12, y0 + H - 12 - 46, W - 24, 46, 'dg-cyn', ['dialogue box']) +
+        diamond(x0, y0) + diamond(cx, y0) + diamond(x0 + W, y0) + diamond(x0, y0 + H) + diamond(x0 + W, y0 + H) +
+        label(cx, y0 + H + 24, title, 'dg-t') + label(cx, y0 + H + 42, note);
+    };
+    diagram('ui-anchors', '0 0 820 290', 'Diagram of the same HUD on a 1920 by 1080 screen and a 2560 by 1080 ultrawide screen: a health bar anchored to the top-left corner, a pause button anchored to the top centre and a score anchored to the top-right corner keep their places, and a dialogue box anchored to both bottom corners stretches with the width',
+      label(410, 20, 'Diamonds mark the anchors', 'dg-s dg-b') +
+      hud(16, 320, '1920 × 1080', 'the layout as designed') +
+      hud(376, 427, '2560 × 1080', 'same offsets from the anchors; the dialogue box stretches') +
+      label(410, 282, 'Health: top-left. Pause: top centre. Score: top-right. Dialogue box: both bottom corners.'),
+      'On the wider screen the corners and the centre move apart, and each element moves with its anchor, keeping the same offset from it. The dialogue box has an anchor at each bottom corner, so it keeps its margins and grows with the width. With the Canvas Scaler matching the height, both screens draw the UI at the same scale.');
+  })();
+
+  // How a scene finds a material through the GUID in the material's .meta file (lesson version-control)
+  diagram('meta-guid', '0 0 820 300', 'Diagram of how a scene refers to a material: the scene file Level1.unity stores the material as guid 8f3a; the file Crate.mat.meta beside Crate.mat holds guid 8f3a, so the reference finds the material. If the .meta file is lost, Unity writes a new one with a new guid, 51c0, and the scene still asks for 8f3a and finds nothing: Missing (Material)',
+    label(200, 22, 'COMMITTED TOGETHER', 'dg-s dg-b') + label(640, 22, 'IF THE .META IS LOST', 'dg-s dg-b') +
+    box(10, 40, 180, 84, 'dg-box', ['Level1.unity'], 'm_Materials: guid 8f3a') +
+    box(230, 40, 170, 84, 'dg-pur', ['Crate.mat.meta'], 'guid: 8f3a') +
+    box(230, 160, 170, 64, 'dg-grn', ['Crate.mat'], 'the material itself') +
+    arrow('M190 82 H226', 'acc') + label(208, 72, 'finds') +
+    arrow('M315 124 V156') + label(355, 144, 'belongs to') +
+    box(470, 40, 160, 84, 'dg-box', ['Level1.unity'], 'still asks for 8f3a') +
+    box(650, 40, 160, 84, 'dg-red', ['new Crate.mat.meta'], 'guid: 51c0') +
+    arrow('M630 82 H646', 'dash') + label(640, 142, 'no match: Missing (Material)') +
+    box(650, 160, 160, 64, 'dg-grn', ['Crate.mat'], 'unchanged, but unfound') +
+    label(410, 278, 'Commit every asset with its .meta file, and move or rename assets inside Unity'),
+    'A scene does not store the name of the material it uses, only its GUID, which lives in the material\'s .meta file. Committed together, the two always match. If the .meta file is left out, the next machine to open the project writes a new one with a new GUID, and every scene and prefab that used the old GUID now points at nothing.');
+
+  // Baked lighting: what Generate Lighting stores and what uses it every frame (lesson global-illumination)
+  diagram('gi-bake', '0 0 820 300', 'Diagram of baked lighting: Mixed and Baked lights, and static geometry marked Contribute GI, go into Generate Lighting, which traces light and its bounces and captures probes. It stores lightmaps, which static surfaces read; light probes, which moving objects blend; and reflection probes, which shiny surfaces reflect. Real-time lights add direct light and shadows on top every frame',
+    label(205, 22, 'BAKED IN THE EDITOR', 'dg-s dg-b') + label(730, 22, 'USED EVERY FRAME', 'dg-s dg-b') +
+    box(10, 44, 170, 70, 'dg-amb', ['Lights'], 'Mode: Mixed or Baked') +
+    box(10, 170, 170, 70, 'dg-box', ['Static geometry'], 'marked Contribute GI') +
+    arrow('M180 79 H200 V128 H218') + arrow('M180 205 H200 V156 H218') +
+    box(222, 100, 176, 84, 'dg-acc', ['Generate', 'Lighting'], 'traces light and bounces') +
+    box(440, 34, 170, 62, 'dg-pur', ['Lightmaps'], 'light per texel') +
+    box(440, 112, 170, 62, 'dg-pur', ['Light probes'], 'light at points in space') +
+    box(440, 190, 170, 62, 'dg-pur', ['Reflection probes'], 'cubemaps of the room') +
+    arrow('M398 126 H418 V65 H436') + arrow('M398 142 H436') + arrow('M398 158 H418 V221 H436') +
+    box(650, 34, 160, 62, 'dg-grn', ['Static surfaces'], 'read their lightmap') +
+    box(650, 112, 160, 62, 'dg-grn', ['Moving objects'], 'blend nearby probes') +
+    box(650, 190, 160, 62, 'dg-grn', ['Shiny surfaces'], 'reflect the probe') +
+    arrow('M610 65 H646') + arrow('M610 143 H646') + arrow('M610 221 H646') +
+    label(410, 286, 'Real-time lights add direct light and shadows on top, every frame'),
+    'Baking happens once, in the Editor: Generate Lighting follows the light of the Mixed and Baked lights as it hits the static geometry and bounces, captures the probes, and stores the result in three forms. While the game runs nothing is traced; each object reads what was stored for it, which is why baked bounce light costs almost nothing at runtime, and why it cannot change.');
 })(typeof globalThis !== 'undefined' ? globalThis : window);

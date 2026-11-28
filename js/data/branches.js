@@ -7,10 +7,16 @@
   // The branches of the concept map: one per area of the course. The ids are used by lessons (branch: 'math'), the
   // glossary, the question banks (js/data/bank-<id>.js) and the placement test; colors were checked for contrast in
   // every theme (tests/theme.test.js); icons come from js/core/ui.js.
+  // A branch joins the list when its first lesson is written (docs/COURSE_PLAN.md lists the eight planned branches).
   MLA.data.branches = [
-    { id: 'start', name: 'Start Here', short: 'Start', color: '#cbd5e1', icon: 'flag', desc: 'How a game runs, frame by frame, and how this map is organised.' },
-    { id: 'math', name: 'Game Math', short: 'Math', color: '#818cf8', icon: 'graph', desc: 'Vectors and the geometry behind movement, aiming and cameras.' },
-    { id: 'play', name: 'Gameplay Systems', short: 'Gameplay', color: '#4ade80', icon: 'target', desc: 'Collisions and the other systems that turn rules into play.' }
+    { id: 'start', name: 'Start Here', short: 'Start', color: '#cbd5e1', icon: 'flag', desc: 'What a game engine does, how a game runs frame by frame, and your first steps in the Unity Editor.' },
+    { id: 'csharp', name: 'C# for Unity', short: 'C#', color: '#22d3ee', icon: 'code', desc: 'The C# that Unity scripts are written in: types, conditions and loops, methods, classes, collections, events and coroutines.' },
+    { id: 'math', name: 'Game Math', short: 'Math', color: '#818cf8', icon: 'graph', desc: 'Vectors, angles, interpolation and randomness: the geometry and numbers behind movement, aiming and cameras.' },
+    { id: 'unity', name: 'Unity Fundamentals', short: 'Unity', color: '#a78bfa', icon: 'layers', desc: 'GameObjects and components, the Inspector, assets, prefabs, scenes and input: how a Unity project is put together.' },
+    { id: 'physics', name: 'Physics', short: 'Physics', color: '#fb923c', icon: 'bolt', desc: 'Colliders, rigidbodies, raycasts and joints: how objects touch, and how Unity\'s physics engine moves them.' },
+    { id: 'play', name: 'Gameplay Systems', short: 'Gameplay', color: '#4ade80', icon: 'target', desc: 'Sound, character controllers, cameras, UI, game state and saving, balance, animation and enemy AI: the systems a game is built from.' },
+    { id: 'gfx', name: 'Graphics', short: 'Graphics', color: '#f472b6', icon: 'palette', desc: 'The Universal Render Pipeline, materials and shaders, lights and shadows, baked lighting, particles and post-processing: how a frame gets its look.' },
+    { id: 'ship', name: 'Shipping', short: 'Shipping', color: '#fbbf24', icon: 'cpu', desc: 'Debugging, version control, profiling, playtesting, builds and tests, then two capstone games: how a project becomes a game people can play.' }
   ];
 
   MLA.data.concepts = MLA.data.concepts || [];
@@ -120,7 +126,7 @@
   // Step-through walkthroughs (js/views/walks*.js) are needed only by the lessons that embed one, so they load with
   // the first such lesson instead of with the page. Their components then get their precompiled templates, as the
   // others do at start-up (MLA.app.mount), and join the running app.
-  const WALK_FILES = ['js/views/walks.js', 'js/views/walks-ml.js', 'js/views/walks-dl.js', 'js/views/walks-more.js'];
+  const WALK_FILES = ['js/views/walks.js', 'js/views/walks-ml.js', 'js/views/walks-dl.js', 'js/views/walks-more.js', 'js/views/walks-game.js'];
   // Each branch's extra custom-quiz questions live in js/data/bank-<branch id>.js: every branch needs that file.
   const BANK_BRANCHES = MLA.data.branches.map(b => b.id);
   const usesWalk = c => !!c && (c.sections || []).some(s => s.type === 'demo' && /^walk-/.test(s.demo || ''));

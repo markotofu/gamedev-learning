@@ -13,9 +13,17 @@
  *   MLA.datasets.readCode(name) -> a line of pandas that loads it */
 (function (global) {
   const MLA = (global.MLA = global.MLA || {});
-  // Small datasets shipped with the course in data/, for lessons and projects: { name: 'file.csv', title, rows, lesson, desc }.
-  // The sample course has none; learners can still upload their own.
+  // Small datasets shipped with the course in data/, for lessons and projects: { name: 'file.csv', title, rows, size, lesson, desc }.
+  // All are synthetic, written by tools/make-datasets.py; learners can also upload their own.
   const BUNDLED = [
+    { name: 'loot_drops_synthetic.csv', title: 'Loot drops (synthetic)', rows: 3000, size: 55943, lesson: 'randomness',
+      desc: '3000 kills from a made-up game: the kill number, the enemy type (grunt, archer, knight or boss) and what dropped (nothing, common, uncommon, rare or legendary). Rolled by tools/make-datasets.py from fixed drop tables with the seed 2026.' },
+    { name: 'weapons_balance_synthetic.csv', title: 'Weapons balance table (synthetic)', rows: 30, size: 1199, lesson: 'balance-curves',
+      desc: 'A made-up balance table of 30 weapons, six in each of five classes (pistol, smg, rifle, shotgun, sniper): damage per hit, shots per second, magazine, reload time in seconds, range in metres and price. Made by tools/make-datasets.py around a design target per class, with the seed 7; one weapon, smg_4, was given a rifle\'s damage by mistake.' },
+    { name: 'frame_times_synthetic.csv', title: 'Frame times (synthetic)', rows: 1200, size: 36232, lesson: 'profiling-performance',
+      desc: '1200 frames of a made-up wave shooter aiming at 60 fps: the frame number, the enemies alive, the CPU and GPU times, the frame time in milliseconds, the kilobytes of garbage allocated and whether the garbage collector ran. Made by tools/make-datasets.py with the seed 60: the CPU time grows with the enemies, and a collection runs whenever 1 MB of garbage has piled up.' },
+    { name: 'playtest_sessions_synthetic.csv', title: 'Playtest sessions (synthetic)', rows: 831, size: 19789, lesson: 'playtesting-telemetry',
+      desc: 'The event log of 60 made-up players of a five-level platformer: session, level, attempt, event (start, death, complete or quit), seconds since the attempt started and metres along the level. Made by tools/make-datasets.py with the seed 12; level 3 has a jump at 42 m that is much too hard.' }
   ].map(d => Object.assign(d, { bundled: true, type: 'csv' }));
 
   const MAX_FILE = 20 * 1024 * 1024, MAX_TOTAL = 60 * 1024 * 1024;

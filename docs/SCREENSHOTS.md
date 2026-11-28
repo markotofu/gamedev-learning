@@ -1,0 +1,162 @@
+# Editor screenshots
+
+Batches 1 and 2 were written without editor screenshots, because the chat that wrote them had no computer-use tools.
+Every picture in the list below has been taken (the Taken column gives the date) and added to its lesson as an image
+section, right after the named section; batch 3 onwards takes its pictures as each batch is written. For later batches, add rows here, take the pictures following section 5 of
+`docs/UNITY_COURSE_PROMPT.md` and the notes below, then run the checks in section 7 of the brief.
+
+## Setup (once)
+
+- **Screenshot projects** (never open the owner's own Unity projects). Create them from the templates bundled with the
+  editor, so no template download is needed:
+
+  ```powershell
+  & "C:\Program Files\Unity\Hub\Editor\6000.4.11f1\Editor\Unity.exe" -createProject "$env:USERPROFILE\Desktop\UnityAtlasShots" -cloneFromTemplate "C:\Program Files\Unity\Hub\Editor\6000.4.11f1\Editor\Data\Resources\PackageManager\ProjectTemplates\com.unity.template.3d-cross-platform-17.0.14.tgz"
+  ```
+
+  The 3D template (`com.unity.template.3d-cross-platform`, shown in the Hub as **Universal 3D**) brings URP, the Input
+  System (set as the only input handling), AI Navigation, the Test Framework, uGUI and Timeline. A second project,
+  `UnityAtlasShots2D`, from `com.unity.template.2d-cross-platform-2d-6.1.3.tgz` (Universal 2D), is planned for the 2D
+  lessons; the owner has not approved it yet. `UnityAtlasShots` exists now. Every package the 3D template needs is
+  built into or bundled with 6000.4.11f1, so creating it downloaded only the Package Manager's 11.5 kB version-metadata
+  file. Adding `-batchmode -quit -logFile <file>` to the command creates the project without a window, so the log can
+  be read before the editor opens it with `-projectPath`.
+- **Access**: computer use for the Unity Editor and Unity Hub. A Unity licence file exists, so no sign-in is expected;
+  stop and ask if a sign-in, licence or install prompt appears. A new project shows a *URP Material upgrade* notice on
+  its first opening; it only concerns the template's materials.
+- **Per-user settings stay untouched**: the editor theme and the External Script Editor preference apply to every
+  project. Start each session with *Window > Layouts > Default* inside the screenshot project. The owner's Console
+  hides errors and shows timestamps (per-user setting `kMonoEditorConsoleFlagsV2`, value 7554): for a picture that
+  needs an error, switch the red error filter on in the Console's toolbar, capture, and switch it off again. Clicks on
+  the filter were unreliable during Play mode: stop Play mode, click inside the Console, then click the filter.
+- **Capture**: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/capture-window.ps1 -Title "UnityAtlasShots" [-Crop "x,y,w,h"] -Out assets/images/unity/<file>.png`.
+  The script copies the screen, so during computer use it also picks up the Claude app window and the coloured glow at
+  the screen edges. It suits the Hub, whose window sits clear of both, but not the maximised editor: render the editor
+  with `PrintWindow` and the `PW_RENDERFULLCONTENT` flag instead, which ignores windows on top. Menus and drop-downs
+  are separate windows of the Unity process; render them the same way and draw them at their place. The screen is
+  1920 x 1080 at 100%; full-window captures are scaled to 1600 pixels wide.
+- **Privacy**: crop away the account button and initials, the user name in any path (the Hub's Location field shows
+  `C:\Users\...`), the Hub's project list of the owner's own projects, and any other window. Read every file before
+  use. The Hub's title bar holds the account avatar above a rotating banner, so crop below both. The Hub's New project
+  page also shows the Unity organization (the owner's name) next to Location, so crop it to the template column. In
+  the editor, the account button shows the owner's initial once licensing has connected; in the full-editor picture it
+  is painted over with the toolbar colour, because cropping it would cut off the Hierarchy.
+- **Scripts for the shots** go in `Assets/Scripts` of the screenshot project: Jumper, Mover, Spinner, ConsoleDemo,
+  PlayerStats and Enemy, copied from the lessons, and from batch 3 on every C# script of the lessons, so that they are
+  compiled too. `Assets/Editor/ShotSetup.cs` adds *Tools > Atlas Shots*, one menu item per scene (the first scene,
+  Player stats, Enemy, Bullet, then the scenes and assets of each batch: Shots3, Shots4, Shots5, Shots6Tilemap,
+  Shots6Prefabs, Scenes/Game, Shots7, Assets/Data, Shots8Guard, Shots8Physics2D, Shots8Hinge, Shots9Audio,
+  Shots9Camera, Shots9Hud and Shots10Animator, with Assets/Animation, Shots11NavMesh, Shots11Material, Shots12Torch,
+  Shots12BakedRoom, Shots12Sparks and Shots12Volume, with Assets/Materials and Assets/Settings/Shots12Lighting.lighting
+  and Shots12Profile.asset, Shots13Console and Shots13Profile, with Assets/Prefabs/Bullet.prefab, and *15b* to *15f*,
+  which open settings pages and windows; the menu sorts by text, so *10a* to *15f* sit right after *1 First scene*), and **F7**, which frames the Scene
+  view from `shot-view.txt` in the project folder: pivot x, y and z, pitch, yaw and size.
+- **Packages added for batch 6**: 2D Sprite and 2D Tilemap Editor (`com.unity.2d.sprite`, `com.unity.2d.tilemap`), added to
+  `Packages/manifest.json` from the editor's built-in copies, so nothing was downloaded. The 3D template already holds
+  AI Navigation, which the navmesh lesson needs. For batch 9, *11c* imported TMP Essential Resources into
+  `Assets/TextMesh Pro` from the uGUI package already installed (the same import as the TMP Importer's button; no
+  download). The editor bundles Cinemachine 2.10.7 only; Cinemachine 3.1 would be a download.
+- **A builder that does not compile** makes Unity open with an *Enter Safe Mode?* dialog: fix the script, then choose
+  *Ignore*. Builders that create assets delete their old ones first, so that they can run again.
+- **Foldouts inside a component** (a Hinge Joint's Spring and Limits) ignored clicks during computer use; the builder
+  opens them with `SerializedProperty.isExpanded`. A 2D builder leaves the Scene view in 2D mode, so a 3D builder
+  switches it off (`SceneView.lastActiveSceneView.in2DMode = false`).
+- **Per-user prompts and preferences**: creating the first Shader Graph asks *Should Shader Graph assets open upon
+  creation?* and stores the answer as a per-user preference, so it is the owner's to answer (it now holds No; open
+  a graph by double-clicking it). Unity also remembers window positions (Lighting window, node search) and a few gizmo
+  colours by itself. Section foldouts of URP Inspectors are per-user preferences: open what a picture needs, then fold
+  it again and check the registry value. If Windows' Quick settings panel holds the focus, clicks in Unity fail; ask
+  the owner to click inside the Unity window.
+- **Batches 13 and 14**: in Unity 6.4 a script that uses a serialized field left empty in the Inspector throws a
+  NullReferenceException (checked with ShotHealthBar, and with `.transform` on such a field), not the
+  UnassignedReferenceException of older versions and older tutorials. The floating Profiler window has an empty title,
+  so `-Title` cannot find it: list the visible top-level windows of Unity.exe (class `UnityContainerWndClass`), resize
+  the one without a title with `MoveWindow`, and render it by its handle. Opening the Profiler for the first time
+  writes about twenty per-user preferences by itself (module views, chart toggles, window position); set the CPU
+  module back to Timeline before closing it, so that its view preference keeps its default. The Test Runner saves
+  TestResults.xml under `AppData\LocalLow\DefaultCompany\UnityAtlasShots` and prints that path in the Console, so keep
+  the Console out of those pictures. The batch builds of `Assets/Editor/BuildSizes.cs` ended with the Web, so the
+  project's active platform is Web; switching back to Windows in Build Profiles reimports assets.
+- **Known noise**: Windows Smart App Control blocks the DLLs that Burst compiles (error code 4551), so the log shows
+  *Unexpected error in Burst compilation* and the status bar keeps a Burst progress bar. Crop above the status bar.
+  It is a Windows security setting, so it stays as it is.
+
+## The list
+
+| Lesson | File (`assets/images/unity/`) | What it shows | After the section | Taken |
+| --- | --- | --- | --- | --- |
+| install-unity | `install-unity-installs.png` | Hub, Installs page listing 6000.4.11f1, with Install Editor at the top right | Installing the editor and modules | 2026-11-24 |
+| install-unity | `install-unity-modules.png` | Hub, Add modules window for 6000.4.11f1 (top of the list: Visual Studio, Android, iOS); closed without installing | Installing the editor and modules | 2026-11-24 |
+| install-unity | `install-unity-new-project.png` | Hub, New project page with Universal 3D (the 3D URP template) selected; cropped to the template column | Creating a project | 2026-11-24 |
+| editor-tour | `editor-tour-default-layout.png` | The whole editor in the Default layout, SampleScene open, a cube selected; account button painted over | The default layout | 2026-11-24 |
+| editor-tour | `editor-tour-inspector-cube.png` | Inspector of a selected cube: Transform, Mesh Filter, Mesh Renderer, Box Collider | One object, four windows | 2026-11-24 |
+| editor-tour | `editor-tour-move-tool.png` | Scene view with the Move tool handles on the cube and the Orientation overlay | The transform tools | 2026-11-24 |
+| editor-tour | `editor-tour-console.png` | Console with the three ConsoleDemo messages (a log, a warning, an error) | Messages in the Console | 2026-11-24 |
+| first-scene | `first-scene-scene-view.png` | Scene view of the finished scene: floor, walls, the yellow pickup | Adding and placing objects | 2026-11-24 |
+| first-scene | `first-scene-spinner.png` | Inspector of Pickup with the Spinner component and its three fields | Your first script | 2026-11-24 |
+| first-scene | `first-scene-play-mode.png` | Game view in Play mode with the pickup mid-bob | Two kinds of time | 2026-11-24 |
+| cs-variables | `cs-variables-fields.png` | Inspector of PlayerStats: int, float, bool and string fields | Types in a Unity script | 2026-11-24 |
+| cs-control-flow | `cs-control-flow-enum.png` | Inspector of Enemy with the State drop-down open (Idle, Patrol, Chase) | An enemy that switches on its state | 2026-11-24 |
+| collisions | `collisions-continuous.png` | Rigidbody in the Inspector with Collision Detection set to Continuous Dynamic, and the sphere collider gizmo | Collisions in Unity | 2026-11-24 |
+| monobehaviour-lifecycle | `monobehaviour-lifecycle-console.png` | Console after playing and stopping with LifecycleLogger: every event function with its frame number | A script that logs its lifecycle | 2026-11-24 |
+| monobehaviour-lifecycle | `monobehaviour-lifecycle-execution-order.png` | Project Settings, Script Execution Order, with LifecycleLogger at -100 | Enabling, disabling and the order between scripts | 2026-11-24 |
+| gameobjects-components | `gameobjects-components-add-component.png` | Add Component search with rigid typed: Rigidbody, Rigidbody 2D, New script | Reaching other components | 2026-11-24 |
+| gameobjects-components | `gameobjects-components-tags.png` | The Tag drop-down of a GameObject, with Add Tag | Tags and finding objects | 2026-11-24 |
+| inspector-serialization | `inspector-serialization-attributes.png` | PlayerMover in the Inspector: Header titles, Range sliders, Ground Check | Attributes that shape the Inspector | 2026-11-24 |
+| inspector-serialization | `inspector-serialization-component-menu.png` | The component menu with Copy Component and Paste Component Values | Play mode changes are undone | 2026-11-24 |
+| cs-events | `cs-events-unityevent.png` | Player Health in the Inspector with an On Died UnityEvent calling GameObject.SetActive on GameOverScreen | UnityEvent: listeners chosen in the Inspector | 2026-11-24 |
+| transforms-hierarchy | `transforms-hierarchy-tank.png` | The lesson's chain built by *7 Batch 5 scene*: Tank, Turret, Barrel and Muzzle in the Hierarchy, the Muzzle's local Position in the Inspector, its world position (2.50, 1.73, 0.00) in the Console; front view, cropped below the toolbar | Step through the chain | 2026-11-24 |
+| assets-import | `assets-import-texture-settings.png` | The Inspector with crate.png's import settings and the preview line 512x512 RGB Compressed DXT1/BC1, 170.7 KB (*8a*; preview divider dragged up) | Import settings | 2026-11-24 |
+| assets-import | `assets-import-package-manager.png` | Package Manager (Window > Package Management > Package Manager), All Packages, Input System selected | Packages and the Package Manager | 2026-11-24 |
+| sprites-tilemaps | `sprites-tilemaps-import.png` | hero.png in the Inspector: Sprite, Single, 16 PPU, Point, Compression None, all set by the lesson's PixelArtImporter (*8b*) | Sizes in units and on screen | 2026-11-24 |
+| sprites-tilemaps | `sprites-tilemaps-sorting-layers.png` | Project Settings > Tags and Layers, Sorting Layers Default, Background, Ground, Characters and Effects (added by *8b*) | Which sprite is drawn in front | 2026-11-24 |
+| sprites-tilemaps | `sprites-tilemaps-tile-palette.png` | The Tile Palette window: Level Palette with a grass and a wall tile, Walls active, paint brush on (*8c*) | Tilemaps and the Tile Palette | 2026-11-24 |
+| sprites-tilemaps | `sprites-tilemaps-level.png` | The editor with the tilemap level (Grid > Ground, Walls; Hero) and the Walls tilemap in the Inspector (*8c*, run twice: the first run creates the tile assets but leaves the scene tilemaps empty) | Tilemaps and the Tile Palette | 2026-11-24 |
+| prefabs | `prefabs-overrides.png` | Four Enemy instances, Enemy B selected with Speed 6 overridden and the Overrides drop-down open (*8d*, then F7 with `1.6 0.9 0 14 -24 5.2`; captured with -Popup) | Which value wins | 2026-11-24 |
+| prefabs | `prefabs-prefab-mode.png` | Enemy in Prefab Mode: back arrow, breadcrumb, Auto Save, Speed 5 (*8e*; wait until the capsule turns from cyan to red) | Prefab Mode and variants | 2026-11-24 |
+| scenes | `scenes-scene-list.png` | Build Profiles at Scene List: MainMenu, Level1 and Level2 at indexes 0 to 2 (*8f*) | Scenes and the build | 2026-11-24 |
+| input-system | `input-system-actions.png` | The Input Actions Editor for InputSystem_Actions (*9a*), Move expanded, the WASD composite selected (2D Vector, Digital Normalized); window resized to 1000 x 640 | Editing actions and bindings | 2026-11-24 |
+| scriptable-objects | `scriptable-objects-create-menu.png` | Assets > Create > Game > Enemy Stats, the entry from CreateAssetMenu; captured with -Popup, the open menu covers the account button | A data asset and a component that uses it | 2026-11-24 |
+| scriptable-objects | `scriptable-objects-grunt.png` | The Grunt EnemyStats asset in the Inspector (*9b*) | A data asset and a component that uses it | 2026-11-24 |
+| rigidbody | `rigidbody-inspector.png` | HoverCraft with its Rigidbody (Mass 2, Linear Damping 0.5, Interpolate) and the HoverCraft script (*9c*) | Handing a body to the physics engine | 2026-11-24 |
+| colliders-triggers | `colliders-physics-material.png` | The Bouncy Physics Material: Bounciness 0.6, Bounce Combine Maximum (*9d*) | Friction and bounce | 2026-11-24 |
+| colliders-triggers | `colliders-layer-matrix.png` | Project Settings > Physics > Settings, Shared tab, Layer Collision Matrix with Player against PlayerBullets unticked (*9e*) | Which layers meet | 2026-11-24 |
+| raycasts | `raycasts-guard-gizmos.png` | The guard scene (*10a*): Guard selected, its yellow view cone and its red line of sight to the player behind the wall, the Guard script in the Inspector; cropped below the toolbar | A hitscan gun and a guard | 2026-11-24 |
+| physics-2d | `physics-2d-tilemap-colliders.png` | The Walls tilemap of the tilemap level (*10b*): Tilemap Collider 2D with Composite Operation Merge, Rigidbody 2D Static, Composite Collider 2D; Tilemap and Tilemap Renderer folded; Inspector only | Colliders for a tilemap | 2026-11-24 |
+| joints | `joints-hinge-door.png` | The Door (*10c*): Hinge Joint with Spring and Limits opened by the builder, Swing Door below; Inspector only | Hinges | 2026-11-24 |
+| audio | `audio-source-3d.png` | The Radio's Audio Source (*11a*; Assets/Audio/Hum.wav is a generated hum): Spatial Blend 1, 3D Sound Settings opened by hand, Logarithmic, Min 1, Max 20, the curve graph; Inspector scrolled to the component | Three rolloff settings | 2026-11-24 |
+| audio | `audio-mixer-expose.png` | The Music group of Assets/Audio/GameMixer.mixer (made by hand: Create > Audio > Audio Mixer, + under Groups) with Volume's context menu open (captured with -Popup) | Mixers and groups | 2026-11-24 |
+| audio | `audio-mixer-groups.png` | The Audio Mixer window: Master, Music, Effects, and the Exposed Parameters list with MusicVolume (captured with -Popup) | Mixers and groups | 2026-11-24 |
+| cameras-cinemachine | `cameras-platformer-camera.png` | Game view of the tilemap level through the orthographic Main Camera, and its Inspector with the PlatformerCamera script (*11b*) | A platformer camera | 2026-11-24 |
+| ui-basics | `ui-basics-anchor-presets.png` | The Score label's Rect Transform with the Anchor Presets popup open (*11d*, after *11c* imports TMP Essentials; captured with -Popup) | Anchors and the Rect Transform | 2026-11-24 |
+| ui-basics | `ui-basics-canvas-scaler.png` | The Canvas Inspector: Screen Space - Overlay, Canvas Scaler at 1920 x 1080 with Match 1 (*11d*) | The Canvas Scaler on four screens | 2026-11-24 |
+| ui-basics | `ui-basics-hud.png` | Hierarchy and Game view of the HUD: health bar, Pause button, Score: 1250 (*11d*) | A HUD with a pause menu | 2026-11-24 |
+| animation-animator | `animation-animator-clip.png` | The floating Animation window (*12c*, resized with place-window.ps1 to 1060 x 420, then A to frame all keys and the Sprite row opened): Hero_Run with five sprite keys | Sprite-sheet animation | 2026-11-25 |
+| animation-animator | `animation-animator-graph.png` | The Animator window (*12a*; Assets/Art/hero_sheet.png is a generated 7-frame sheet, sliced by the builder): Parameters tab, Entry, Idle, Run, Any State, Hurt, Exit | A controller for a hero | 2026-11-25 |
+| animation-animator | `animation-animator-transition.png` | The Idle to Run transition in the Inspector (*12b*): Has Exit Time off, Speed Greater 0.1 | A controller for a hero | 2026-11-25 |
+| navmesh | `navmesh-baked.png` | The level built by *13a*: Floor, Wall A, Wall B and Crate under Level, whose NavMesh Surface the builder bakes in memory; Scene view and Inspector, cropped below the toolbar | A map of walkable ground | 2026-11-25 |
+| navmesh | `navmesh-agent.png` | The Guard (*13b*): Nav Mesh Agent with its default settings and the Nav Patrol script with three waypoints; Inspector only | Finding and following a path | 2026-11-25 |
+| urp-basics | `urp-basics-asset.png` | PC_RPAsset (*13c*) with Quality opened by hand below Rendering, then folded again so that the per-user foldout value `URP:UniversalRenderPipelineAsset:Expandable:UI_State` is back at 2; Inspector only | The URP Asset and the Renderer | 2026-11-25 |
+| urp-basics | `urp-basics-renderer.png` | PC_Renderer (*13d*): Forward+, Screen Space Ambient Occlusion as the only Renderer Feature; Inspector only | The URP Asset and the Renderer | 2026-11-25 |
+| materials-shaders | `materials-shaders-lit.png` | Assets/Materials/Brass.mat (*13e*): URP Lit, Metallic 1, Smoothness 0.75, with the preview sphere; Inspector only | The Lit shader | 2026-11-25 |
+| lights-shadows | `lights-shadows-cascades.png` | PC_RPAsset with only Shadows open (Rendering and Quality folded by hand, then restored to the value 2): Max Distance 50, four cascades, the biases; Inspector only | Cascades and bias | 2026-11-25 |
+| materials-shaders | `materials-shaders-graph.png` | Assets/Materials/HitFlash.shadergraph made by hand (Project window: Create > Shader Graph > URP > Lit Shader Graph): Base Color and Flash on the Blackboard, a Lerp into Base Color, Flash set to a 0 to 1 slider; Shader Graph tab maximised, Graph Inspector widened, Main Preview left small (it rendered nothing while maximised) | Shader Graph | 2026-11-28 |
+| lights-shadows | `lights-shadows-light.png` | The Torch of *14a*: Light with General, Emission and Shadows opened by hand, then folded again so that `URP:Light:Expandable:UI_State` is back at 0; Inspector only | Four kinds of light | 2026-11-28 |
+| lights-shadows | `lights-shadows-torch.png` | The yard of *14a* with the Torch selected, its range sphere drawn; Scene view only. The status bar said URP had halved the torch's shadow resolution to fit 6 shadow maps in the 2048 atlas | Range and falloff | 2026-11-28 |
+| global-illumination | `global-illumination-baked-room.png` | The room of *14b* after its bake (Progressive GPU, one 512 x 512 lightmap, about 48 s the first time); Scene view only | Lightmaps for static objects | 2026-11-28 |
+| global-illumination | `global-illumination-lighting-window.png` | The floating Lighting window opened by *14b*, moved over the Inspector and made taller; cropped above GPU Baking Device, which names the owner's graphics card | Lightmaps for static objects | 2026-11-28 |
+| global-illumination | `global-illumination-reflection-probe.png` | The room's Reflection Probe (*14c*) with its cubemap preview; Inspector only | Reflection probes | 2026-11-28 |
+| particles | `particles-main-module.png` | Hit Sparks (*14d*), main module at the top of the Inspector; Inspector above the Particle System Curves pane | A hit effect | 2026-11-28 |
+| particles | `particles-emission-shape.png` | The same Inspector scrolled down, Emission and Shape opened by hand (module foldouts are not stored as preferences) | A hit effect | 2026-11-28 |
+| particles | `particles-hit-sparks.png` | The Scene view with the burst frozen by typing 0.12 into the Particles overlay's Playback Time | A hit effect | 2026-11-28 |
+| post-processing | `post-processing-volume.png` | Game view and Global Volume of *14e*: Tonemapping Neutral, Bloom Threshold 1, Intensity 0.8, Scatter 0.7. The lamp materials only emitted after Emission was switched off and on again in each material's Inspector | What reaches the bloom | 2026-11-28 |
+| debugging | `debugging-console.png` | The Console of *15a* in Play mode: two logs, a warning and the NullReferenceException of ShotHealthBar's empty PlayerVitals field, selected, with its one-line trace; the error filter switched on for the capture and off again (back to 7554) | The Console and the stack trace | 2026-11-29 |
+| version-control | `version-control-settings.png` | Project Settings at Version Control (*15b*): Mode Visible Meta Files; the floating window only | .meta files and GUIDs | 2026-11-29 |
+| version-control | `version-control-serialization.png` | Project Settings at Editor (*15c*), cropped below Scene Handling: Asset Serialization Force Text, Reduce version control noise ticked | .meta files and GUIDs | 2026-11-29 |
+| profiling-performance | `profiling-performance-gc-alloc.png` | The Profiler of *15d* after recording, made 1680 x 960 by window handle, the chart/details splitter dragged down: Hierarchy sorted by GC Alloc, opened to ShotGarbage.Update() (0.9 KB in 4 GC.Alloc calls) and BulletPool.Update() (0 B); cropped to the right of the Captures List | Garbage collection | 2026-11-29 |
+| builds | `builds-build-profiles.png` | Build Profiles (*15e*), resized to 1060 x 740 and back: Web active (the last batch build was for the Web), shared Scene List, Platform Settings (Web) | From project to player | 2026-11-29 |
+| unity-tests | `unity-tests-test-runner.png` | The Test Runner (*15f*), resized and back: EditMode after Run All, Alt-click on Tests.dll to open every level, six green tests | Edit Mode tests | 2026-11-29 |
+| cameras-cinemachine | (to take) `cameras-cinemachine-camera.png` | A CinemachineCamera with Position Composer in the Inspector. Needs Cinemachine 3.1, which the editor does not bundle (it bundles 2.10.7): ask the owner before Unity downloads it | Cinemachine 3 | not yet |
+
+Each image section needs an `alt` of 20 or more characters that says what the picture shows, and an `after` line that
+says what to notice, for example: `{ type: 'image', title: 'The Inspector of a cube', src: 'assets/images/unity/editor-tour-inspector-cube.png', alt: 'The Inspector of a selected cube, listing its Transform, Mesh Filter, Mesh Renderer and Box Collider components', after: 'Every component is a separate panel that you can fold, reset or remove with its menu.' }`.

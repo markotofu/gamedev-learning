@@ -1,3 +1,10 @@
 [
-  "concepts-sample.js"
+  "concepts-start.js",
+  "concepts-csharp.js",
+  "concepts-math.js",
+  "concepts-unity.js",
+  "concepts-physics.js",
+  "concepts-play.js",
+  "concepts-gfx.js",
+  "concepts-ship.js"
 ]

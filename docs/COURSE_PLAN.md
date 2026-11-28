@@ -1,0 +1,238 @@
+# Unity Atlas: course plan
+
+Approved on 23 November 2026, with the additions from the review below. The course targets Unity 6000.4.11f1
+(Unity 6.4): every C# script and editor instruction is written and checked for that version. The brief is
+`docs/UNITY_COURSE_PROMPT.md`; this file is the plan the batches follow.
+
+## How each lesson is built
+
+Every lesson has the parts the brief asks for: the idea in plain words with a game example, a runnable Python sample
+with real numbers, the Unity C# script that does the same (complete, with its `using` lines, naming the input system
+it needs), quick checks between the main ideas, a quiz of 4 or more questions, a Python practice problem with visible
+and hidden tests, 2 to 4 glossary terms, 3 or more bank questions, `when`, `pitfalls`, `takeaways`, and links to the
+Unity documentation that have been opened and checked.
+
+On top of that, each lesson uses the formats that make it quickest to understand. No format is added only for the
+sake of using it.
+
+- A **demo** when the learner should move a slider and watch something change.
+- A **diagram** for the structure of a system.
+- A **walkthrough** for a loop or a decision procedure, followed one step at a time.
+- A **chart** for numbers, computed by a script kept in `tools/charts/`.
+- **Screenshots** for every step done in the editor.
+- A **predict first** question where the output is worth guessing.
+- Callouts, tables and formulas with `:::where` legends where they shorten the explanation.
+
+Format key: D demo, Dg diagram, W walkthrough, C chart, S editor screenshots, F figure, T table, Pr predict first,
+DS bundled dataset, L walkthrough that also runs on the learner's own data, CS case study, P sample project,
+K capstone checkpoints.
+
+## Branches
+
+| id | Name | Colour | Icon |
+| --- | --- | --- | --- |
+| start | Start Here | #cbd5e1 | flag |
+| csharp | C# for Unity | #22d3ee | code |
+| math | Game Math | #818cf8 | graph |
+| unity | Unity Fundamentals | #a78bfa | layers |
+| physics | Physics | #fb923c | bolt |
+| play | Gameplay Systems | #4ade80 | target |
+| gfx | Graphics | #f472b6 | palette |
+| ship | Shipping | #fbbf24 | cpu |
+
+The colours are ML Atlas's, already checked for contrast in all six themes. A branch is added when its first lesson
+is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a recommended prerequisite (`softPrereqs`).
+
+## Lessons (59)
+
+### Start Here
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| what-is-engine | What a Game Engine Does | 1 | (root) | The loop, the systems and the editor an engine gives you | Dg, Pr |
+| game-loop | The Game Loop and Delta Time (sample, rewritten) | 1 | what-is-engine | Frame-rate-independent movement, fixed steps for physics | W, D, C, F, Pr |
+| install-unity | Installing Unity Hub and the Editor | 1 | what-is-engine | Hub, editor versions, modules, creating a project | S, T |
+| editor-tour | A Tour of the Editor Windows | 1 | install-unity | Scene, Game, Hierarchy, Inspector, Project, Console | S, Dg |
+| first-scene | Your First Scene | 1 | editor-tour, game-loop | Objects, a camera, a light, Play mode, a first script | S, P |
+
+### C# for Unity
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| cs-variables | Variables and Types | 1 | what-is-engine | int, float, bool, string, the `f` suffix, float precision far from the origin | T, Pr, C |
+| cs-control-flow | Conditions, Loops and Enums | 1 | cs-variables | if, switch on an enum, for, foreach, while | W, Pr |
+| cs-methods | Methods and Parameters | 1 | cs-control-flow | Parameters, return values, overloads, ref and out | Dg, Pr |
+| cs-classes | Classes, Objects and Structs | 1 | cs-methods | Fields, properties, instances, references against values (why `transform.position.x = 5` fails) | Dg, Pr |
+| cs-inheritance-interfaces | Inheritance and Interfaces | 2 | cs-classes | Base classes, override, an IDamageable interface | Dg |
+| monobehaviour-lifecycle | The MonoBehaviour Lifecycle | 1 | cs-classes, game-loop; soft: first-scene | Awake, OnEnable, Start, Update, FixedUpdate, LateUpdate, OnDisable, execution order | Dg, S |
+| cs-collections | Lists and Dictionaries | 1 | cs-classes | Inventories, lookups, removing items while iterating | C, Pr |
+| cs-events | Events and Delegates | 2 | cs-methods, monobehaviour-lifecycle; soft: cs-inheritance-interfaces | Action, C# events, UnityEvent, unsubscribing | Dg, S |
+| coroutines | Coroutines and Awaitable | 2 | monobehaviour-lifecycle | Work spread over frames, yield instructions, Unity 6's Awaitable | W, C |
+
+### Game Math
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| vectors | Vectors for Movement (sample, rewritten) | 1 | game-loop | Direction, length, normalising, the dot product | D, Pr |
+| trig-aiming | Trigonometry for Aiming | 1 | vectors | Angles and directions, Atan2, turning at a limited speed | D |
+| interpolation-easing | Interpolation and Easing | 1 | vectors, game-loop | Lerp, easing curves, smoothing that holds at any frame rate | D, C |
+| randomness | Randomness and Weighted Drops | 1 | game-loop | Seeds, ranges, weighted tables, shuffle bags | C, DS, CS |
+| transforms-hierarchy | Transforms and Parent-Child Hierarchies | 2 | vectors, gameobjects-components | Local and world space through a parent chain | Dg, W, S |
+| rotations-quaternions | Rotations and Quaternions | 2 | transforms-hierarchy, trig-aiming | Euler angles, gimbal lock, LookRotation, Slerp | D, C |
+
+### Unity Fundamentals
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| gameobjects-components | GameObjects and Components | 1 | first-scene, cs-classes | Composition, GetComponent, tags, finding objects, destroyed objects and null | Dg, S |
+| inspector-serialization | The Inspector and Serialized Fields | 1 | gameobjects-components | SerializeField, Range, Header, why edits made in Play mode are lost | S |
+| assets-import | Assets, Packages and Import Settings | 1 | editor-tour | The Project window, .meta files, import settings, the Package Manager | S, C |
+| sprites-tilemaps | Sprites, Sorting and Tilemaps | 1 | assets-import, gameobjects-components | Sprite import, sorting layers, the Tile Palette | S, Dg |
+| prefabs | Prefabs and Variants | 1 | gameobjects-components | Instantiate, Prefab Mode, overrides, variants | S, Dg |
+| scenes | Scenes and Scene Loading | 1 | prefabs | Build Profiles, SceneManager, async and additive loading | S, Pr |
+| input-system | The Input System | 1 | monobehaviour-lifecycle, gameobjects-components | Input actions, project-wide actions, stick deadzones, rebinding | S, D |
+| scriptable-objects | ScriptableObjects | 2 | prefabs, cs-classes; soft: inspector-serialization | Data assets for items, enemies and settings | S, Dg |
+
+### Physics
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| collisions | Collision Detection Basics (sample, rewritten, moved from Gameplay) | 1 | vectors | Simple shapes, overlap tests, tunnelling, sort and sweep | W (L), C, Pr |
+| rigidbody | Rigidbody and Forces | 1 | gameobjects-components, vectors | linearVelocity, AddForce, mass, linearDamping, the physics step | Dg, D, C |
+| colliders-triggers | Colliders, Triggers and Physics Materials | 1 | collisions, rigidbody | Which callbacks fire when, the Layer Collision Matrix, friction and bounce | S, T |
+| raycasts | Raycasts | 2 | colliders-triggers | Rays against colliders, hit information, line of sight | D, W, S |
+| layers-masks | Layers and Collision Masks | 2 | raycasts | Bitmasks, LayerMask, filtering casts | D, Pr |
+| physics-2d | 2D Physics | 2 | colliders-triggers; soft: sprites-tilemaps | Rigidbody2D, Collider2D, tilemap colliders, the 3D and 2D names side by side | S, T |
+| joints | Joints and Springs | 3 | rigidbody | Hinge, spring and fixed joints, stiffness and damping | D, C, S |
+
+### Gameplay Systems
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| audio | Audio Sources and Mixers | 1 | gameobjects-components | AudioSource, 3D sound, mixers, decibels against linear volume | C, S |
+| character-controller | Character Controllers | 2 | input-system, colliders-triggers | Acceleration, friction, jumping, coyote time, input buffering | D, C, CS |
+| cameras-cinemachine | Cameras and Cinemachine | 2 | transforms-hierarchy, interpolation-easing (rotations-quaternions is linked from the text: a recommended prerequisite must sit earlier in the tree) | Smoothed follow, dead zones, CinemachineCamera (Cinemachine 3) | D, S, CS |
+| ui-basics | UI: HUD and Menus | 2 | scenes, cs-events | Canvas, Rect Transform anchors, TextMeshPro, buttons, a health bar (uGUI) | S, Dg |
+| game-state-saving | Game State, Pausing and Saving | 2 | scriptable-objects, cs-collections | A game-state machine, Time.timeScale, JSON saves with a version number | W, Pr |
+| balance-curves | Damage, XP and Difficulty Curves | 2 | randomness, scriptable-objects | Curve shapes for XP and damage, time to kill, balance tables | C, D, DS |
+| animation-animator | Animation and the Animator | 2 | gameobjects-components | Clips, sprite-sheet animation, Animator states, parameters and transitions | Dg, S |
+| enemy-state-machines | Enemy AI with State Machines | 2 | cs-classes, vectors, monobehaviour-lifecycle; soft: cs-inheritance-interfaces | Patrol, chase and attack states, steering and arriving | W, D, CS |
+| pathfinding-astar | A* Pathfinding on a Grid | 3 | enemy-state-machines | Open and closed sets, heuristics, rebuilding the path | W, D, C, CS |
+| navmesh | NavMesh Navigation | 2 | colliders-triggers, enemy-state-machines; soft: pathfinding-astar | NavMeshSurface, NavMeshAgent, obstacles (AI Navigation package) | S |
+
+### Graphics
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| urp-basics | The Universal Render Pipeline | 2 | first-scene | What a render pipeline does with a frame, the URP Asset and Renderer | Dg, S |
+| materials-shaders | Materials and Shaders | 2 | urp-basics | The Lit shader, textures, diffuse and specular light, a first Shader Graph | D, S |
+| lights-shadows | Lights and Shadows | 2 | materials-shaders | Light types, range and falloff, shadow settings and their cost | C, S |
+| global-illumination | Baked Lighting and Probes | 3 | lights-shadows | Direct and indirect light, lightmaps, Adaptive Probe Volumes, reflection probes | Dg, S |
+| particles | Particle Systems | 2 | urp-basics, randomness | Emission, lifetime, modules, a hit effect | D, C, S |
+| post-processing | Post-Processing | 3 | urp-basics | Volumes, bloom, tonemapping, colour grading | S, D, CS |
+
+### Shipping
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| debugging | Debugging Unity Scripts | 1 | monobehaviour-lifecycle | The Console, Debug.Log, breakpoints in VS Code, Gizmos, common errors | S, T |
+| version-control | Version Control for Unity Projects | 1 | first-scene | What to commit, .meta files, .gitignore, Git LFS, merging scenes | Dg, S |
+| profiling-performance | Profiling and Performance | 2 | debugging | The Profiler, frame budgets, garbage collection, object pooling | S, C, W (L), DS |
+| playtesting-telemetry | Playtesting with Numbers | 2 | debugging; soft: game-state-saving | Logging play sessions and reading them with pandas | DS, C, Pr |
+| builds | Builds for Each Platform | 2 | scenes | Build Profiles, Windows and Web builds, the settings that matter | S |
+| unity-tests | Tests with the Unity Test Framework | 3 | debugging, cs-classes | Edit Mode and Play Mode tests for game rules | S |
+| capstone-platformer | Capstone: A 2D Platformer | 3 | character-controller, physics-2d, sprites-tilemaps, ui-basics, game-state-saving, enemy-state-machines, builds | Movement, collisions, enemies, UI, saving, a build | K, P |
+| capstone-arena | Capstone: A 3D Arena Game | 3 | character-controller, cameras-cinemachine, navmesh, ui-basics, audio, particles, builds | Movement, camera, enemies, waves, effects, a build | K, P |
+
+Each capstone checkpoint has its own practice problem.
+
+## Changes after the review
+
+- **Added (7 lessons):** cs-inheritance-interfaces, inspector-serialization, sprites-tilemaps (needed by the 2D track
+  and the platformer), balance-curves (the brief's damage and XP curves), global-illumination (lighting split into two
+  lessons), playtesting-telemetry (the brief's playtest datasets), capstone-arena (a goal for the 3D track).
+- **Folded into existing lessons:** the Package Manager (assets-import), Gizmos (debugging), Awaitable (coroutines),
+  physics materials (colliders-triggers), structs and value types (cs-classes), enums (cs-control-flow), tags and
+  finding objects (gameobjects-components), pausing with Time.timeScale (game-state-saving), sprite-sheet animation
+  (animation-animator), Unity 6 names such as `linearDamping` (rigidbody).
+- **Formats:** the C# basics, layers-masks, game-state-saving and version-control lessons now have a walkthrough,
+  diagram, demo or chart, so no lesson is only text and code.
+- **Not covered (possible later additions):** multiplayer and networking, UI Toolkit in depth, VFX Graph, Timeline,
+  Terrain, Addressables, XR, DOTS and ECS, localisation, Android builds (the Android module is not installed),
+  ML-Agents.
+
+## Around the lessons
+
+- **Tracks:** "Your first 2D game" (goal: capstone-platformer), "Your first 3D game" (goal: capstone-arena),
+  "C# for Unity" (goal: the csharp branch), plus the template's `everything` and `custom`. The sample `basics` track
+  is replaced at the end, together with the tests that name it.
+- **Sample projects** (original designs): Tilt Maze (first-scene), Turret Defence (trig-aiming, raycasts, object
+  pooling), Night Patrol (enemy-state-machines, navmesh), Loot Lab (randomness, balance-curves; opens a Playground file
+  with the loot dataset), and the two capstones.
+- **Case studies** (real and sourced; each source is checked before use, and any that cannot be checked are left out):
+  Sid Meier's GDC 2010 keynote on how players judge odds (randomness), Maddy Thorson's "Celeste and Forgiveness"
+  (character-controller), John Nesky's "50 Game Camera Mistakes", GDC 2014 (cameras-cinemachine), Jeff Orkin's
+  "Three States and a Plan: The AI of F.E.A.R.", GDC 2006 (enemy-state-machines), Factorio Friday Facts on its new
+  pathfinding (pathfinding-astar), and "The Rendering of INSIDE", GDC 2016 (post-processing).
+- **Bundled datasets** (synthetic, generated by scripts in `tools/` and labelled as synthetic):
+  `loot_drops_synthetic.csv` (randomness), `weapons_balance_synthetic.csv` (balance-curves),
+  `playtest_sessions_synthetic.csv` (playtesting-telemetry), `frame_times_synthetic.csv` (profiling-performance).
+- **Walkthroughs on the learner's own data:** sort and sweep on the learner's points (`points2`, collisions) and
+  smoothing the learner's frame times (`xy`, profiling-performance).
+- **Playground templates:** the five existing ones stay; new ones for easing curves, A* on a grid, a loot table, an
+  enemy state machine and frame-time analysis with pandas.
+- **Placement test:** `BRANCHES` = start, csharp, math, unity, physics, with `POOL` entries for every beginner and
+  intermediate lesson in them, kept in step batch by batch. A lesson that nothing else in the test builds on is marked
+  only by its own right answer, so its first `POOL` question is a typed answer where it has one, and `MAX` is 18 (the
+  sample's 15 is too few for the 14 such lessons of this course).
+- **Read aloud:** `js/core/narrate.js` learns any new notation (quaternions, bit shifts, degrees) so
+  `tests/narrate.test.js` passes.
+- **Code in other languages,** where a lesson needs it: `.gitignore` and `.gitattributes` (version-control), command
+  lines (builds, unity-tests), a short HLSL shader (materials-shaders).
+
+Template features the course does not need: ML Atlas's machine-learning demos, diagrams and walkthroughs (the
+`convolution` demo may serve for blur in post-processing if it reads well; the rest can be deleted with their checks
+once the Unity ones exist), walkthroughs on two-class data (`class2`), and Python that is shown but not run.
+
+## Screenshots
+
+- **Projects:** `%USERPROFILE%\Desktop\UnityAtlasShots` from the editor's bundled 3D URP template
+  (`com.unity.template.urp-blank`), and, if approved, `%USERPROFILE%\Desktop\UnityAtlasShots2D` from the bundled
+  Universal 2D template for the 2D lessons and the platformer. They are created with `Unity.exe -createProject <path>
+  -cloneFromTemplate <template .tgz>` (check the arguments the first time).
+- **Packages** to ask about when their batch comes: Cinemachine (cameras-cinemachine) and the Unity extension for VS
+  Code (debugging). The 3D template brings URP, Shader Graph, the Input System, the Test Framework, uGUI with
+  TextMeshPro and AI Navigation (navmesh); 2D Sprite and 2D Tilemap Editor come with the editor itself and were added
+  without a download for batch 6.
+- **Already in place:** Unity Hub, the 6000.4.11f1 editor with Windows, Web and iOS build support, a Unity licence
+  file, VS Code, and a 1920 x 1080 screen at 100% scaling.
+- **Per-user settings stay as they are:** the editor theme and the External Script Editor preference apply to every
+  project, so they are changed only with permission. Each session starts from Window > Layouts > Default in the
+  screenshot project.
+- `tools/capture-window.ps1` brings the window to the front and copies it from the screen, so the Unity window must
+  stay uncovered while a capture runs.
+
+## Batches
+
+Each batch only uses prerequisites that already exist, so the content test passes after every batch.
+
+Status (29 November 2026): all 14 batches are written, 59 lessons, and pass every check, with their editor
+screenshots (see `docs/SCREENSHOTS.md`), except the Cinemachine 3 picture, which waits for the owner's OK to download
+the package. The debugging lesson describes breakpoints in VS Code without a picture: one would need the owner's OK
+to install the Unity extension for VS Code. The `basics` track is replaced by first-2d, first-3d and csharp-unity.
+
+1. what-is-engine, game-loop, vectors, collisions, cs-variables (no editor screenshots; sets up the branches and
+   updates the tests that name the sample lessons)
+2. install-unity, editor-tour, first-scene, cs-control-flow
+3. cs-methods, cs-classes, monobehaviour-lifecycle, gameobjects-components, inspector-serialization
+4. cs-collections, cs-inheritance-interfaces, cs-events, coroutines
+5. trig-aiming, interpolation-easing, randomness, transforms-hierarchy, rotations-quaternions
+6. assets-import, sprites-tilemaps, prefabs, scenes
+7. input-system, scriptable-objects, rigidbody, colliders-triggers
+8. raycasts, layers-masks, physics-2d, joints
+9. audio, character-controller, cameras-cinemachine, ui-basics
+10. game-state-saving, balance-curves, animation-animator, enemy-state-machines
+11. pathfinding-astar, navmesh, urp-basics, materials-shaders
+12. lights-shadows, global-illumination, particles, post-processing
+13. debugging, version-control, profiling-performance, playtesting-telemetry
+14. builds, unity-tests, capstone-platformer, capstone-arena, then tracks, projects and the final clean-up

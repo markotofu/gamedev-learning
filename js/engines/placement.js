@@ -1,7 +1,7 @@
 /* Placement test engine (framework independent, unit tested in Node: tests/placement.test.js).
- * An optional adaptive test of about 12 to 15 questions, so newcomers with some background can skip what they know.
- * Every question is one of a lesson's own quiz questions, from the beginner and intermediate lessons of Start Here,
- * Math Foundations, Python & Data and Classical Machine Learning (POOL). An answer says something about a group of
+ * An optional adaptive test of about 12 to 18 questions, so newcomers with some background can skip what they know.
+ * Every question is one of a lesson's own quiz questions, from the beginner and intermediate lessons of the branches in
+ * BRANCHES (Start Here, C# for Unity, Game Math, Unity Fundamentals, Physics; POOL). An answer says something about a group of
  * lessons along the prerequisite graph: knowing a lesson implies knowing what it builds on, and not knowing a lesson
  * yet implies not knowing what builds on it.
  *
@@ -12,7 +12,8 @@
  * question is the one whose answer is expected to remove the most uncertainty about all the lessons (the sum of their
  * binary entropies); that can be a lesson's second question, when one answer left it unsettled. The test stops after
  * MAX questions, or earlier when no question would tell much more (a beginner who answers "I don't know yet" is done
- * after about seven). A lesson is marked as known when it is known in at least 90% of the weighted states, its own
+ * after about seven) and no lesson that is probably known still waits for the right answer that would mark it. A
+ * lesson is marked as known when it is known in at least 90% of the weighted states, its own
  * questions were not missed, and a right answer on it or on a lesson that builds on it supports it, so every mark
  * has a reason to show. Simulated learners (tests/placement.test.js) keep wrong marks rare.
  * Randomness comes from a seeded generator: the same seed and answers always give the same questions and results,
@@ -24,19 +25,55 @@
   // preference (a retake asks the other one when it can). Chosen to test the core idea of the lesson, to make sense
   // outside it, and to be quick to answer: multiple choice or a short number. tests/placement.test.js checks that
   // every opening still finds exactly one question of an allowed type, so rewording a quiz question means updating it.
+  // A lesson that no other lesson in the test builds on can only be marked by its own right answer, so its first
+  // question is a typed answer or a select-all where it has one: one right answer then marks it, where multiple
+  // choice needs two, which keeps the test short.
   // The branches the test covers: tests/placement.test.js checks that every beginner and intermediate lesson in them
   // (capstones aside) has an entry here.
-  const BRANCHES = ['start', 'math', 'play'];
+  const BRANCHES = ['start', 'csharp', 'math', 'unity', 'physics'];
   const POOL = [
+    ['what-is-engine', ['Which of these is usually your job', 'What does pressing Play in the Unity Editor do?']],
     ['game-loop', ['What are the three steps of one pass', 'A character moves at 6 units per second.']],
+    ['install-unity', ['Which is the newest of these official releases?', 'What does Unity Hub do?']],
+    ['editor-tour', ['Which keys select the Move, Rotate and Scale tools?', 'Where do you change the speed']],
+    ['first-scene', ['Which menu adds a cube to the open scene?', 'Your Spinner script shows a field']],
+    ['cs-variables', ['In C#, what is the value of 9 / 4', 'Which type should hold a character']],
+    ['cs-control-flow', ['With health = 25, which branch runs', 'How many times does the body of']],
+    ['cs-methods', ['x is 10. A method Double', 'Which pair of methods are valid overloads']],
+    ['cs-classes', ['a and b are variables of a class type', 'p and q are Vector3 variables']],
+    ['monobehaviour-lifecycle', ['Where should a camera that follows', 'Time.fixedDeltaTime is 0.02 s, and a frame']],
+    ['cs-collections', ['A List<string> holds', 'Which collection finds the price of an item']],
+    ['cs-inheritance-interfaces', ['An explosion should damage enemies, barrels', 'Which keyword lets a derived class replace']],
+    ['cs-events', ['Which delegate type fits a method', 'What does HealthChanged?.Invoke(50) do']],
+    ['coroutines', ['Frames start every 0.04 s.', 'What return type does a coroutine']],
     ['vectors', ['What is the length of the vector (6, 8)?', 'The player is at (1, 2) and a coin']],
-    ['collisions', ['Two circles have radii 2 and 3,', 'Why do collision tests often compare']]
+    ['trig-aiming', ['Why use Atan2(dy, dx) rather than', 'A turret faces 10 degrees and its target']],
+    ['interpolation-easing', ['What does Mathf.Lerp(0, 100, 0.3f)', 'Which line moves x towards target']],
+    ['randomness', ['A drop has a 25% chance on every kill', 'A table has the weights 70 for nothing']],
+    ['transforms-hierarchy', ['A parent at world position (3, 0, 0)', 'What do the Position values in the Inspector']],
+    ['rotations-quaternions', ['Quaternion.RotateTowards is called every frame', 'In Unity, what does a * b do']],
+    ['gameobjects-components', ['What does every GameObject have', 'Which of these lets a destroyed Unity object']],
+    ['inspector-serialization', ['Which attribute lets a renamed field keep', 'You want a private field to show']],
+    ['assets-import', ['Which folder of a Unity project can you delete', 'What does a .meta file hold?']],
+    ['sprites-tilemaps', ['A sprite is 64 pixels wide', 'Sprite A is on the sorting layer Characters']],
+    ['prefabs', ['What happens to the instances of a prefab', 'Which action sends the overrides of one instance']],
+    ['scenes', ['The scene list in Build Profiles holds', 'What does SceneManager.LoadScene("Level2") do']],
+    ['collisions', ['Which of these make a fast bullet less likely', 'Two circles have radii 2 and 3,']],
+    ['input-system', ['With the default stick deadzone', 'Which call is true only in the frame']],
+    ['scriptable-objects', ['Which attribute adds a ScriptableObject class', 'Twenty Grunt enemies point at one']],
+    ['rigidbody', ['A body of 4 kg gets AddForce', 'Which ForceMode suits a jump']],
+    ['colliders-triggers', ['One material has Friction 0.4', 'Which pair sends collision messages?']],
+    ['raycasts', ['A ray starts at (2, 1, 0)', 'Which RaycastHit field says which way']],
+    ['layers-masks', ['What is the int value of the mask that holds', 'Which expression gives the mask of every layer except']],
+    ['physics-2d', ['A jump starts at 10 m/s', 'Which message does a 2D trigger send']]
   ];
   // Prerequisites that set a reading order rather than knowledge, as [prerequisite, lesson] pairs: the test does not
   // treat knowing the lesson as evidence of knowing that prerequisite. The sample course has none.
   const SOFT = [];
   const TYPES = ['mcq', 'fill', 'multi'];
-  const MAX = 15, MIN = 5, PARTICLES = 4000, MARK = 0.9, STOP_GAIN = 0.1;
+  // MAX: a lesson that no other lesson in the test builds on needs a question of its own, so the cap leaves room for
+  // one question per such lesson plus a few more (the course has 14 of them).
+  const MAX = 18, MIN = 5, PARTICLES = 4000, MARK = 0.9, STOP_GAIN = 0.1;
   // The answer model: how likely each answer is when the learner knows the lesson, and when they do not yet.
   // "skip" is the "I don't know yet" button; the test asks for it instead of a guess.
   const IF_KNOWN = { right: 0.9, wrong: 0.08, skip: 0.02 };
@@ -168,8 +205,22 @@
         const id = ids[x], q = questions(id)[k], gain = gainOf(x, j, guessRate(q));
         if (!best || gain > best.gain + 1e-9) best = { id, k, q, gain, again: mine[x].length > 0 };
       }
-      if (!best || (answers.length >= MIN && best.gain < STOP_GAIN)) return null;
-      return best;
+      if (best && (answers.length < MIN || best.gain >= STOP_GAIN)) return best;
+      // The answers would say little more, but a lesson that is probably known can only be marked once a right answer
+      // on it, or on a lesson that builds on it, supports it (result()). Ask about such a lesson rather than stop:
+      // the one whose answer would support the most unsupported lessons, then the likeliest.
+      let open = null;
+      for (let x = 0; x < N; x++) {
+        const p = j[x * N + x];
+        if (p < MARK || support(x).length || missed(x)) continue;
+        const k = pickQuestion(x); if (k < 0) continue;
+        const reach = 1 + [...anc[x]].filter(a => !support(a).length && !missed(a)).length;
+        if (!open || reach > open.reach || (reach === open.reach && p > open.p + 1e-9)) {
+          const q = questions(ids[x])[k];
+          open = { x, k, q, reach, p, gain: gainOf(x, j, guessRate(q)) };
+        }
+      }
+      return open ? { id: ids[open.x], k: open.k, q: open.q, gain: open.gain, again: mine[open.x].length > 0 } : null;
     }
     // outcome: 'right', 'wrong' or 'skip' ("I don't know yet"); k: which of the lesson's questions was asked.
     function record(id, outcome, k) {

@@ -1,7 +1,7 @@
 {
-  "name": "Course Atlas",
-  "short_name": "Course Atlas",
-  "description": "An interactive map of game development with lessons, runnable code, quizzes and coding problems.",
+  "name": "Unity Atlas",
+  "short_name": "Unity Atlas",
+  "description": "An interactive map of game development with Unity, with lessons, runnable code, quizzes and coding problems.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

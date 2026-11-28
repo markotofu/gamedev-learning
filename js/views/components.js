@@ -232,7 +232,7 @@
       <div class="project-body">
         <div class="project-row"><strong>Goal.</strong> <mla-md :src="p.goal" inline /></div>
         <div class="project-row"><strong>Data and tools.</strong> <mla-md :src="p.data" inline /></div>
-        <div v-if="practice" class="project-row practice-row"><span><strong>Start in your browser.</strong> A synthetic practice version of this data ({{ practice.rows.toLocaleString() }} rows) is built in, so the first steps run in the Playground before you download the real dataset.</span> <button class="btn sm" @click="tryIt"><mla-icon name="terminal" :size="14"/> Open in the Playground</button></div>
+        <div v-if="practice" class="project-row practice-row"><span><strong>Start in your browser.</strong> This data is built in ({{ practice.rows.toLocaleString() }} rows, synthetic), so the first steps run in the Playground, in your browser.</span> <button class="btn sm" @click="tryIt"><mla-icon name="terminal" :size="14"/> Open in the Playground</button></div>
         <div class="project-row"><strong>Steps</strong> <span class="tiny dim">tick each one as you finish it</span></div>
         <ol class="project-steps"><li v-for="(s,i) in p.steps" :key="i"><label class="step-check"><input type="checkbox" :checked="done.includes(i)" @change="toggle(i, $event.target.checked)" :aria-label="'Step ' + (i + 1) + ' done'"><span><mla-md :src="s" inline /></span></label></li></ol>
         <div class="project-row"><strong>Done when.</strong> <mla-md :src="p.done" inline /></div>
