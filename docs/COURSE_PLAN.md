@@ -167,8 +167,8 @@ Each capstone checkpoint has its own practice problem.
   "C# for Unity" (goal: the csharp branch), plus the template's `everything` and `custom`. The sample `basics` track
   is replaced at the end, together with the tests that name it.
 - **Sample projects** (original designs): Tilt Maze (first-scene), Turret Defence (trig-aiming, raycasts, object
-  pooling), Night Patrol (enemy-state-machines, navmesh), Loot Lab (randomness, balance-curves; opens a Playground file
-  with the loot dataset), and the two capstones.
+  pooling), Night Patrol (enemy-state-machines, navmesh), Loot Lab (randomness, balance-curves; starts from the
+  randomness lesson's sample that reads the loot dataset), and the two capstones.
 - **Case studies** (real and sourced; each source is checked before use, and any that cannot be checked are left out):
   Sid Meier's GDC 2010 keynote on how players judge odds (randomness), Maddy Thorson's "Celeste and Forgiveness"
   (character-controller), John Nesky's "50 Game Camera Mistakes", GDC 2014 (cameras-cinemachine), Jeff Orkin's
@@ -179,8 +179,8 @@ Each capstone checkpoint has its own practice problem.
   `playtest_sessions_synthetic.csv` (playtesting-telemetry), `frame_times_synthetic.csv` (profiling-performance).
 - **Walkthroughs on the learner's own data:** sort and sweep on the learner's points (`points2`, collisions) and
   smoothing the learner's frame times (`xy`, profiling-performance).
-- **Playground templates:** the five existing ones stay; new ones for easing curves, A* on a grid, a loot table, an
-  enemy state machine and frame-time analysis with pandas.
+- **Python Playground:** removed on 3 December 2026 at the owner's request; lesson samples stay editable and runnable
+  in place. Beginners now follow twelve learning goals (`js/data/goals.js`) and the How do I…? index (`js/data/howto.js`).
 - **Placement test:** `BRANCHES` = start, csharp, math, unity, physics, with `POOL` entries for every beginner and
   intermediate lesson in them, kept in step batch by batch. A lesson that nothing else in the test builds on is marked
   only by its own right answer, so its first `POOL` question is a typed answer where it has one, and `MAX` is 18 (the

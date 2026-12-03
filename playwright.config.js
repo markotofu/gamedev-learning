@@ -12,7 +12,7 @@ module.exports = defineConfig({
   expect: { timeout: 20 * 1000, toHaveScreenshot: { maxDiffPixelRatio: 0.002, animations: 'disabled', caret: 'hide' } },
   retries: process.env.CI ? 2 : 0,
   workers: process.env.CI ? 2 : undefined,
-  reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
+  reporter: process.env.CI ? [['list'], ['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],   // github: failures show as annotations on the run
   snapshotPathTemplate: '{testDir}/.baseline/{arg}{ext}',
   updateSnapshots: process.env.MLA_UPDATE_SNAPSHOTS || 'none',
   use: {

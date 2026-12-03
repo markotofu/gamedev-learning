@@ -106,7 +106,8 @@ numbers, followed by the Unity script that does the same thing (see the sample l
 
 Interactive canvas demos (`js/views/demos.js`, `demos-more.js`), SVG diagrams (`js/views/diagrams.js`) and
 step-through walkthroughs (`js/views/walks-ml.js`, `walks-dl.js`, `walks-more.js`, drawn by `js/views/walks.js`) are
-ML Atlas's, kept as working examples of each format. Lessons decide what learners see (a `demo` section names
+ML Atlas's, kept as working examples of each format (Unity Atlas has deleted them; its own are in `demos-game.js`,
+`diagrams.js` and `walks-game.js`). Lessons decide what learners see (a `demo` section names
 `<demo>`, `dg-<diagram>` or `walk-<walkthrough>`), so unused examples cost nothing at run time. Write your own next to
 them, and delete the examples and their checks in `tests/walks.test.js` when you no longer need them.
 

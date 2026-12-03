@@ -27,7 +27,6 @@
     A('streak-7', 'refresh', 'One Week Strong', 'Learn 7 days in a row.', 75, c => c.bestStreak >= 7, c => [c.bestStreak, 7]),
     A('streak-30', 'flame', 'Unstoppable', 'Learn 30 days in a row.', 300, c => c.bestStreak >= 30, c => [c.bestStreak, 30]),
     A('daily-5', 'clipboard', 'Daily Practice', 'Solve 5 problems of the day.', 80, c => c.dailyDone >= 5, c => [c.dailyDone, 5]),
-    A('tinkerer', 'terminal', 'Tinkerer', 'Run code in the playground 10 times.', 30, c => c.playgroundRuns >= 10, c => [c.playgroundRuns, 10]),
     A('experimenter', 'flask', 'Experimenter', 'Run 25 lesson code samples.', 40, c => c.sampleRuns >= 25, c => [c.sampleRuns, 25]),
     A('flash-50', 'cards', 'Memory Palace', 'Review 50 flashcards.', 50, c => c.flashReviews >= 50, c => [c.flashReviews, 50]),
     A('note-taker', 'note', 'In My Own Words', 'Write notes on 5 concepts.', 40, c => c.notes >= 5, c => [c.notes, 5]),

@@ -191,7 +191,10 @@
   // ---- tracks & recommendations ----
   const tracks = () => MLA.data.tracks || [];
   const track = id => tracks().find(t => t.id === id) || null;
-  function trackConcepts(t) { if (!t) return []; return t.all ? MLA.graph.topoOrder(graph()) : MLA.graph.pathTo(graph(), t.goals); }
+  // The order the course recommends: the learning goals (js/data/goals.js), else the prerequisite order.
+  function courseOrder() { return MLA.goals && MLA.data.goals && MLA.data.goals.length ? MLA.goals.order() : MLA.graph.topoOrder(graph()); }
+  function goalReason(id) { const g = MLA.goals && MLA.goals.of(id); return g ? 'Goal ' + (g.index + 1) + ': ' + g.goal.title : 'Next in the learning order'; }
+  function trackConcepts(t) { if (!t) return []; return t.all ? courseOrder() : MLA.graph.pathTo(graph(), t.goals); }
   // done: completed; known: marked as known and not completed (they share the bar as a second, lighter segment)
   function trackProgress(t) {
     const ids = trackConcepts(t), done = ids.filter(isCompleted).length, known = ids.filter(id => !isCompleted(id) && isKnown(id)).length;
@@ -200,12 +203,12 @@
   function recommendNext() {
     const s = st();
     const goal = s.profile.goal ? track(s.profile.goal) : null;
-    const scope = goal ? trackConcepts(goal) : MLA.graph.topoOrder(graph());
+    const scope = goal ? trackConcepts(goal) : courseOrder();
     const started = scope.filter(id => { const p = conceptProgress(id); return p.started && !p.completed && !p.known; })
       .sort((a, b) => (conceptProgress(b).visitedAt || '').localeCompare(conceptProgress(a).visitedAt || ''));
     if (started.length) return { concept: concept(started[0]), reason: 'Continue where you left off' };
     const next = scope.find(id => !isDone(id) && prereqsMet(id));
-    if (next) return { concept: concept(next), reason: goal ? 'Next step on “' + goal.title + '”' : 'Next in the learning order' };
+    if (next) return { concept: concept(next), reason: goal && !goal.all ? 'Next step on “' + goal.title + '”' : goalReason(next) };
     const any = scope.find(id => !isDone(id));
     if (any) return { concept: concept(any), reason: 'Next concept' };
     if (goal) {                       // the goal is covered (completed, or known after the placement test): the next track
@@ -216,7 +219,7 @@
     return { concept: null, reason: 'Everything is complete. Well done.' };
   }
   function readyList(limit) {
-    return MLA.graph.topoOrder(graph()).filter(id => !isDone(id) && prereqsMet(id)).slice(0, limit || 6).map(concept);
+    return courseOrder().filter(id => !isDone(id) && prereqsMet(id)).slice(0, limit || 6).map(concept);
   }
 
   // ---- lessons marked as known (placement test) ----
@@ -269,5 +272,5 @@
     return { conceptsDone: done, concepts: cs.length, known, solved, problems: ps.length, pct: MLA.util.pct(done + solved, cs.length + ps.length) };
   }
 
-  MLA.progress = { LEVELS, XP, PASS, concepts, problems, concept, problem, branch, graph, cstate, pstate, peekC, peekP, conceptProgress, prereqsMet, missingPrereqs, status, requirementsText, isCompleted, isMastered, isSolved, isKnown, isDone, knownInfo, setKnown, knownList, unmarkAll, applyPlacement, suggestTrack, visit, markRead, markAllRead, recordCheck, migrateSections, legacyLayout, recordQuiz, finalize, saveDraft, recordRun, viewSolution, showHint, recordSubmit, problemStatus, problemOfTheDay, tracks, track, trackConcepts, trackProgress, recommendNext, readyList, branchStats, overall };
+  MLA.progress = { LEVELS, XP, PASS, concepts, problems, concept, problem, branch, graph, cstate, pstate, peekC, peekP, conceptProgress, prereqsMet, missingPrereqs, status, requirementsText, isCompleted, isMastered, isSolved, isKnown, isDone, knownInfo, setKnown, knownList, unmarkAll, applyPlacement, suggestTrack, visit, markRead, markAllRead, recordCheck, migrateSections, legacyLayout, recordQuiz, finalize, saveDraft, recordRun, viewSolution, showHint, recordSubmit, problemStatus, problemOfTheDay, tracks, track, trackConcepts, trackProgress, courseOrder, recommendNext, readyList, branchStats, overall };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

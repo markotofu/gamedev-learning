@@ -537,7 +537,7 @@
         <label v-for="(s, k) in slots" :key="s.label" class="walk-param">{{ s.label }}
           <select v-model="cols[k]" @change="applyData" :aria-label="s.label"><option v-for="n in s.options" :key="n" :value="n">{{ n }}</option></select>
         </label>
-        <p class="tiny" :class="dataErr ? 'walk-data-err' : 'muted'">{{ loading ? 'Reading the file.' : dataErr || (dataset ? dataset.note : 'Run this walkthrough on a practice dataset, or on a CSV file you uploaded in the Python Playground.') }}</p>
+        <p class="tiny" :class="dataErr ? 'walk-data-err' : 'muted'">{{ loading ? 'Reading the file.' : dataErr || (dataset ? dataset.note : 'Run this walkthrough on one of the practice datasets that come with the course.') }}</p>
       </div>
       <p class="sr-only" aria-live="polite">{{ said }}</p>
     </div>`

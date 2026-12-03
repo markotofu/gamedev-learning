@@ -29,7 +29,7 @@ test('every lesson renders, without errors, fits a phone screen and passes the a
 test('the other pages render, fit a phone screen and pass the accessibility check', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   const errors = await boot(page, '/home');
-  const routes = [['/home', 'Dashboard'], ['/map', 'Concept Map'], ['/problems', 'Practice Problems'], ['/problem/fixed-time-steps', 'Fixed Time Steps'], ['/playground', 'Python Playground'], ['/tracks', 'Learning Tracks'], ['/track/first-2d', ''], ['/review', 'Review'], ['/quiz', 'Custom Quiz'], ['/glossary', 'Glossary'], ['/projects', 'Projects'], ['/achievements', 'Achievements'], ['/profile', 'Progress'], ['/selftest', 'Self-test'], ['/terms', 'Terms'], ['/privacy', 'Privacy']];
+  const routes = [['/home', 'Dashboard'], ['/map', 'Concept Map'], ['/howto', 'How do I'], ['/problems', 'Practice Problems'], ['/problem/fixed-time-steps', 'Fixed Time Steps'], ['/tracks', 'Learning Tracks'], ['/track/first-2d', ''], ['/review', 'Review'], ['/quiz', 'Custom Quiz'], ['/glossary', 'Glossary'], ['/projects', 'Projects'], ['/achievements', 'Achievements'], ['/profile', 'Progress'], ['/selftest', 'Self-test'], ['/terms', 'Terms'], ['/privacy', 'Privacy']];
   const bad = [];
   for (const [r, t] of routes) {
     await go(page, r, t || undefined);
@@ -172,19 +172,14 @@ test.describe('in-browser Python (downloads Pyodide from the CDN)', () => {
     await expect(sample.locator('.ro-stdout')).toContainText('144 fps: fixed step per frame 14.40 units', { timeout: 150 * 1000 });
   });
 
-  test('an uploaded dataset is readable from Python and travels in the progress export', async ({ page }) => {
+  test('a practice dataset that comes with the course is readable from Python', async ({ page }) => {
     await boot(page, '/home');
-    await go(page, '/playground', 'Python Playground');
-    await page.locator('.pg-data input[type=file]').setInputFiles({ name: 'shop sales.csv', mimeType: 'text/csv', buffer: Buffer.from('city,sales\nA,10\nB,5\nA,20\n') });
-    await expect(page.locator('.pg-ds-name', { hasText: 'shop_sales.csv' })).toBeVisible();
     const out = await page.evaluate(async () => {
       let o = '';
-      await MLA.python.exec('import pandas as pd\nprint(pd.read_csv("data/shop_sales.csv").sales.sum())', { onStdout: t => { o += t; }, timeoutMs: 150000 });
+      await MLA.python.exec('import pandas as pd' + String.fromCharCode(10) + 'print(len(pd.read_csv("data/loot_drops_synthetic.csv")))', { onStdout: t => { o += t; }, timeoutMs: 150000 });
       return o.trim();
     });
-    expect(out).toBe('35');
-    const exported = await page.evaluate(async () => JSON.parse(await MLA.store.exportFull()).datasetFiles.map(f => f.name));
-    expect(exported).toContain('shop_sales.csv');
+    expect(out).toBe('3000');
   });
 
   test('a practice problem: the starter fails, the reference solution is accepted', async ({ page }) => {
@@ -214,7 +209,7 @@ test('the concept map zooms to a branch, hides finished branches and shows a hea
     S.vectors = done({ masteredAt: at });
     S.collisions = { read: [], checks: {}, quizBest: 0, quizAttempts: 0, quizPassed: false, completedAt: null, masteredAt: null, visitedAt: at };
   });
-  await go(page, '/map', 'Concept Map');
+  await go(page, '/map?view=mindmap', 'Concept Map');
   // Heat map: one level per status, filled from the theme's --heat tokens
   await page.getByLabel('Heat map').check();
   await expect(page.locator('.mnode.h3')).toHaveCount(1);       // mastered
@@ -262,7 +257,7 @@ test('the concept map zooms to a branch, hides finished branches and shows a hea
   await page.setViewportSize({ width: 375, height: 812 });
   await page.getByLabel('Zoom to a branch').selectOption('physics');
   await page.waitForFunction(() => location.hash === '#/map?branch=physics');
-  for (const view of ['Mind map', 'Prerequisite tree', 'Outline']) {
+  for (const view of ['Goals', 'Mind map', 'Prerequisite tree', 'Outline']) {
     await page.getByRole('button', { name: view }).click();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   }
@@ -339,7 +334,7 @@ test('the placement test marks the lessons a learner knows, explains each mark, 
   await rows.first().getByRole('button', { name: 'Mark again: ' + first }).click();
   expect(await page.evaluate(id => MLA.progress.isKnown(id), known[0])).toBe(true);
   // the map, a track and the dashboard show the marks
-  await go(page, '/map', 'Concept Map');
+  await go(page, '/map?view=mindmap', 'Concept Map');
   await expect(page.locator('.mnode.known')).toHaveCount(known.length);
   await expect(page.locator('.map-legend')).toContainText('known');
   await go(page, '/track/first-2d', 'Your First 2D Game');
@@ -359,8 +354,28 @@ test('the placement test marks the lessons a learner knows, explains each mark, 
   await page.getByRole('button', { name: 'Undo all' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Unmark all' }).click();
   expect(await page.evaluate(() => MLA.progress.knownList().length)).toBe(0);
-  await go(page, '/map', 'Concept Map');
+  await go(page, '/map?view=mindmap', 'Concept Map');
   await expect(page.locator('.mnode.known')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+// The Goals view (js/data/goals.js) for beginners, and the How do I…? index (js/data/howto.js).
+test('the Goals view shows where to start, and How do I finds a task with every way to do it', async ({ page }) => {
+  const errors = await boot(page, '/home');
+  await go(page, '/map', 'Concept Map');
+  const goals = await page.evaluate(() => MLA.data.goals.length);
+  await expect(page.locator('.goal-card')).toHaveCount(goals);
+  await expect(page.locator('.goal-card.current')).toContainText('Get Unity running');
+  await page.getByRole('button', { name: /^Start here: What a Game Engine Does/ }).click();
+  await page.waitForFunction(() => location.hash.startsWith('#/concept/what-is-engine'));
+  await go(page, '/howto', 'How do I');
+  await page.getByLabel('Search the tasks').fill('sword');
+  const task = page.locator('#howto-sword-swing');
+  await expect(task).toBeVisible();
+  const ways = await page.evaluate(() => MLA.data.howto.find(t => t.id === 'sword-swing').ways.length);
+  await expect(task.locator('.howto-ways > li')).toHaveCount(ways);
+  await task.locator('.howto-link').first().click();
+  await page.waitForFunction(() => location.hash.startsWith('#/concept/animation-animator'));
   expect(errors).toEqual([]);
 });
 

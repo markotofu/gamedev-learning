@@ -540,7 +540,7 @@ def _mla_exec(code):
     if (!err) return '';
     const m = (err.message || '') + ' ' + (err.type || '');
     if (/Missing optional dependency '(\w+)'/.test(m)) return 'Reading this kind of file needs the ' + RegExp.$1 + ' package, which the in-browser Python could not load. Save the data as CSV (for example with File, Save As in a spreadsheet) and read it with pd.read_csv.';
-    if (/FileNotFoundError.*data\//.test(m)) return 'No dataset by that name. Upload it in the Playground (Datasets), or check the spelling: the path is data/ followed by the exact file name.';
+    if (/FileNotFoundError.*data\//.test(m)) return 'No dataset by that name. Check the spelling: the path is data/ followed by the exact file name, such as data/loot_drops_synthetic.csv.';
     if (err.loadFailed) return 'Python could not download a package this code needs (' + err.loadFailed + '). Check your internet connection and run the code again: each package downloads once, then stays cached in this browser.';
     if (/No module named '(torch|tensorflow|transformers|jax|keras|torchvision)/.test(m)) return 'That library is not available in the in-browser Python runtime. These exercises use NumPy instead; the ideas are the same. Run PyTorch or TensorFlow code on your own machine or in Google Colab.';
     if (/No module named/.test(m)) return 'That package is not available in the browser runtime. NumPy, pandas, scikit-learn, SciPy and matplotlib are.';

@@ -67,7 +67,7 @@
       perfectQuizzes: s.stats.perfectQuizzes || 0, quizzesPassed: s.stats.quizzesPassed || 0,
       bestStreak: s.streak.best || 0,
       dailyDone: Object.keys(s.daily || {}).filter(k => s.daily[k] && s.daily[k].done).length,
-      playgroundRuns: s.stats.playgroundRuns || 0, sampleRuns: s.stats.sampleRuns || 0,
+      sampleRuns: s.stats.sampleRuns || 0,
       flashReviews: s.stats.flashReviews || 0, exports: s.stats.exports || 0,
       notes: Object.values(s.notes || {}).filter(n => n && n.trim()).length
     };

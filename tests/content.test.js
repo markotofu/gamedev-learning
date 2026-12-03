@@ -224,4 +224,67 @@ console.log(concepts.length + ' concepts, ' + problems.length + ' problems, ' + 
   T.ok('quiz bank: no question asked twice', new Set(stems).size === stems.length, stems.filter((s, i) => stems.indexOf(s) !== i).join(' | '));
 }
 
+// The writing rules for the navigation text below (goals, the 2D and 3D labels, How do I…?).
+const rules = (where, t) => {
+  t = String(t || '');
+  T.ok(where + ': no em dash', !t.includes('—'));
+  T.ok(where + ': no exclamation mark', !/!(?!=)/.test(t.replace(/`[^`]*`/g, '')));
+  T.ok(where + ': no emoji', !/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(t));
+};
+
+// Learning goals (js/data/goals.js): every lesson in exactly one goal, and taking the goals in order respects every
+// prerequisite, so the goal order is a valid learning order.
+{
+  const goals = MLA.data.goals || [], at = {};
+  T.ok('goals: at least 6', goals.length >= 6, String(goals.length));
+  T.ok('goals: ids are unique', new Set(goals.map(g => g.id)).size === goals.length);
+  goals.forEach((g, i) => {
+    T.ok('goal ' + g.id + ': title, outcome, icon and lessons', !!(g.title && g.outcome && g.icon) && g.lessons.length > 0);
+    rules('goal ' + g.id, g.title + ' ' + g.outcome);
+    for (const id of g.lessons) {
+      T.ok('goal ' + g.id + ': lesson ' + id + ' exists', !!MLA.content.byId[id]);
+      T.ok('goals: ' + id + ' is in one goal only', at[id] == null, at[id] == null ? '' : 'also in goal ' + (at[id] + 1));
+      at[id] = i;
+    }
+  });
+  for (const c of concepts) {
+    T.ok('goals: ' + c.id + ' belongs to a goal', at[c.id] != null);
+    for (const p of c.prereqs) T.ok('goals: ' + c.id + ' comes no earlier than its prerequisite ' + p, at[p] <= at[c.id], 'goal ' + (at[c.id] + 1) + ' needs goal ' + (at[p] + 1));
+  }
+  const order = MLA.goals.order(), pos = {};
+  order.forEach((id, i) => { pos[id] = i; });
+  T.ok('goals: the goal order lists every lesson once', order.length === concepts.length && new Set(order).size === order.length);
+  T.ok('goals: in the goal order, every prerequisite comes first', concepts.every(c => c.prereqs.every(p => pos[p] < pos[c.id])));
+  const dims = MLA.data.lessonDims || { '2d': [], '3d': [] };
+  for (const k of ['2d', '3d']) for (const id of dims[k]) T.ok('2D and 3D labels: ' + id + ' exists', !!MLA.content.byId[id]);
+  T.ok('2D and 3D labels: no lesson is in both lists', !dims['2d'].some(id => dims['3d'].includes(id)));
+}
+
+// How do I…? (js/data/howto.js): every task is complete, and every lesson section, problem and related task it names
+// exists, so no link leads nowhere.
+{
+  const tasks = MLA.data.howto || [], groups = MLA.data.howtoGroups || [], ids = new Set(tasks.map(t => t.id));
+  const problemIds = new Set(problems.map(p => p.id));
+  T.ok('how-to: at least 20 tasks', tasks.length >= 20, String(tasks.length));
+  T.ok('how-to: ids are unique', ids.size === tasks.length);
+  for (const t of tasks) {
+    const w = 'how-to ' + t.id;
+    T.ok(w + ': group, title, intro, keywords and ways', groups.includes(t.group) && !!t.title && !!t.intro && (t.keywords || []).length >= 3 && t.ways.length >= 2, t.group);
+    T.ok(w + ': dims', ['both', '2d', '3d'].includes(t.dims), t.dims);
+    for (const r of t.related || []) T.ok(w + ': related task ' + r + ' exists', ids.has(r));
+    rules(w, [t.title, t.intro].concat(t.ways.map(x => [x.name, x.when, x.how].join(' '))).join(' '));
+    t.ways.forEach((x, k) => {
+      const ww = w + ', way ' + (k + 1);
+      T.ok(ww + ': a name, and a how or a link', !!x.name && (!!x.how || (x.see || []).length > 0));
+      if (x.dims) T.ok(ww + ': dims', ['2d', '3d'].includes(x.dims), x.dims);
+      for (const s of x.see || []) {
+        if (s[0] === 'problem') { T.ok(ww + ': problem ' + s[1] + ' exists', problemIds.has(s[1])); continue; }
+        const c = MLA.content.byId[s[0]];
+        T.ok(ww + ': lesson ' + s[0] + ' exists', !!c);
+        if (c) T.ok(ww + ': section "' + s[1] + '" exists in ' + s[0], c.sections.some(sec => sec.title === s[1]));
+      }
+    });
+  }
+}
+
 T.done();

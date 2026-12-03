@@ -24,8 +24,11 @@
   MLA.components['view-map'] = {
     props: { route: Object },
     data() {
-      const s = MLA.store.state;
-      return { state: s, layout: s.profile.mapLayout || 'mindmap', tx: 0, ty: 0, k: 0.6, hover: null, selected: (this.route && this.route.query.focus) || null, q: '', showCross: false, pathFor: null, branchOff: {}, dragging: false, size: { w: 1000, h: 700 }, outlineFilter: 'all' };
+      const s = MLA.store.state, q = (this.route && this.route.query) || {};
+      // New learners start on the Goals view; ?view= picks a view, and a lesson or branch to show needs a graph view.
+      let layout = ['goals', 'mindmap', 'tree', 'outline'].includes(q.view) ? q.view : (s.profile.mapLayout || 'goals');
+      if (layout === 'goals' && (q.focus || q.branch)) layout = 'mindmap';
+      return { state: s, layout, expandedGoals: {}, goalsAll: false, tx: 0, ty: 0, k: 0.6, hover: null, selected: (this.route && this.route.query.focus) || null, q: '', showCross: false, pathFor: null, branchOff: {}, dragging: false, size: { w: 1000, h: 700 }, outlineFilter: 'all' };
     },
     computed: {
       P() { return MLA.progress; },
@@ -83,7 +86,14 @@
       },
       goal() { return this.state.profile.goal ? this.P.track(this.state.profile.goal) : null; },
       goalSet() { const ids = this.goal ? this.P.trackConcepts(this.goal) : []; return ids.length ? new Set(ids) : null; },
-      recId() { const r = this.P.recommendNext(); return r && r.concept ? r.concept.id : null; },
+      rec() { return this.P.recommendNext(); },
+      recId() { const r = this.rec; return r && r.concept ? r.concept.id : null; },
+      // ---- the Goals view: twelve milestones (js/data/goals.js), limited to the learner's track unless asked for all ----
+      goalScope() { const t = this.goal; return t && !t.all && !this.goalsAll ? new Set(this.P.trackConcepts(t)) : null; },
+      dimFilter: { get() { return this.state.profile.dimFilter || 'all'; }, set(v) { this.state.profile.dimFilter = v; } },
+      goalCards() { return MLA.goals ? MLA.goals.cards(this.goalScope, this.dimFilter) : []; },
+      goalTotal() { return (MLA.data.goals || []).length; },
+      selGoal() { return this.selInfo && MLA.goals ? MLA.goals.of(this.selInfo.c.id) : null; },
       nodes() {
         const out = [];
         for (const id of this.vg.order) {
@@ -184,7 +194,7 @@
       layout(v) { this.state.profile.mapLayout = v; },
       // a different set of lessons (another view, a zoom, hidden branches): drop a selection that left, then refit
       viewKey() { this.$nextTick(() => this.afterLayout()); },
-      'route.query.focus'(v) { if (v) this.focusOn(v); }
+      'route.query.focus'(v) { if (!v) return; if (this.layout === 'goals') { this.layout = 'mindmap'; this.$nextTick(() => this.focusOn(v)); } else this.focusOn(v); }
     },
     mounted() {
       this.measure();
@@ -279,14 +289,16 @@
       setFocus(id) { MLA.router.navigate('/map', id ? { branch: id } : null); },
       toggleFocus(id) { if (this._moved) return; this.setFocus(this.focusBranch === id ? '' : id); },
       canZoom(id) { return this.focusable.some(b => b.id === id); },
-      pick(c) { this.q = ''; if (this.layout === 'outline') { this.go('/concept/' + c.id); return; } this.focusOn(c.id); },
+      pick(c) { this.q = ''; if (this.layout === 'outline' || this.layout === 'goals') { this.go('/concept/' + c.id); return; } this.focusOn(c.id); },
+      toggleGoalCard(id) { this.expandedGoals[id] = !this.expandedGoals[id]; },
+      hours(min) { const h = Math.round(min / 30) / 2; return h <= 1 ? 'about an hour' : 'about ' + h + ' hours'; },
       searchEnter() { if (this.matches[0]) this.pick(this.matches[0]); },
       go(p) { MLA.router.navigate(p); },
       setGoalFor(id) {
         const t = (MLA.data.tracks || []).find(x => !x.all && !x.custom && x.goals.length === 1 && x.goals[0] === id);
         if (t) this.state.profile.goal = t.id;
         else { this.state.profile.customGoal = id; this.state.profile.goal = 'custom'; }
-        MLA.ui.toast('Goal set: ' + this.P.concept(id).title + '. Recommendations now follow this path.', 'success');
+        MLA.ui.toast('Track set: everything up to ' + this.P.concept(id).title + '. Up next now follows it.', 'success');
       },
       clearGoal() { this.state.profile.goal = null; },
       nodeClass(n) {
@@ -314,18 +326,19 @@
     <div class="map-view">
       <div class="map-toolbar">
         <div class="pills">
+          <button :class="{active:layout==='goals'}" @click="layout='goals'"><mla-icon name="flag" :size="14"/> Goals</button>
           <button :class="{active:layout==='mindmap'}" @click="layout='mindmap'"><mla-icon name="radial" :size="14"/> Mind map</button>
           <button :class="{active:layout==='tree'}" @click="layout='tree'"><mla-icon name="tree" :size="14"/> Prerequisite tree</button>
           <button :class="{active:layout==='outline'}" @click="layout='outline'"><mla-icon name="list" :size="14"/> Outline</button>
         </div>
         <div class="map-search">
           <mla-icon name="search" :size="15"/>
-          <input type="search" v-model="q" placeholder="Find a concept… (e.g. attention)" @keydown.enter="searchEnter" aria-label="Search concepts" />
+          <input type="search" v-model="q" placeholder="Find a lesson… (e.g. raycast)" @keydown.enter="searchEnter" aria-label="Search lessons" />
           <div v-if="matches.length && layout!=='outline'" class="search-pop">
             <a v-for="c in matches" :key="c.id" href="#" @click.prevent="pick(c)"><status-dot :status="cstatus(c.id)" :size="16"/> <span>{{ c.title }}</span> <branch-chip :id="c.branch" small /></a>
           </div>
         </div>
-        <div v-if="layout!=='outline'" class="row map-zoom">
+        <div v-if="layout!=='outline' && layout!=='goals'" class="row map-zoom">
           <button class="icon-btn" title="Zoom out (-)" aria-label="Zoom out" @click="zoomBy(1/1.25)"><mla-icon name="minus"/></button>
           <span class="tiny dim mono" style="width:38px;text-align:center">{{ Math.round(k*100) }}%</span>
           <button class="icon-btn" title="Zoom in (+)" aria-label="Zoom in" @click="zoomBy(1.25)"><mla-icon name="plus"/></button>
@@ -333,7 +346,7 @@
         </div>
       </div>
 
-      <div class="map-options" role="group" aria-label="Map options">
+      <div v-if="layout!=='goals'" class="map-options" role="group" aria-label="Map options">
         <label class="map-opt"><span class="tiny dim">Zoom to</span>
           <select :value="focusBranch || ''" @change="setFocus($event.target.value)" aria-label="Zoom to a branch">
             <option value="">Every branch</option>
@@ -350,9 +363,39 @@
         <span><mla-icon name="target" :size="14"/> Zoomed to <b>{{ focusB.name }}</b><span class="fb-more">{{ focusNote }}</span></span>
         <button class="btn xs ghost" @click="setFocus('')">Show every branch</button>
       </div>
-      <div v-if="goal && layout!=='outline'" class="goal-banner"><mla-icon name="flag" :size="14"/> Goal: <b>{{ goal.title }}</b>: {{ P.trackProgress(goal).done }}/{{ P.trackProgress(goal).total }} concepts done{{ P.trackProgress(goal).known ? ', ' + P.trackProgress(goal).known + ' known' : '' }}. Concepts outside this path are dimmed. <button class="btn xs ghost" @click="clearGoal">Clear goal</button></div>
+      <div v-if="goal && layout!=='outline' && layout!=='goals'" class="goal-banner"><mla-icon name="route" :size="14"/> Track: <b>{{ goal.title }}</b>: {{ P.trackProgress(goal).done }}/{{ P.trackProgress(goal).total }} lessons done{{ P.trackProgress(goal).known ? ', ' + P.trackProgress(goal).known + ' known' : '' }}. Lessons outside this track are dimmed. <button class="btn xs ghost" @click="clearGoal">Clear the track</button></div>
+      <div v-if="layout!=='goals' && rec && rec.concept" class="next-banner small" role="note"><mla-icon name="play" :size="14"/> Up next: <a :href="'#/concept/' + rec.concept.id" @click.prevent="go('/concept/' + rec.concept.id)"><b>{{ rec.concept.title }}</b></a> <span class="muted">{{ rec.reason }}</span></div>
 
-      <div v-if="layout==='outline'" class="outline-wrap" :class="{heat}">
+      <div v-if="layout==='goals'" class="goals-wrap">
+        <div class="pills goals-dims" role="group" aria-label="Kind of game"><button :class="{active: dimFilter==='all'}" @click="dimFilter='all'">Every lesson</button><button :class="{active: dimFilter==='2d'}" @click="dimFilter='2d'">For 2D games</button><button :class="{active: dimFilter==='3d'}" @click="dimFilter='3d'">For 3D games</button><a class="small goals-howto" href="#/howto" @click.prevent="go('/howto')"><mla-icon name="hint" :size="14"/> Looking for one thing? How do I…?</a></div>
+        <p class="small muted goals-intro" v-if="goalScope">Your track, <b>{{ goal.title }}</b>, uses {{ goalCards.length }} of the {{ goalTotal }} goals; the lessons it does not need are left out. <button class="btn xs ghost" @click="goalsAll = true">Show every goal</button></p>
+        <p class="small muted goals-intro" v-else>{{ goalTotal }} goals lead from installing Unity to finishing a whole game. Each one is a few lessons long and ends in something you can do. Take them in order, or open any goal to see its lessons.<button v-if="goalsAll && goal && !goal.all" class="btn xs ghost" @click="goalsAll = false">Only my track</button></p>
+        <div v-for="gc in goalCards" :key="gc.g.id" class="card goal-card" :class="{current: gc.current, complete: gc.complete}">
+          <div class="goal-head">
+            <span class="goal-num" aria-hidden="true"><mla-icon v-if="gc.complete" name="check" :size="16"/><template v-else>{{ gc.n }}</template></span>
+            <div class="goal-text">
+              <div class="tiny dim upper">Goal {{ gc.n }}<span v-if="gc.current"> · you are here</span><span v-else-if="gc.complete"> · done</span></div>
+              <h3><mla-icon :name="gc.g.icon" :size="16"/> {{ gc.g.title }}</h3>
+              <p class="small muted">{{ gc.g.outcome }}</p>
+            </div>
+            <span class="chip tiny goal-count">{{ gc.done }}/{{ gc.total }} lessons · {{ hours(gc.minutes) }}</span>
+          </div>
+          <mla-progress :value="gc.pct" thin />
+          <ol v-if="gc.current || expandedGoals[gc.g.id]" class="goal-lessons">
+            <li v-for="it in gc.items" :key="it.c.id" :class="{next: gc.next && it.c.id === gc.next.id}">
+              <a :href="'#/concept/' + it.c.id" @click.prevent="go('/concept/' + it.c.id)"><status-dot :status="it.status" :size="16"/> <span class="gl-title">{{ it.c.title }}</span></a>
+              <span class="gl-meta"><span v-if="it.dim !== 'both'" class="chip tiny dim-chip">{{ MLA.goals.dimLabel(it.dim) }}</span><level-badge :level="it.c.level"/><span class="tiny dim">{{ it.c.minutes }} min</span><span v-if="gc.next && it.c.id === gc.next.id" class="chip accent tiny">next</span></span>
+            </li>
+          </ol>
+          <div class="btn-row goal-actions">
+            <button v-if="gc.current && gc.next" class="btn sm primary" @click="go('/concept/' + gc.next.id)"><mla-icon name="play" :size="14"/> {{ gc.done ? 'Continue' : (gc.n === 1 ? 'Start here' : 'Start') }}: {{ gc.next.title }}</button>
+            <button v-if="!gc.current" class="btn sm ghost" :aria-expanded="expandedGoals[gc.g.id] ? 'true' : 'false'" @click="toggleGoalCard(gc.g.id)">{{ expandedGoals[gc.g.id] ? 'Hide the lessons' : 'Show the ' + gc.total + ' lessons' }}</button>
+            <span v-if="gc.projects.length" class="small muted">Build it: <a href="#/projects" @click.prevent="go('/projects')">{{ gc.projects.join(', ') }}</a></span>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="layout==='outline'" class="outline-wrap" :class="{heat}">
         <div class="pills mb"><button :class="{active:outlineFilter==='all'}" @click="outlineFilter='all'">All</button><button :class="{active:outlineFilter==='todo'}" @click="outlineFilter='todo'">Still to learn</button><button :class="{active:outlineFilter==='done'}" @click="outlineFilter='done'">Completed</button></div>
         <div v-if="!outline.length" class="empty">{{ allHidden ? 'Every branch is finished, and finished branches are hidden.' : 'No concept matches.' }} <button v-if="allHidden" class="btn xs" @click="hideDone=false">Show finished branches</button></div>
         <div v-for="grp in outline" :key="grp.b.id" class="card outline-branch" :class="{ctx: grp.ctx}" :style="{'--bc': grp.b.color}">
@@ -416,15 +459,20 @@
           <div class="legend-row"><span class="lg completed"></span>completed <span class="lg mastered"></span>mastered <span class="lg known"></span>known <span class="lg started"></span>in progress <span class="lg ready"></span>ready <span class="lg locked"></span>needs prerequisites</div>
           <div class="legend-row"><svg class="lg-edge" width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4"/></svg>required<template v-if="layout==='mindmap'"> <svg class="lg-edge cross" width="26" height="8" aria-hidden="true"><line x1="1" y1="4" x2="25" y2="4"/></svg>required, other branch</template> <svg class="lg-edge soft" width="26" height="8" aria-hidden="true"><line x1="2" y1="4" x2="25" y2="4"/></svg>recommended, not required</div>
           <div class="legend-row"><button v-for="b in branches.slice(1)" :key="b.id" class="lg-branch" :class="{off: branchOff[b.id]}" :style="{'--bc': b.color}" @click="toggleBranch(b.id)" :title="'Dim / undim ' + b.name" :aria-pressed="branchOff[b.id] ? 'true' : 'false'"><span class="branch-dot"></span>{{ b.short }}</button></div>
-          <div class="tiny dim">Drag to pan · scroll or pinch to zoom · click a concept for details · double-click to open it</div>
+          <div class="tiny dim">Drag to pan · scroll or pinch to zoom · click a lesson for details · double-click to open it</div>
         </div>
 
         <aside v-if="selInfo" class="map-drawer">
           <button class="icon-btn drawer-close" aria-label="Close" @click="selected=null; pathFor=null"><mla-icon name="x"/></button>
-          <div class="row" style="gap:6px"><branch-chip :id="selInfo.c.branch" small /><level-badge :level="selInfo.c.level"/><span class="chip tiny"><mla-icon name="clock" :size="12"/> {{ selInfo.c.minutes }} min</span></div>
+          <div class="row" style="gap:6px"><branch-chip :id="selInfo.c.branch" small /><level-badge :level="selInfo.c.level"/><span class="chip tiny dim-chip">{{ MLA.goals.dimLabel(selInfo.c.id) }}</span><span class="chip tiny"><mla-icon name="clock" :size="12"/> {{ selInfo.c.minutes }} min</span></div>
           <h3 class="mt" style="margin-bottom:4px">{{ selInfo.c.title }}</h3>
           <p class="small muted">{{ selInfo.c.summary }}</p>
           <div class="row small"><status-dot :status="selInfo.status"/> {{ statusLabel(selInfo.status) }}</div>
+          <div v-if="selGoal" class="small muted mt-sm"><mla-icon name="flag" :size="12"/> Part of goal {{ selGoal.index + 1 }}: {{ selGoal.goal.title }}</div>
+          <div v-if="selInfo.c.objectives && selInfo.c.objectives.length" class="drawer-sec">
+            <div class="tiny dim upper">You will be able to</div>
+            <ul class="small drawer-goals"><li v-for="o in selInfo.c.objectives" :key="o">{{ o }}</li></ul>
+          </div>
           <div v-if="P.isKnown(selInfo.c.id)" class="small muted mt-sm drawer-known">{{ MLA.placementView ? MLA.placementView.markedWhy(P.knownInfo(selInfo.c.id)) : '' }} <button class="btn xs" @click="P.setKnown(selInfo.c.id, false)" :aria-label="'Undo the mark on ' + selInfo.c.title">Undo</button></div>
           <mla-progress :value="selInfo.pr.pct" thin :color="selInfo.branch.color" style="margin:8px 0 4px" />
           <div class="tiny dim">{{ selInfo.pr.sectionsRead }}/{{ selInfo.pr.sections }} sections · quiz {{ selInfo.pr.quizPassed ? 'passed' : (selInfo.pr.quizAttempts ? 'best ' + selInfo.pr.quizBest + '%' : 'not taken') }} · {{ selInfo.pr.solved }}/{{ selInfo.pr.problems }} problems</div>
@@ -454,7 +502,7 @@
               <li v-for="p in selInfo.path" :key="p.id" :class="cstatus(p.id)"><a :href="'#/concept/' + p.id" @click.prevent="go('/concept/'+p.id)">{{ p.title }}</a> <span class="tiny dim">{{ ['completed','mastered'].includes(cstatus(p.id)) ? '✓' : '' }}</span></li>
             </ol>
             <div class="btn-row mt">
-              <button class="btn xs ghost" @click="setGoalFor(selInfo.c.id)"><mla-icon name="flag" :size="12"/> Make this my goal</button>
+              <button class="btn xs ghost" @click="setGoalFor(selInfo.c.id)"><mla-icon name="route" :size="12"/> Aim for this lesson</button>
               <button v-if="selInfo.zoomable" class="btn xs ghost" @click="setFocus(selInfo.c.branch)"><mla-icon name="target" :size="12"/> Zoom to {{ selInfo.branch.short || selInfo.branch.name }}</button>
             </div>
           </div>

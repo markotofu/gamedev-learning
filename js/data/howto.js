@@ -1,0 +1,500 @@
+/* How do I…? A task index for finding the lessons behind one specific thing: moving, jumping, swinging a sword, a
+ * hitbox. Each task lists every common way to do it, when to pick each, the Unity API involved, and the lesson sections
+ * (or practice problems) that teach it. Shown by js/views/howto-view.js at #/howto and found by the search (Ctrl+K).
+ *   Task: { id, group, title, dims: 'both' | '2d' | '3d', keywords, intro, ways: [Way], related?: [task ids] }
+ *   Way:  { name, dims?, when?, how?, api?: [names], see: [[lesson id, section title] | ['problem', problem id]] }
+ * tests/content.test.js checks every lesson, section, problem and related task named here, and the writing rules.
+ * API names were checked against the Unity 6.4 scripting reference. */
+(function (global) {
+  const MLA = (global.MLA = global.MLA || {});
+  MLA.data = MLA.data || {};
+
+  MLA.data.howtoGroups = ['Moving and controls', 'Camera', 'Combat', 'Enemies', 'Items and the world', 'Look and sound', 'Menus, saving and levels', 'Making and shipping'];
+
+  MLA.data.howto = [
+    // ---------------------------------------------------------------- Moving and controls
+    { id: 'move-character', group: 'Moving and controls', title: 'Move a character', dims: 'both',
+      keywords: ['move', 'movement', 'walk', 'run', 'wasd', 'player controller', 'speed', 'velocity', 'strafe', 'top-down', 'third person'],
+      intro: 'Four common ways, from the simplest to the most physical. Whichever you pick, read the input in Update and give speeds in units per second, scaled by the time of the frame.',
+      ways: [
+        { name: 'Move the Transform', when: 'Objects that never need to bump into things: pickups, a cursor, a platform on a fixed path.',
+          how: 'Add `direction * speed * Time.deltaTime` to `transform.position` in Update. Walls do not stop it.', api: ['Transform.Translate', 'Time.deltaTime'],
+          see: [['game-loop', 'The same idea in Unity'], ['vectors', 'The same in Unity']] },
+        { name: 'A CharacterController', dims: '3d', when: 'A 3D hero that walks into walls, climbs steps and slopes, and is never pushed around by physics.',
+          how: 'Call `CharacterController.Move` once a frame with your own velocity, gravity included. It slides along walls and reports whether it is grounded.', api: ['CharacterController.Move'],
+          see: [['character-controller', 'Two ways to move a character'], ['character-controller', 'A controller with forgiveness'], ['capstone-arena', 'Step 1: move and look']] },
+        { name: 'A Rigidbody, moved by physics', when: 'Characters, balls and vehicles that should push and be pushed, roll, bounce and slide.',
+          how: 'Read the input in Update, then set `Rigidbody.linearVelocity` or call `AddForce` in FixedUpdate. Do not set the Transform yourself, or the physics engine fights your code.', api: ['Rigidbody.linearVelocity', 'Rigidbody.AddForce'],
+          see: [['rigidbody', 'Forces and their four modes'], ['rigidbody', 'Forces from a script']] },
+        { name: 'A Rigidbody2D', dims: '2d', when: 'The usual choice for a 2D character.',
+          how: 'The same idea with `Rigidbody2D.linearVelocity`: set the horizontal speed from the input and keep the vertical speed that gravity gives. Tick Freeze Rotation so that the character does not tip over.', api: ['Rigidbody2D.linearVelocity'],
+          see: [['physics-2d', 'A 2D platformer controller'], ['capstone-platformer', 'Step 1: a hero that feels good']] },
+        { name: 'Speed up and slow down instead of starting at full speed', when: 'Any of the ways above, when movement feels stiff or slippery.',
+          how: 'Move the current speed towards the wanted speed by an acceleration each frame, with a separate deceleration when the stick is released.', api: ['Mathf.MoveTowards'],
+          see: [['character-controller', 'Acceleration and deceleration'], ['character-controller', 'Three ways to run']] }
+      ], related: ['read-input', 'jump', 'camera-follow'] },
+
+    { id: 'read-input', group: 'Moving and controls', title: 'Read the keyboard, a gamepad or the mouse', dims: 'both',
+      keywords: ['input', 'keyboard', 'gamepad', 'controller', 'mouse', 'touch', 'key press', 'button', 'input system', 'rebind', 'getkey', 'controls'],
+      intro: 'New Unity 6 projects read input through the Input System package. Old tutorials use `Input.GetKey`, which stops with an error in a project set to the Input System only.',
+      ways: [
+        { name: 'Input actions', when: 'Real games: one action, such as Jump, works on the keyboard, a gamepad and touch, and players can rebind it.',
+          how: 'Define the actions in the project-wide actions asset, then read them in a script with `ReadValue<Vector2>()` or `WasPressedThisFrame()`.', api: ['InputAction'],
+          see: [['input-system', 'Actions, bindings and devices'], ['input-system', 'Reading actions in a script'], ['input-system', 'The project-wide actions']] },
+        { name: 'Read a device directly', when: 'Quick tests and prototypes.',
+          how: 'For example `Keyboard.current.spaceKey.wasPressedThisFrame`. Check that the device is not null first: a computer may have no gamepad.', api: ['Keyboard.current'],
+          see: [['what-is-engine', 'The same split in Unity']] },
+        { name: 'Deadzones and rebinding', when: 'Gamepad sticks that drift, and players who want their own keys.',
+          how: 'A deadzone on stick bindings ignores small drift; interactive rebinding lets players pick keys in a controls menu.',
+          see: [['input-system', 'Sticks and deadzones'], ['input-system', 'Rebinding a control']] }
+      ] },
+
+    { id: 'jump', group: 'Moving and controls', title: 'Jump', dims: 'both',
+      keywords: ['jump', 'double jump', 'gravity', 'coyote time', 'jump buffer', 'platformer', 'air control', 'variable jump', 'hop'],
+      intro: 'A jump sets an upward speed once and lets gravity bring the character down. The feel comes from the numbers and from forgiving timing.',
+      ways: [
+        { name: 'Set the upward speed once', how: 'When a jump is allowed, set the vertical part of the velocity to the jump speed, then let gravity pull it back. This works for a Rigidbody, a Rigidbody2D and a CharacterController velocity alike.',
+          see: [['what-is-engine', 'The same split in Unity'], ['character-controller', 'Jumping and gravity']] },
+        { name: 'Pick the speed from the height you want', how: 'The jump speed for a height h is the square root of 2 × gravity × h. A larger gravity scale makes a jump shorter and snappier.',
+          see: [['character-controller', 'Jumping and gravity'], ['physics-2d', 'Jumps and gravity scale'], ['physics-2d', 'Height and airtime']] },
+        { name: 'Coyote time and jump buffering', when: 'Every platformer that should feel fair.',
+          how: 'Accept a jump for a short moment after the player walks off an edge, and remember a press made just before landing.',
+          see: [['character-controller', 'Forgiveness: coyote time and jump buffering'], ['character-controller', 'Which presses jump?']] },
+        { name: 'A double jump', how: 'Count the jumps since the player last stood on the ground, and allow a jump while the count is below 2.',
+          see: [['problem', 'double-jump']] },
+        { name: 'A higher jump while the button is held', how: 'When the button is released while the character still rises, cut the upward speed, for example in half. Short taps then give short hops.',
+          see: [['character-controller', 'Jumping and gravity']] }
+      ], related: ['ground-check', 'move-character'] },
+
+    { id: 'ground-check', group: 'Moving and controls', title: 'Check that the player is on the ground', dims: 'both',
+      keywords: ['grounded', 'ground check', 'on ground', 'isgrounded', 'floor', 'standing', 'landing', 'feet'],
+      intro: 'Jumps, footsteps and landing animations all need to know whether the character stands on something.',
+      ways: [
+        { name: 'A short ray or sphere cast down, with a layer mask', when: 'Rigidbody characters, in 2D and in 3D.',
+          how: 'Cast a short way down from the feet against a Ground layer only, so that the player\'s own collider and triggers are ignored. A sphere cast is more forgiving on edges than a thin ray.', api: ['Physics.Raycast', 'Physics.SphereCast', 'Physics2D.Raycast'],
+          see: [['layers-masks', 'A ground check with a mask'], ['raycasts', 'Thicker rays and every hit'], ['physics-2d', 'A 2D platformer controller']] },
+        { name: 'CharacterController.isGrounded', dims: '3d',
+          how: 'True when the last Move touched ground below. Keep a small downward speed while grounded, so that it stays true on slopes.', api: ['CharacterController.isGrounded'],
+          see: [['character-controller', 'Two ways to move a character']] },
+        { name: 'An overlap test at the feet', how: 'A small circle or sphere at the feet that looks for Ground colliders. Simple and steady on uneven tiles.', api: ['Physics2D.OverlapCircle', 'Physics.CheckSphere'],
+          see: [['layers-masks', 'Masks in casts and fields']] }
+      ], related: ['jump'] },
+
+    { id: 'moving-platforms', group: 'Moving and controls', title: 'Moving platforms and lifts', dims: 'both',
+      keywords: ['moving platform', 'elevator', 'lift', 'platform', 'kinematic', 'ping pong', 'path', 'carry player'],
+      intro: 'Something that moves on its own and carries or blocks the player.',
+      ways: [
+        { name: 'A kinematic Rigidbody moved in FixedUpdate', how: 'Tick Is Kinematic and move it with `Rigidbody.MovePosition` in FixedUpdate. The physics engine then pushes other bodies out of its way.', api: ['Rigidbody.MovePosition', 'Rigidbody2D.MovePosition'],
+          see: [['colliders-triggers', 'Static, dynamic and kinematic colliders']] },
+        { name: 'Back and forth with Lerp and easing', how: 'Interpolate between two points with a fraction that goes up and down over time, eased so that the platform slows at each end.', api: ['Vector3.Lerp', 'Mathf.PingPong'],
+          see: [['interpolation-easing', 'Lerp: a fraction of the way'], ['interpolation-easing', 'Easing: changing how t moves']] },
+        { name: 'Carry the player by parenting', how: 'While the player stands on the platform, make it a child of the platform, and undo that when it leaves.',
+          see: [['transforms-hierarchy', 'Re-parenting and worldPositionStays']] }
+      ] },
+
+    // ---------------------------------------------------------------- Camera
+    { id: 'camera-follow', group: 'Camera', title: 'Make the camera follow the player', dims: 'both',
+      keywords: ['camera', 'follow', 'camera follow', 'smooth camera', 'cinemachine', 'dead zone', 'side scroller camera', 'follow cam'],
+      intro: 'A follow camera moves after the player has moved, so it runs in LateUpdate, or Cinemachine does it for you.',
+      ways: [
+        { name: 'A smoothed follow in LateUpdate', how: 'Move the camera a fraction of the way to its target position each frame, with a smoothing that does not depend on the frame rate, or with `Vector3.SmoothDamp`.', api: ['Vector3.SmoothDamp'],
+          see: [['cameras-cinemachine', 'Following in LateUpdate'], ['interpolation-easing', 'Following a moving target'], ['cameras-cinemachine', 'How far a smoothed camera trails']] },
+        { name: 'A dead zone', when: 'Side-scrollers and top-down games, where small steps should not jiggle the camera.',
+          how: 'The camera moves only when the player leaves a box around the middle of the screen.',
+          see: [['cameras-cinemachine', 'Dead zones'], ['cameras-cinemachine', 'A platformer camera']] },
+        { name: 'Cinemachine 3', when: 'Most real projects: following, framing, dead zones, shot changes and shakes without code.',
+          how: 'Add a CinemachineCamera, set its Tracking Target, and pick its position and rotation behaviours in the Inspector. It needs the Cinemachine package.',
+          see: [['cameras-cinemachine', 'Cinemachine 3'], ['cameras-cinemachine', 'Switching shots by room']] },
+        { name: 'Make the camera a child of the player', when: 'Only the quickest prototypes.',
+          how: 'The camera follows exactly, but every turn and bump of the player moves it too.',
+          see: [['transforms-hierarchy', 'Every Transform is relative to its parent']] },
+        { name: 'Fit the view to the level or to pixel art', how: 'Set the size of an orthographic camera from the screen height and the sprites\' pixels per unit, so that pixel art stays crisp.',
+          see: [['cameras-cinemachine', 'Fitting an arena and a pixel-art screen']] }
+      ], related: ['look-around', 'hit-effects'] },
+
+    { id: 'look-around', group: 'Camera', title: 'A third-person or first-person camera', dims: '3d',
+      keywords: ['mouse look', 'first person', 'fps camera', 'look around', 'third person', 'orbit camera', 'yaw', 'pitch', 'camera relative'],
+      intro: 'A 3D game usually turns the camera with the mouse or the right stick, and moves the player relative to where the camera looks.',
+      ways: [
+        { name: 'An orbiting third-person camera', how: 'A CinemachineCamera with Orbital Follow and Rotation Composer circles the player as the mouse moves.',
+          see: [['capstone-arena', 'Step 1: move and look'], ['cameras-cinemachine', 'Cinemachine 3']] },
+        { name: 'Move relative to the camera', how: 'Take the camera\'s forward and right directions, flatten them onto the ground, normalise them, and combine them with the stick, so that up always means away from the camera.',
+          see: [['capstone-arena', 'Step 1: move and look'], ['vectors', 'Points, arrows and lengths']] },
+        { name: 'A first-person camera', how: 'Turn the body left and right (yaw) with the mouse\'s x movement, and only the camera up and down (pitch) with its y movement, clamping the pitch to about 80 degrees each way so that the view cannot flip over.', api: ['Mathf.Clamp', 'Quaternion.Euler'],
+          see: [['rotations-quaternions', 'Yaw, pitch, roll and gimbal lock'], ['rotations-quaternions', 'Euler angles: three turns']] },
+        { name: 'Turn the character towards where it moves', how: 'Rotate a limited angle per frame towards the movement direction.', api: ['Quaternion.LookRotation', 'Quaternion.RotateTowards'],
+          see: [['rotations-quaternions', 'Turning towards a target'], ['rotations-quaternions', 'Turning smoothly']] }
+      ], related: ['camera-follow', 'move-character'] },
+
+    // ---------------------------------------------------------------- Combat
+    { id: 'sword-swing', group: 'Combat', title: 'Swing a sword, or any melee attack', dims: 'both',
+      keywords: ['sword', 'melee', 'attack', 'swing', 'slash', 'punch', 'hit', 'weapon', 'combo', 'axe', 'close combat', 'strike'],
+      intro: 'A melee attack has three parts: the animation, the moment the hit counts, and the test for what it hits. The ways below combine freely.',
+      ways: [
+        { name: 'Play an attack animation and mark the hit frame', how: 'Fire an Attack trigger in the Animator, and put an Animation Event on the frame where the blade connects. The event calls a method of your script that runs the hit test, so the damage lines up with the picture.', api: ['Animator.SetTrigger', 'AnimationEvent'],
+          see: [['animation-animator', 'Driving the Animator from code'], ['animation-animator', 'A hero\'s animation script']] },
+        { name: 'An overlap test at that moment', when: 'The most common way: simple, and exact about timing.',
+          how: 'Ask the physics engine for every collider inside a sphere or a box in front of the attacker, on the enemies\' layer only, and damage each one once.', api: ['Physics.OverlapSphere', 'Physics.OverlapBox', 'Physics2D.OverlapCircleAll'],
+          see: [['cs-inheritance-interfaces', 'Damage with a base class and an interface'], ['layers-masks', 'Masks in casts and fields']] },
+        { name: 'A trigger collider on the weapon', when: 'Long, sweeping swings, where what the blade passes through matters.',
+          how: 'Give the blade a collider marked Is Trigger, switch it on only during the swing, and deal damage in OnTriggerEnter. Remember what this swing already hit, so that it hits each enemy once.', api: ['OnTriggerEnter', 'Collider.enabled'],
+          see: [['colliders-triggers', 'Responding in a script'], ['cs-collections', 'A List keeps things in order']] },
+        { name: 'A cast along the path of a very fast swing', how: 'Between two frames a fast blade can jump past a thin enemy. Cast a sphere from the blade\'s last position to its new one in every frame, as continuous collision detection does.', api: ['Physics.SphereCast'],
+          see: [['collisions', 'Tunneling: when fast objects skip a wall'], ['raycasts', 'Thicker rays and every hit']] },
+        { name: 'A swing without an animation', when: 'Prototypes and simple 2D games.',
+          how: 'Put the sword under an empty pivot object and turn the pivot through an arc over a fraction of a second in a coroutine, with easing, testing for hits as above.', api: ['StartCoroutine'],
+          see: [['coroutines', 'A method that can pause'], ['transforms-hierarchy', 'Every Transform is relative to its parent'], ['interpolation-easing', 'Easing: changing how t moves']] },
+        { name: 'A cooldown between swings', how: 'Store the time of the next allowed attack, and ignore presses until then.',
+          see: [['coroutines', 'Timers that do not drift'], ['first-scene', 'Two kinds of time']] }
+      ], related: ['hitboxes', 'health-damage', 'hit-effects'] },
+
+    { id: 'hitboxes', group: 'Combat', title: 'Hitboxes and hurtboxes', dims: 'both',
+      keywords: ['hitbox', 'hurtbox', 'hit box', 'hurt box', 'damage zone', 'hit detection', 'collider', 'trigger', 'headshot', 'weak spot'],
+      intro: 'A hitbox is the shape an attack uses; a hurtbox is the shape in which a character can be hit. Both are usually trigger colliders or overlap shapes, kept apart from the colliders that block movement.',
+      ways: [
+        { name: 'Trigger colliders on their own layers', how: 'Put hitboxes on a Hitbox layer and hurtboxes on a Hurtbox layer, and untick the other pairs in the Layer Collision Matrix, so that they only report each other and never push anything.',
+          see: [['colliders-triggers', 'The Layer Collision Matrix'], ['colliders-triggers', 'Which layers meet'], ['layers-masks', 'Thirty-two layers']] },
+        { name: 'Overlap queries instead of hitbox objects', how: 'At the moment of the hit, run an overlap test with a mask of the hurtbox layers. It is easy to time exactly, and there is nothing to switch on and off.', api: ['Physics.OverlapBox', 'Physics2D.OverlapBox'],
+          see: [['cs-inheritance-interfaces', 'Damage with a base class and an interface']] },
+        { name: 'Several hurtboxes on one character', when: 'Weak spots, headshots and armour.',
+          how: 'Child objects with their own colliders, each with a small component that holds a damage multiplier and passes the hit on to the Health component of the whole character with `GetComponentInParent`.', api: ['Component.GetComponentInParent'],
+          see: [['gameobjects-components', 'Reaching other components'], ['transforms-hierarchy', 'A tank as a hierarchy']] },
+        { name: 'A ray as the hitbox', when: 'Guns and lasers, where the shot arrives at once.',
+          how: 'The ray is the hitbox, and the collider it hits first is the hurtbox.',
+          see: [['raycasts', 'A hitscan gun and a guard']] },
+        { name: 'In 2D', dims: '2d', how: 'The same with Collider2D triggers, `OnTriggerEnter2D` and the overlap tests of `Physics2D`.', api: ['OnTriggerEnter2D'],
+          see: [['physics-2d', 'Two physics engines']] }
+      ], related: ['sword-swing', 'health-damage'] },
+
+    { id: 'health-damage', group: 'Combat', title: 'Health, damage and death', dims: 'both',
+      keywords: ['health', 'hp', 'damage', 'die', 'death', 'lives', 'armour', 'armor', 'take damage', 'kill', 'respawn'],
+      intro: 'A health component, a way for attacks to reach it, and a way for everything else to react.',
+      ways: [
+        { name: 'A Health component behind an interface', how: 'Everything that can be hurt implements one interface, such as `IDamageable` with a `TakeDamage` method, so that weapons need not know what they hit.',
+          see: [['cs-inheritance-interfaces', 'Interfaces: a promise of an ability'], ['cs-inheritance-interfaces', 'Damage with a base class and an interface']] },
+        { name: 'Events for everything that reacts', how: 'Health raises events such as Damaged and Died; the health bar, sounds, effects and score listen to them, so Health never needs to know about the UI.',
+          see: [['cs-events', 'One event, many listeners'], ['cs-events', 'An event in Unity scripts']] },
+        { name: 'Damage formulas', how: 'Armour, critical hits and time to kill, computed and checked with numbers before playtesting.',
+          see: [['balance-curves', 'Damage, armour and time to kill']] },
+        { name: 'Destroy, disable or reuse on death', how: 'Destroy the object, or disable it and reuse it later. After Destroy, Unity reports the object as equal to null.',
+          see: [['gameobjects-components', 'Destroyed objects and null'], ['profiling-performance', 'An object pool for bullets']] },
+        { name: 'Checkpoints and respawning', see: [['capstone-platformer', 'Checkpoints and respawning']] },
+        { name: 'A health bar', see: [['ui-basics', 'A HUD with a pause menu'], ['problem', 'health-bar-pixels']] }
+      ], related: ['iframes-knockback', 'hitboxes'] },
+
+    { id: 'iframes-knockback', group: 'Combat', title: 'Invincibility after a hit, and knockback', dims: 'both',
+      keywords: ['invincibility', 'i-frames', 'iframes', 'invulnerable', 'knockback', 'knock back', 'stagger', 'hit stun', 'blink', 'flash on hit'],
+      intro: 'Two common reactions to a hit: a short time in which the character cannot be hurt again, and a push away from the attacker.',
+      ways: [
+        { name: 'Invincibility with a timer', how: 'On a hit, store `Time.time + duration` and ignore damage while `Time.time` is smaller. Blink the sprite or flash the material in the meantime, so that the player can see it.', api: ['Time.time'],
+          see: [['first-scene', 'Two kinds of time'], ['coroutines', 'Timers that do not drift'], ['materials-shaders', 'A hit flash from a script']] },
+        { name: 'Knockback with an impulse', when: 'Characters with a Rigidbody or a Rigidbody2D.',
+          how: 'Push along the direction from the attacker to the target: `AddForce(direction * strength, ForceMode.Impulse)`, or `ForceMode2D.Impulse` in 2D.', api: ['Rigidbody.AddForce', 'ForceMode.Impulse', 'ForceMode2D.Impulse'],
+          see: [['rigidbody', 'Forces and their four modes'], ['vectors', 'Points, arrows and lengths']] },
+        { name: 'Knockback that fades', when: 'A CharacterController, or movement through the Transform, which have no forces.',
+          how: 'Keep a knockback velocity, add it to the movement in every frame, and shrink it by a factor that does not depend on the frame rate until it is gone.',
+          see: [['interpolation-easing', 'Smoothing that depends on the frame rate']] }
+      ], related: ['health-damage'] },
+
+    { id: 'shoot', group: 'Combat', title: 'Shoot bullets, arrows or spells', dims: 'both',
+      keywords: ['shoot', 'gun', 'bullet', 'projectile', 'arrow', 'fireball', 'spell', 'fire', 'hitscan', 'laser', 'ranged'],
+      intro: 'A shot either travels, as a projectile with a body, or arrives at once, as a ray.',
+      ways: [
+        { name: 'A projectile with a velocity', how: 'Instantiate a prefab with a Rigidbody at the muzzle and set its velocity along the aim direction.', api: ['Object.Instantiate', 'Rigidbody.linearVelocity'],
+          see: [['prefabs', 'Spawning prefabs from a script'], ['rigidbody', 'Forces from a script']] },
+        { name: 'Hitscan: a ray instead of a bullet', when: 'Fast guns and lasers.',
+          how: 'Cast a ray from the muzzle, or from the camera through the crosshair, and apply the hit at once.', api: ['Physics.Raycast', 'Camera.ScreenPointToRay'],
+          see: [['raycasts', 'A hitscan gun and a guard']] },
+        { name: 'Fast projectiles and thin walls', how: 'Turn on continuous collision detection on the projectile\'s Rigidbody, so that it cannot jump through a wall between two steps.',
+          see: [['collisions', 'Continuous collision detection on a bullet'], ['collisions', 'Tunneling: when fast objects skip a wall']] },
+        { name: 'Reuse projectiles with a pool', when: 'Many shots per second.', how: '`ObjectPool<T>` hands out disabled bullets instead of creating and destroying them.', api: ['ObjectPool<T>'],
+          see: [['profiling-performance', 'An object pool for bullets']] },
+        { name: 'A fire rate', how: 'A cooldown between shots.', see: [['coroutines', 'Timers that do not drift']] }
+      ], related: ['aim', 'hitboxes'] },
+
+    { id: 'aim', group: 'Combat', title: 'Aim at a target or at the mouse', dims: 'both',
+      keywords: ['aim', 'turret', 'look at', 'face target', 'mouse aim', 'rotate towards', 'atan2', 'crosshair', 'point at'],
+      intro: 'Turn something to face a target: at once, or at a limited speed.',
+      ways: [
+        { name: 'An angle from Atan2', when: '2D turrets and top-down characters.',
+          how: 'The angle of the direction d to the target is `Mathf.Atan2(d.y, d.x)`, in radians; use it as a rotation around z.', api: ['Mathf.Atan2'],
+          see: [['trig-aiming', 'Aim at a target'], ['trig-aiming', 'Turning the shortest way round']] },
+        { name: 'LookRotation and RotateTowards', when: '3D.',
+          how: '`Quaternion.LookRotation(direction)` faces a direction, and `Quaternion.RotateTowards` gets there at a limited speed.', api: ['Quaternion.LookRotation', 'Quaternion.RotateTowards'],
+          see: [['rotations-quaternions', 'Turning towards a target'], ['trig-aiming', 'Angles in a 3D world']] },
+        { name: 'Where the mouse points', how: 'Cast a ray from the camera through the mouse position, and aim at the point it hits.', api: ['Camera.ScreenPointToRay'],
+          see: [['raycasts', 'A hitscan gun and a guard']] },
+        { name: 'Turn at a limited speed', how: 'Turn by at most speed × frame time towards the target angle, the shortest way round.',
+          see: [['trig-aiming', 'Turning at a limited speed'], ['trig-aiming', 'A turret that turns at a limited speed']] }
+      ], related: ['shoot'] },
+
+    // ---------------------------------------------------------------- Enemies
+    { id: 'chase', group: 'Enemies', title: 'Make an enemy chase the player', dims: 'both',
+      keywords: ['enemy', 'chase', 'follow player', 'ai', 'hunt', 'pursue', 'seek', 'pathfinding', 'navmesh', 'line of sight', 'vision', 'detect player'],
+      intro: 'From a straight line to a path around walls, and only once the enemy has seen the player.',
+      ways: [
+        { name: 'Step straight towards the player', when: 'Open spaces with nothing in the way.', how: '`Vector3.MoveTowards` in every frame, at the enemy\'s speed.', api: ['Vector3.MoveTowards'],
+          see: [['vectors', 'The same in Unity']] },
+        { name: 'Steering: seek and arrive', when: 'Enemies that should speed up, slow down and turn naturally.',
+          how: 'Steer the velocity towards the one you want, and slow down inside an arrival radius.',
+          see: [['enemy-state-machines', 'Steering: seek and arrive'], ['enemy-state-machines', 'Steer towards a target']] },
+        { name: 'A NavMeshAgent', dims: '3d', when: '3D levels with walls and obstacles.',
+          how: 'Bake a NavMesh, give the enemy a NavMeshAgent, and call `SetDestination` with the player\'s position a few times a second.', api: ['NavMeshAgent.SetDestination'],
+          see: [['navmesh', 'Finding and following a path'], ['navmesh', 'A patrol that gives chase']] },
+        { name: 'A* on a grid', when: 'Tile-based and 2D games, or when you want full control.',
+          see: [['pathfinding-astar', 'Searching a grid'], ['pathfinding-astar', 'A* in C#']] },
+        { name: 'Chase only after seeing the player', how: 'A dot product for the field of view, then a ray for the line of sight, then a switch from patrolling to chasing.',
+          see: [['vectors', 'In front or behind: the dot product'], ['raycasts', 'Line of sight'], ['enemy-state-machines', 'States and transitions']] }
+      ], related: ['patrol', 'spawn-waves'] },
+
+    { id: 'patrol', group: 'Enemies', title: 'Patrol between points', dims: 'both',
+      keywords: ['patrol', 'waypoints', 'guard', 'route', 'walk around', 'wander', 'path'],
+      intro: 'A guard that walks a route until something catches its attention.',
+      ways: [
+        { name: 'Waypoints in a state machine', how: 'Keep a list of points; walk to the current one, and when close enough, go on to the next, starting again after the last.',
+          see: [['enemy-state-machines', 'A guard in Unity'], ['enemy-state-machines', 'States and transitions']] },
+        { name: 'NavMeshAgent destinations', dims: '3d', how: 'Give the agent the next waypoint as its destination whenever its remaining distance is small.', api: ['NavMeshAgent.SetDestination'],
+          see: [['navmesh', 'A patrol that gives chase']] },
+        { name: 'An enum and a switch', how: 'The smallest state machine: one variable holds the state, and a switch runs its code.',
+          see: [['cs-control-flow', 'An enemy that switches on its state']] }
+      ], related: ['chase'] },
+
+    { id: 'spawn-waves', group: 'Enemies', title: 'Spawn enemies and waves', dims: 'both',
+      keywords: ['spawn', 'spawner', 'wave', 'waves', 'instantiate', 'enemy spawner', 'horde', 'respawn enemies'],
+      intro: 'Create enemies from a prefab, at the right places and times, in growing numbers.',
+      ways: [
+        { name: 'Instantiate a prefab at a spawn point', see: [['prefabs', 'Spawning prefabs from a script'], ['prefabs', 'A spawner']] },
+        { name: 'Waves that grow', how: 'More, or tougher, enemies in each wave, from a formula you can check on paper.',
+          see: [['capstone-arena', 'How the waves grow'], ['capstone-arena', 'Step 3: waves that grow'], ['balance-curves', 'A difficulty curve']] },
+        { name: 'Spawn over time with a coroutine', how: 'A loop that spawns, then waits a few seconds.',
+          see: [['coroutines', 'A countdown as a coroutine']] },
+        { name: 'Pick each enemy from a weighted table', see: [['randomness', 'Picking from a weighted table']] },
+        { name: 'Skip blocked spawn points', see: [['cs-control-flow', 'Step through a loop with continue and break'], ['problem', 'spawn-wave']] },
+        { name: 'Reuse enemies with a pool', when: 'Many short-lived enemies.', see: [['profiling-performance', 'An object pool for bullets']] }
+      ], related: ['chase'] },
+
+    // ---------------------------------------------------------------- Items and the world
+    { id: 'pickups', group: 'Items and the world', title: 'Pick up coins, items and power-ups', dims: 'both',
+      keywords: ['pickup', 'pick up', 'collect', 'coin', 'item', 'power-up', 'powerup', 'collectible', 'inventory'],
+      intro: 'Notice that the player touched the item, then count it, store it or apply it.',
+      ways: [
+        { name: 'A trigger collider', how: 'The item has a collider marked Is Trigger; `OnTriggerEnter` checks the tag of what entered and collects the item.', api: ['OnTriggerEnter', 'CompareTag'],
+          see: [['collisions', 'Collisions in Unity'], ['colliders-triggers', 'Responding in a script'], ['gameobjects-components', 'Tags and finding objects']] },
+        { name: 'A distance check', when: 'Hundreds of small items, or a magnet that pulls them in.',
+          how: 'Compare the squared distance to the player with the squared radius; no physics needed.',
+          see: [['vectors', 'Points, arrows and lengths']] },
+        { name: 'An inventory', how: 'A List of items, or a Dictionary from each item to how many you hold.',
+          see: [['cs-collections', 'A Dictionary looks things up by key'], ['cs-collections', 'Collections in a Unity script']] },
+        { name: 'Item data in ScriptableObjects', how: 'Name, icon, value and effect in one asset per kind of item, shared by every copy.',
+          see: [['scriptable-objects', 'Data that lives in an asset']] },
+        { name: 'A sound and an effect', see: [['audio', 'Pickups, impacts and a volume setting'], ['particles', 'A hit effect']] }
+      ], related: ['loot'] },
+
+    { id: 'loot', group: 'Items and the world', title: 'Random drops and loot tables', dims: 'both',
+      keywords: ['loot', 'drop', 'random', 'drop rate', 'chance', 'rarity', 'weighted random', 'shuffle bag', 'random item'],
+      intro: 'Decide what drops with chances you set, and keep bad luck from lasting too long.',
+      ways: [
+        { name: 'A weighted table', how: 'Each item gets a weight; roll a number up to the total and walk the table.', api: ['Random.Range'],
+          see: [['randomness', 'Weighted tables'], ['randomness', 'Picking from a weighted table']] },
+        { name: 'A shuffle bag', when: 'When a long run without the rare item would feel unfair.',
+          how: 'Draw from a bag that holds each item a set number of times, and refill it when it is empty.',
+          see: [['randomness', 'Streaks and shuffle bags'], ['randomness', 'A loot table and a shuffle bag']] },
+        { name: 'Repeatable randomness with a seed', how: 'The same seed gives the same rolls: useful for testing and for daily challenges.',
+          see: [['randomness', 'Seeds make randomness repeatable']] },
+        { name: 'Check the rates against data', see: [['randomness', 'Checking a table against 3000 kills']] }
+      ], related: ['pickups'] },
+
+    { id: 'doors', group: 'Items and the world', title: 'Doors, switches and levers', dims: 'both',
+      keywords: ['door', 'switch', 'lever', 'button', 'open door', 'gate', 'pressure plate', 'trigger zone', 'locked door', 'key'],
+      intro: 'Something the player triggers, and something that responds.',
+      ways: [
+        { name: 'A trigger zone', how: 'A trigger collider in front of the door opens it when the player enters.',
+          see: [['colliders-triggers', 'Responding in a script']] },
+        { name: 'An eased opening in code', how: 'Turn or slide the door with an eased fraction over a second.',
+          see: [['interpolation-easing', 'A door that eases open and a camera that follows']] },
+        { name: 'A physics door on a hinge', how: 'A Hinge Joint lets the door swing when pushed, and a spring closes it again.',
+          see: [['joints', 'Hinges'], ['joints', 'A door that swings shut and can be kicked in']] },
+        { name: 'Open and Closed states in the Animator', see: [['animation-animator', 'The Animator and its state machine']] },
+        { name: 'Wire a switch to any door in the Inspector', how: 'A UnityEvent on the switch lists what happens when it is used, chosen in the Inspector instead of in code.',
+          see: [['cs-events', 'UnityEvent: listeners chosen in the Inspector'], ['cs-events', 'A UnityEvent in the Inspector']] },
+        { name: 'A locked door and a key', how: 'Check the inventory for the key before opening.',
+          see: [['cs-collections', 'A Dictionary looks things up by key']] }
+      ], related: ['interact'] },
+
+    { id: 'interact', group: 'Items and the world', title: 'Interact with what is in front of the player', dims: 'both',
+      keywords: ['interact', 'press e', 'talk', 'use', 'examine', 'nearby', 'prompt', 'interaction', 'npc'],
+      intro: 'Find the one object the player means, show a prompt, and use it when the button is pressed.',
+      ways: [
+        { name: 'A ray from the camera or the player', how: 'A short ray forward; the first object it hits with an interactable component is the one.',
+          see: [['raycasts', 'Rays and hits']] },
+        { name: 'Facing and distance', how: 'Pick the closest object within reach whose direction has a positive dot product with the player\'s facing.',
+          see: [['vectors', 'In front or behind: the dot product']] },
+        { name: 'A trigger zone around the player', how: 'Keep a list of interactables inside a trigger, added in OnTriggerEnter and removed in OnTriggerExit.',
+          see: [['colliders-triggers', 'Responding in a script'], ['cs-collections', 'A List keeps things in order']] },
+        { name: 'One interface for everything usable', how: 'An `IInteractable` interface with an `Interact` method lets doors, levers and characters respond in their own way.',
+          see: [['cs-inheritance-interfaces', 'Interfaces: a promise of an ability']] }
+      ], related: ['doors'] },
+
+    { id: 'timers', group: 'Items and the world', title: 'Timers, cooldowns and delays', dims: 'both',
+      keywords: ['timer', 'cooldown', 'delay', 'wait', 'countdown', 'seconds', 'after a while', 'later', 'clock'],
+      intro: 'Do something after a delay, every few seconds, or not again until a cooldown ends.',
+      ways: [
+        { name: 'Count down with Time.deltaTime', how: 'Subtract the frame time from a timer in Update, and act when it reaches zero.', api: ['Time.deltaTime'],
+          see: [['game-loop', 'Why delta time matters']] },
+        { name: 'Compare with Time.time', how: 'Store the time when the cooldown ends, and compare `Time.time` with it.', api: ['Time.time'],
+          see: [['first-scene', 'Two kinds of time']] },
+        { name: 'A coroutine that waits', how: '`yield return new WaitForSeconds(2f)` pauses the method for two seconds of game time.',
+          see: [['coroutines', 'How long WaitForSeconds(0.25f) really waits'], ['coroutines', 'A countdown as a coroutine']] },
+        { name: 'async and Awaitable', see: [['coroutines', 'Awaitable: async and await']] },
+        { name: 'Timers that keep running while paused', how: 'Use the unscaled time, which ignores `Time.timeScale`.', api: ['Time.unscaledDeltaTime'],
+          see: [['game-state-saving', 'Pausing with Time.timeScale']] }
+      ] },
+
+    // ---------------------------------------------------------------- Look and sound
+    { id: 'animations', group: 'Look and sound', title: 'Play animations: idle, run, jump and attack', dims: 'both',
+      keywords: ['animation', 'animator', 'animate', 'run cycle', 'idle', 'walk animation', 'sprite animation', 'blend tree', 'attack animation'],
+      intro: 'Animations are clips; the Animator picks which one plays, from parameters your script sets.',
+      ways: [
+        { name: 'Animator states and parameters', how: 'States for Idle, Run, Jump and Attack, with transitions on parameters such as a Speed float and an Attack trigger, set from your script.', api: ['Animator.SetFloat', 'Animator.SetTrigger'],
+          see: [['animation-animator', 'A controller for a hero'], ['animation-animator', 'Driving the Animator from code']] },
+        { name: 'A Blend Tree from walk to run', how: 'One state that mixes the walk and run clips by speed, so that the change is smooth.',
+          see: [['animation-animator', 'The Animator and its state machine']] },
+        { name: 'Sprite-sheet animation in 2D', dims: '2d', see: [['animation-animator', 'Sprite-sheet animation'], ['animation-animator', 'A run cycle in the Animation window']] },
+        { name: 'Events on animation frames', how: 'Footstep sounds and the moment of a hit, called from the clip itself.',
+          see: [['animation-animator', 'A hero\'s animation script']] },
+        { name: 'Simple motion in code', when: 'Doors, pickups and UI that only move or turn.',
+          see: [['interpolation-easing', 'Easing: changing how t moves'], ['first-scene', 'The Spinner script']] }
+      ] },
+
+    { id: 'hit-effects', group: 'Look and sound', title: 'Hit effects: sparks, flashes and screen shake', dims: 'both',
+      keywords: ['hit effect', 'juice', 'sparks', 'particles', 'flash', 'screen shake', 'camera shake', 'impact', 'explosion', 'feedback', 'game feel'],
+      intro: 'Small effects that make a hit feel strong. Most games use several at once.',
+      ways: [
+        { name: 'A burst of particles at the hit point', see: [['particles', 'Sparks where something hits'], ['particles', 'A hit effect']] },
+        { name: 'Flash the material', see: [['materials-shaders', 'A hit flash in Shader Graph'], ['materials-shaders', 'A hit flash from a script']] },
+        { name: 'A full-screen flash', see: [['post-processing', 'A damage flash']] },
+        { name: 'Screen shake', how: 'Offset the camera by a small random amount for a fraction of a second, fading out, after the camera has followed in LateUpdate. Cinemachine can do it with an impulse.',
+          see: [['cameras-cinemachine', 'Cinemachine 3'], ['randomness', 'Random numbers in Unity'], ['cameras-cinemachine', 'Following in LateUpdate']] },
+        { name: 'An impact sound', see: [['audio', 'Pickups, impacts and a volume setting']] }
+      ] },
+
+    { id: 'sound', group: 'Look and sound', title: 'Sound effects and music', dims: 'both',
+      keywords: ['sound', 'audio', 'music', 'sfx', 'volume', 'footsteps', '3d sound', 'mixer', 'background music'],
+      intro: 'Effects from Audio Sources, music that survives scene changes, and volume settings the player controls.',
+      ways: [
+        { name: 'Play a sound effect', how: '`AudioSource.PlayOneShot` plays a clip without cutting off the one already playing.', api: ['AudioSource.PlayOneShot'],
+          see: [['audio', 'Sources, clips and the listener'], ['audio', 'Pickups, impacts and a volume setting']] },
+        { name: 'Sound that comes from a place', dims: '3d', how: 'A 3D Audio Source gets quieter with distance and pans by direction.',
+          see: [['audio', 'Sound in space'], ['audio', 'Three rolloff settings']] },
+        { name: 'Music across scenes', see: [['scenes', 'A loading screen and a music player']] },
+        { name: 'Volume settings', how: 'Mixer groups for Music and Effects, with each group\'s volume set in decibels from a slider.',
+          see: [['audio', 'A mixer with Music and Effects groups'], ['audio', 'A volume slider in decibels']] }
+      ] },
+
+    { id: 'tile-levels', group: 'Look and sound', title: 'Build 2D levels from tiles', dims: '2d',
+      keywords: ['tilemap', 'tiles', 'tile palette', '2d level', 'level design', 'pixel art', 'platformer level', 'grid'],
+      intro: 'Paint levels from tiles, give them colliders, and read or change them from code.',
+      ways: [
+        { name: 'Paint with the Tile Palette', see: [['sprites-tilemaps', 'Tilemaps and the Tile Palette'], ['sprites-tilemaps', 'The Tile Palette']] },
+        { name: 'Colliders for the whole tilemap', see: [['physics-2d', 'Colliders for a tilemap']] },
+        { name: 'Tiles from a script', how: 'Turn a world position into a cell, then read or set the tile there.',
+          see: [['sprites-tilemaps', 'From a world position to a cell'], ['sprites-tilemaps', 'Tiles from a script']] },
+        { name: 'Crisp pixel art and draw order', see: [['sprites-tilemaps', 'A pixel-art sprite\'s import settings'], ['sprites-tilemaps', 'Sorting layers']] },
+        { name: 'A whole level, step by step', see: [['capstone-platformer', 'Step 2: levels from tiles']] }
+      ] },
+
+    { id: 'light-3d', group: 'Look and sound', title: 'Light a 3D scene', dims: '3d',
+      keywords: ['lighting', 'light', 'shadows', 'baked lighting', 'lightmap', 'reflection', 'dark', 'torch', 'sun', 'glow'],
+      intro: 'Real-time lights for what moves, baked light for what does not, and post-processing to finish.',
+      ways: [
+        { name: 'Real-time lights', see: [['lights-shadows', 'Four kinds of light'], ['lights-shadows', 'Range and falloff']] },
+        { name: 'Shadows', see: [['lights-shadows', 'Shadow maps'], ['lights-shadows', 'Shadow settings in the URP Asset']] },
+        { name: 'Baked light', how: 'Bake the light that bounces around static objects into lightmaps, once, in the editor.',
+          see: [['global-illumination', 'Realtime, Mixed and Baked'], ['global-illumination', 'Lightmaps for static objects']] },
+        { name: 'Light on moving objects', see: [['global-illumination', 'Light probes for moving objects']] },
+        { name: 'A glow with bloom', see: [['post-processing', 'Bloom']] }
+      ] },
+
+    // ---------------------------------------------------------------- Menus, saving and levels
+    { id: 'ui-hud', group: 'Menus, saving and levels', title: 'Show a health bar, a score and menus', dims: 'both',
+      keywords: ['ui', 'hud', 'menu', 'health bar', 'score', 'button', 'text', 'main menu', 'canvas', 'textmeshpro', 'interface'],
+      intro: 'The HUD shows the game\'s state; menus let the player act on it.',
+      ways: [
+        { name: 'A uGUI Canvas', how: 'Images, TextMeshPro text and buttons on a Canvas; an Image with a filled type makes a bar.',
+          see: [['ui-basics', 'The Canvas'], ['ui-basics', 'Text, buttons and images'], ['ui-basics', 'A HUD with a pause menu']] },
+        { name: 'Anchors for every screen size', see: [['ui-basics', 'Anchors and the Rect Transform'], ['ui-basics', 'The Canvas Scaler']] },
+        { name: 'Update the UI from events', how: 'Change the text when the score changes, not in every frame.',
+          see: [['cs-events', 'One event, many listeners']] },
+        { name: 'UI Toolkit', how: 'Unity\'s other UI system builds interfaces from UXML and USS files, much like web pages. This course teaches uGUI.', see: [] }
+      ], related: ['pause'] },
+
+    { id: 'pause', group: 'Menus, saving and levels', title: 'Pause the game', dims: 'both',
+      keywords: ['pause', 'pause menu', 'time scale', 'freeze', 'resume', 'stop time'],
+      intro: 'Stop the game\'s time, show a menu, and keep that menu responsive.',
+      ways: [
+        { name: 'Set Time.timeScale to 0', how: 'Movement scaled by the frame time and the physics steps stop; set it back to 1 to resume.',
+          see: [['game-state-saving', 'Pausing with Time.timeScale']] },
+        { name: 'One owner for the game\'s state', how: 'A game manager decides when pausing is allowed, so that two scripts do not fight over it.',
+          see: [['game-state-saving', 'One owner for the game\'s state'], ['game-state-saving', 'A game manager']] },
+        { name: 'A pause menu', see: [['ui-basics', 'A HUD with a pause menu']] }
+      ] },
+
+    { id: 'save-load', group: 'Menus, saving and levels', title: 'Save and load progress', dims: 'both',
+      keywords: ['save', 'load', 'save game', 'checkpoint', 'persist', 'json', 'playerprefs', 'settings', 'progress'],
+      intro: 'Write what you need to restore the game to a file, and read it back.',
+      ways: [
+        { name: 'A JSON file', how: 'Turn a save class into JSON with `JsonUtility` and write it to `Application.persistentDataPath`.', api: ['JsonUtility', 'Application.persistentDataPath'],
+          see: [['game-state-saving', 'Saving and loading JSON'], ['game-state-saving', 'What to save, and where']] },
+        { name: 'PlayerPrefs for small settings', when: 'Volume, controls and other preferences, not whole games.', api: ['PlayerPrefs'],
+          see: [['game-state-saving', 'What to save, and where'], ['audio', 'Pickups, impacts and a volume setting']] },
+        { name: 'Saves that survive updates', how: 'Store a version number, and upgrade old saves when you load them.',
+          see: [['game-state-saving', 'Versions and upgrades'], ['game-state-saving', 'Upgrading old saves']] },
+        { name: 'Checkpoints', see: [['capstone-platformer', 'Checkpoints and respawning']] }
+      ] },
+
+    { id: 'scenes', group: 'Menus, saving and levels', title: 'Load levels and switch scenes', dims: 'both',
+      keywords: ['scene', 'level', 'load level', 'next level', 'loading screen', 'main menu', 'scene manager', 'dontdestroyonload'],
+      intro: 'Each level or menu is a scene; scripts load the next one.',
+      ways: [
+        { name: 'Load a scene', see: [['scenes', 'Loading a scene'], ['scenes', 'The scene list']] },
+        { name: 'Load in the background with a loading bar', api: ['SceneManager.LoadSceneAsync'],
+          see: [['scenes', 'Loading in the background'], ['scenes', 'A loading bar that reaches the end']] },
+        { name: 'Several scenes at once', see: [['scenes', 'Single and additive loads'], ['scenes', 'Several scenes at once']] },
+        { name: 'Keep something alive between scenes', api: ['Object.DontDestroyOnLoad'],
+          see: [['scenes', 'A loading screen and a music player']] }
+      ] },
+
+    // ---------------------------------------------------------------- Making and shipping
+    { id: 'performance', group: 'Making and shipping', title: 'Find out why the game is slow', dims: 'both',
+      keywords: ['performance', 'lag', 'slow', 'fps drop', 'stutter', 'optimise', 'optimize', 'profiler', 'garbage', 'memory', 'frame rate'],
+      intro: 'Measure first, then fix the biggest cost.',
+      ways: [
+        { name: 'The Profiler', see: [['profiling-performance', 'Frame budgets'], ['profiling-performance', 'The Profiler']] },
+        { name: 'Garbage collection spikes', see: [['profiling-performance', 'Garbage collection'], ['profiling-performance', 'Garbage in the Profiler']] },
+        { name: 'Object pools', see: [['profiling-performance', 'An object pool for bullets']] },
+        { name: 'Cheaper particles and shadows', see: [['particles', 'Keeping particles cheap'], ['lights-shadows', 'A torch that saves its shadows']] },
+        { name: 'Fewer collision tests', see: [['collisions', 'Too many pairs: the broad phase']] }
+      ] },
+
+    { id: 'debugging', group: 'Making and shipping', title: 'Find and fix bugs', dims: 'both',
+      keywords: ['bug', 'error', 'debug', 'crash', 'null reference', 'nullreferenceexception', 'not working', 'breakpoint', 'console', 'exception'],
+      intro: 'Read the error, see what the code does, and keep the bug from coming back.',
+      ways: [
+        { name: 'Read the Console and the stack trace', see: [['debugging', 'The Console and the stack trace'], ['debugging', 'An error in the Console']] },
+        { name: 'Logs, asserts and drawings in the Scene view', see: [['debugging', 'Logging, asserting and drawing']] },
+        { name: 'Breakpoints', see: [['debugging', 'Breakpoints in VS Code']] },
+        { name: 'The usual suspects', see: [['debugging', 'Common errors and their usual causes'], ['gameobjects-components', 'Destroyed objects and null']] },
+        { name: 'Tests that catch it next time', see: [['unity-tests', 'What a test is'], ['unity-tests', 'Edit Mode tests']] }
+      ] },
+
+    { id: 'share-build', group: 'Making and shipping', title: 'Share your game: builds for Windows and the web', dims: 'both',
+      keywords: ['build', 'export', 'publish', 'share', 'exe', 'webgl', 'web build', 'release', 'itch'],
+      intro: 'Turn the project into something other people can play.',
+      ways: [
+        { name: 'Build Profiles', see: [['builds', 'The Build Profiles window'], ['builds', 'Player settings that matter']] },
+        { name: 'A web build', see: [['builds', 'Downloading a Web build'], ['builds', 'Serving a Web build']] },
+        { name: 'A build from a script', see: [['builds', 'A build from a script']] },
+        { name: 'Version control and a release checklist', see: [['version-control', 'What to commit'], ['builds', 'Versions and a release checklist']] }
+      ] }
+  ];
+})(typeof globalThis !== 'undefined' ? globalThis : window);

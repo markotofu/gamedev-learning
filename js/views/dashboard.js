@@ -17,6 +17,8 @@
       branches() { return this.P.branchStats().filter(b => b.branch.id !== 'start'); },
       goal() { return this.state.profile.goal ? this.P.track(this.state.profile.goal) : null; },
       goalPr() { return this.goal ? this.P.trackProgress(this.goal) : null; },
+      goalCards() { return MLA.goals ? MLA.goals.cards(null) : []; },
+      curGoal() { return this.goalCards.find(g => g.current) || null; },
       activity() { return (this.state.activity || []).slice(0, 7); },
       days() { const out = []; for (let i = 13; i >= 0; i--) { const k = MLA.util.addDays(MLA.util.todayKey(), -i); out.push({ on: !!this.streak.days[k], today: i === 0, k }); } return out; },
       due() { const cards = MLA.data.flashcards || []; return MLA.srs.stats(cards, this.state.flashcards); },
@@ -42,8 +44,8 @@
       <div v-if="fresh" class="card hero-card">
         <div class="hero-text">
           <h3 style="margin-top:0">Welcome to {{ MLA.course.name }}</h3>
-          <p>This is a <b>map</b> of {{ MLA.course.subject }}: {{ P.concepts().length }} concepts. Each concept is a short lesson with runnable code, an interactive demo or two, a quiz, and coding problems you solve right here in the browser.</p>
-          <ol class="small"><li>Open the <a @click.prevent="go('/map')" href="#/map">concept map</a> and start at the centre, or pick a <a @click.prevent="go('/tracks')" href="#/tracks">learning track</a>.</li><li>Read a lesson, run the examples, play with the demos.</li><li>Pass the quiz and solve a problem to complete the concept and unlock what builds on it.</li></ol>
+          <p>{{ goalCards.length }} goals take you from installing Unity to finishing a whole game, in {{ P.concepts().length }} short lessons. Every lesson has pictures from the Unity Editor, interactive demos, a quiz, and a small problem you solve right here in the browser.</p>
+          <ol class="small"><li>Follow the <a @click.prevent="go('/map?view=goals')" href="#/map?view=goals">goals</a> in order, or pick a <a @click.prevent="go('/tracks')" href="#/tracks">learning track</a> for a 2D or a 3D game.</li><li>Read a lesson, run the examples, play with the demos.</li><li>Pass the quiz and solve its problem to complete the lesson. Looking for one thing, such as a jump or a hitbox? <a @click.prevent="go('/howto')" href="#/howto">How do I…?</a> points to it.</li></ol>
           <div class="btn-row"><button class="btn primary" @click="cont"><mla-icon name="play" :size="16"/> Start with “{{ rec.concept ? rec.concept.title : 'the map' }}”</button><button class="btn" @click="go('/tracks')"><mla-icon name="route" :size="16"/> Choose a track</button></div>
           <p v-if="overall.known" class="small mt-sm placement-pitch">{{ overall.known }} {{ overall.known === 1 ? 'lesson is' : 'lessons are' }} marked as known, so your path skips {{ overall.known === 1 ? 'it' : 'them' }}. <a href="#/placement" @click.prevent="go('/placement')">Review or undo the marks</a></p>
           <p v-else class="small muted mt-sm placement-pitch">Know some of this already? <button class="btn sm" @click="go('/placement')"><mla-icon name="target" :size="14"/> {{ placementBusy ? 'Resume the placement test' : 'Take the placement test' }}</button> In 5 to 10 minutes it marks the lessons you know, so your path starts at the first gap.</p>
@@ -55,6 +57,16 @@
         <stat-card label="Streak" :value="streak.current + (streak.current===1?' day':' days')" :sub="'Best ' + streak.best" icon="flame" color="var(--red)" />
         <stat-card label="Concepts" :value="overall.conceptsDone + ' / ' + overall.concepts" :sub="'completed' + (overall.known ? ' · ' + overall.known + ' known' : '')" icon="map" color="var(--accent)" />
         <stat-card label="Problems" :value="overall.solved + ' / ' + overall.problems" :sub="'solved'" icon="code" color="var(--green)" />
+      </div>
+
+      <div v-if="curGoal" class="card goals-card">
+        <div class="card-title"><h3><mla-icon name="flag" :size="18"/> Your goals</h3><button class="btn sm ghost" @click="go('/map?view=goals')">See every goal</button></div>
+        <div class="goal-now">
+          <div><div class="tiny dim upper">Goal {{ curGoal.n }} of {{ goalCards.length }}</div><div class="up-next-title">{{ curGoal.g.title }}</div><div class="small muted">{{ curGoal.g.outcome }}</div></div>
+          <button v-if="curGoal.next" class="btn primary" @click="go('/concept/' + curGoal.next.id)"><mla-icon name="play" :size="16"/> {{ curGoal.done ? 'Continue' : 'Start' }}: {{ curGoal.next.title }}</button>
+        </div>
+        <mla-progress :value="curGoal.pct" thin :label="curGoal.done + ' of ' + curGoal.total + ' lessons of this goal done'" />
+        <ol class="goal-strip" aria-label="All goals"><li v-for="gc in goalCards" :key="gc.g.id" :class="{done: gc.complete, now: gc.current}"><a :href="'#/map?view=goals'" @click.prevent="go('/map?view=goals')" :title="'Goal ' + gc.n + ': ' + gc.g.title" :aria-label="'Goal ' + gc.n + ': ' + gc.g.title + (gc.complete ? ', done' : gc.current ? ', current' : '')">{{ gc.n }}</a></li></ol>
       </div>
 
       <div class="grid cols-3">
@@ -95,15 +107,15 @@
           <div class="tiny dim">concepts completed · problems solved</div>
         </div>
         <div class="card">
-          <div class="card-title"><h3><mla-icon name="route" :size="18"/> Your goal</h3></div>
+          <div class="card-title"><h3><mla-icon name="route" :size="18"/> Your track</h3></div>
           <template v-if="goal">
             <div style="font-weight:650">{{ goal.title }}</div>
-            <mla-progress :value="goalPr.pct" :extra="goalPr.knownPct" :label="goalPr.done + ' of ' + goalPr.total + ' concepts' + (goalPr.known ? ' · ' + goalPr.known + ' known' : '')" style="margin-top:8px" />
+            <mla-progress :value="goalPr.pct" :extra="goalPr.knownPct" :label="goalPr.done + ' of ' + goalPr.total + ' lessons' + (goalPr.known ? ' · ' + goalPr.known + ' known' : '')" style="margin-top:8px" />
             <button class="btn sm block mt" @click="go('/track/'+goal.id)">View the path</button>
             <div v-if="!fresh" class="tiny muted mt-sm"><a href="#/placement" @click.prevent="go('/placement')">{{ overall.known ? 'Placement test: review or undo the marks' : placementBusy ? 'Resume the placement test' : 'Take the placement test to skip what you know' }}</a></div>
           </template>
           <template v-else>
-            <p class="small muted">Pick a destination and {{ MLA.course.name }} will line up exactly the concepts you need, in order.</p>
+            <p class="small muted">Pick a destination, such as a 2D or a 3D game, and {{ MLA.course.name }} lines up exactly the lessons you need, in order.</p>
             <button class="btn sm primary block" @click="go('/tracks')">Choose a learning track</button>
           </template>
           <hr>
@@ -126,7 +138,7 @@
         <div class="card">
           <div class="card-title"><h3><mla-icon name="cpu" :size="18"/> Python in your browser</h3><span class="chip tiny"><span class="py-dot" :class="py.state"></span> {{ py.ready ? 'ready' : py.state }}</span></div>
           <p class="small muted">Code runs locally with Pyodide (real CPython compiled to WebAssembly): nothing is sent to a server. The first run downloads about 15 MB from a CDN; after that it is cached and works offline.</p>
-          <div class="btn-row"><button class="btn sm" :disabled="py.ready || py.state==='loading'" @click="loadPy">{{ py.ready ? 'Loaded' : py.state==='loading' ? (py.message || 'Loading…') : 'Load Python now' }}</button><button class="btn sm ghost" @click="go('/playground')">Open the playground</button></div>
+          <div class="btn-row"><button class="btn sm" :disabled="py.ready || py.state==='loading'" @click="loadPy">{{ py.ready ? 'Loaded' : py.state==='loading' ? (py.message || 'Loading…') : 'Load Python now' }}</button></div>
         </div>
       </div>
     </div>`

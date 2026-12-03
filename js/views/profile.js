@@ -7,7 +7,7 @@
     const s = MLA.store.state; const P = MLA.progress; const L = [];
     const bar = '# ' + '='.repeat(72);
     L.push('# ' + MLA.course.name + ': all my code (exported ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ')');
-    L.push('# Practice problems (your latest draft, plus your last accepted solution if it differs), then playground files.');
+    L.push('# Practice problems: your latest draft, plus your last accepted solution if it differs.');
     L.push('# This file is for reading/keeping. To move progress between devices use "Export progress" instead.');
     L.push('');
     for (const id of MLA.graph.topoOrder(MLA.content.graph)) {
@@ -19,7 +19,6 @@
         if (st.accepted && st.draft != null && st.accepted.code !== st.draft) L.push('# --- last accepted solution ---', st.accepted.code.replace(/\s+$/, ''), '');
       }
     }
-    for (const f of s.playground.files) { L.push(bar, '# Playground file: ' + f.name, bar, (f.code || '').replace(/\s+$/, ''), ''); }
     return L.join('\n') + '\n';
   }
 
@@ -41,7 +40,7 @@
       py() { return MLA.python.status; },
       tracks() { return this.P.tracks().filter(t => !t.hidden); },
       datasetCount() { return Object.keys(this.state.datasets || {}).length; },
-      codeCount() { return Object.values(this.state.problems).filter(p => p.draft != null || p.accepted).length + this.state.playground.files.length; }
+      codeCount() { return Object.values(this.state.problems).filter(p => p.draft != null || p.accepted).length; }
     },
     methods: {
       saveName() { this.state.profile.name = (this.nameEdit || 'Learner').trim().slice(0, 24) || 'Learner'; MLA.ui.toast('Name updated.', 'success'); },
@@ -104,7 +103,7 @@
 
       <div class="card sync-card">
         <div class="card-title"><h3><mla-icon name="sync" :size="18"/> Move your progress between devices</h3><span class="tiny dim">{{ MLA.util.formatBytes(storage.bytes) }} stored · {{ codeCount }} code files<span v-if="datasetCount"> · {{ datasetCount }} datasets ({{ MLA.util.formatBytes(MLA.datasets.usage()) }})</span></span></div>
-        <p class="small muted">Your progress, settings, code drafts, accepted solutions, lesson notes, project checklists and notes, playground files, uploaded datasets and review schedules live in this browser. To continue on another device, export here and import there. <b>Merge</b> (recommended) combines both devices and never loses work: best scores, every solved problem and the newest version of each draft are kept.</p>
+        <p class="small muted">Your progress, settings, code drafts, accepted solutions, lesson notes, project checklists and notes, datasets and review schedules live in this browser. To continue on another device, export here and import there. <b>Merge</b> (recommended) combines both devices and never loses work: best scores, every solved problem and the newest version of each draft are kept.</p>
         <div class="field"><label>When importing</label><div class="pills"><button :class="{active:mode==='merge'}" @click="mode='merge'">Merge with this device</button><button :class="{active:mode==='replace'}" @click="mode='replace'">Replace this device's data</button></div></div>
         <div class="grid cols-2">
           <div class="card pad-sm">
@@ -122,7 +121,7 @@
             <button class="btn" :disabled="busy || !syncIn.trim()" @click="useSync"><mla-icon name="upload" :size="16"/> Apply sync code</button>
           </div>
         </div>
-        <div class="row between mt"><div class="small muted">Just want your code? Download every draft, solution and playground file as one readable Python file.</div><button class="btn sm" @click="exportCode"><mla-icon name="file" :size="14"/> Export all my code (.py)</button></div>
+        <div class="row between mt"><div class="small muted">Just want your code? Download every draft and solution as one readable Python file.</div><button class="btn sm" @click="exportCode"><mla-icon name="file" :size="14"/> Export all my code (.py)</button></div>
         <div v-if="storage.error" class="callout danger mt"><div class="callout-title">Storage problem</div>This browser refused to save ({{ storage.error }}). Your work is only in memory: export it now.</div>
       </div>
 

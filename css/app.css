@@ -691,24 +691,6 @@ pre.hl { margin: 0; border: 0; border-radius: 0; background: transparent; paddin
 .pt-title { font-weight: 560; }
 .potd { border-left: 4px solid var(--amber); }
 
-/* ---------- Playground ---------- */
-.playground { display: grid; grid-template-columns: 240px minmax(0, 1fr); height: calc(100vh - var(--topbar-h)); height: calc(100dvh - var(--topbar-h) - var(--bottom-h)); }
-.pg-files { border-right: 1px solid var(--border); padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow: auto; background: var(--panel); }
-.pg-templates { display: flex; flex-direction: column; gap: 2px; background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 6px; }
-.pg-templates a { padding: 4px 6px; border-radius: 5px; font-size: 0.83rem; text-decoration: none; }
-.pg-templates a:hover { background: var(--panel3); }
-.pg-list { display: flex; flex-direction: column; gap: 2px; }
-.pg-file { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 7px; cursor: pointer; font-size: 0.86rem; color: var(--muted); }
-.pg-file:hover { background: var(--panel2); color: var(--text); }
-.pg-file.active { background: var(--accent-soft); color: var(--text); }
-.pg-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pg-rename { padding: 2px 6px; font-size: 0.85rem; }
-.pg-time { flex: none; }
-.pg-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
-.pg-editor { flex: 1; min-height: 200px; display: flex; flex-direction: column; background: var(--editor-bg); }
-.pg-output { flex: none; max-height: 42%; min-height: 110px; overflow: auto; border-top: 1px solid var(--border); padding: 8px 12px; background: var(--panel); display: flex; flex-direction: column; gap: 6px; }
-.pg-output .run-output { border: 0; padding: 0; background: transparent; }
-
 /* ---------- Dashboard, tracks, glossary, flashcards, achievements ---------- */
 .hero-card { background: radial-gradient(1200px 300px at 0% 0%, var(--accent-soft), transparent), var(--panel); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
 .hero-text { max-width: 820px; }
@@ -824,9 +806,6 @@ pre.hl { margin: 0; border: 0; border-radius: 0; background: transparent; paddin
   .more-item.active { border-color: var(--accent); color: var(--accent2); }
   .map-drawer { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 58%; }
   .map-legend { display: none; }
-  .playground { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .pg-files { border-right: 0; border-bottom: 1px solid var(--border); max-height: 170px; }
-  .pg-files p { display: none; }
   .hide-sm { display: none !important; }
   .branch-row { grid-template-columns: 130px 1fr 80px; }
 }
@@ -1007,14 +986,6 @@ pre.hl { margin: 0; border: 0; border-radius: 0; background: transparent; paddin
   .walk-plot circle, .walk-plot rect, .walk-plot path, .walk-node rect, .walk-code li { transition: none; }
 }
 
-/* ---------- Datasets in the playground (js/core/datasets.js) ---------- */
-.pg-data { margin-top: 14px; padding: 10px; border: 1px dashed var(--border2); border-radius: var(--radius-sm); }
-.pg-data.dragging { border-color: var(--accent); background: var(--accent-soft); }
-.pg-ds { padding: 6px 0; border-top: 1px solid var(--border); }
-.pg-ds:first-of-type { border-top: 0; }
-.pg-ds-name { font-size: 0.85rem; font-weight: 600; display: flex; gap: 6px; align-items: center; word-break: break-all; }
-.pg-ds-actions { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
-
 /* ---------- Search (js/views/search.js) ---------- */
 .search-overlay { position: fixed; inset: 0; z-index: 90; background: color-mix(in srgb, #000 45%, transparent); display: flex; justify-content: center; align-items: flex-start; padding: 10vh 16px 16px; }
 .search-box { width: 100%; max-width: 640px; max-height: 76vh; display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border2); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
@@ -1065,6 +1036,61 @@ pre.hl { margin: 0; border: 0; border-radius: 0; background: transparent; paddin
 .step-check { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; }
 .step-check input { margin-top: 4px; flex: none; }
 .project-notes { width: 100%; min-height: 70px; resize: vertical; font: inherit; font-size: 0.92rem; }
+
+/* ---------- Learning goals (js/data/goals.js): the map's Goals view, the dashboard card, the 2D and 3D labels ---------- */
+.goals-wrap { display: flex; flex-direction: column; gap: 12px; max-width: 920px; margin: 0 auto; padding: 4px 0 24px; width: 100%; }
+.goals-dims { align-items: center; }
+.goals-howto { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; }
+.goals-intro { margin: 0; }
+.goals-intro .btn { margin-left: 8px; }
+.goal-card { display: flex; flex-direction: column; gap: 10px; border-left: 4px solid var(--border2); }
+.goal-card.current { border-left-color: var(--accent); box-shadow: 0 0 0 1px var(--accent-soft); }
+.goal-card.complete { border-left-color: var(--green); }
+.goal-head { display: flex; gap: 12px; align-items: flex-start; }
+.goal-num { flex: none; width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; background: var(--panel2); border: 1px solid var(--border2); color: var(--muted); }
+.goal-card.current .goal-num { background: var(--accent-soft); border-color: var(--accent); color: var(--accent2); }
+.goal-card.complete .goal-num { color: var(--green); border-color: var(--green); }
+.goal-text { flex: 1; min-width: 0; }
+.goal-text h3 { margin: 2px 0 4px; display: flex; align-items: center; gap: 8px; }
+.goal-text p { margin: 0; }
+.goal-count { flex: none; }
+.goal-lessons { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.goal-lessons li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: var(--radius-sm); flex-wrap: wrap; }
+.goal-lessons li.next { background: var(--accent-soft); }
+.goal-lessons li a { display: inline-flex; align-items: center; gap: 8px; color: var(--text); text-decoration: none; min-width: 0; }
+.goal-lessons li a:hover .gl-title { text-decoration: underline; }
+.gl-meta { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.goal-actions { align-items: center; }
+.next-banner { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 6px 12px; margin: 0 0 8px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--panel); }
+.goals-card .goal-now { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 10px; }
+.goal-strip { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; }
+.goal-strip a { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 0.8rem; font-weight: 650; text-decoration: none; background: var(--panel2); border: 1px solid var(--border2); color: var(--muted); }
+.goal-strip li.done a { border-color: var(--green); color: var(--green); }
+.goal-strip li.now a { background: var(--accent-soft); border-color: var(--accent); color: var(--accent2); }
+.drawer-goals { margin: 4px 0 0; padding-left: 18px; }
+.drawer-goals li { margin: 2px 0; }
+.dim-chip { color: var(--accent2); }
+
+/* ---------- How do I…? (js/views/howto-view.js) ---------- */
+.howto-tools { display: flex; flex-direction: column; gap: 10px; }
+.howto-search { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border2); border-radius: var(--radius-sm); padding: 6px 12px; background: var(--panel); color: var(--muted); }
+.howto-search input { flex: 1; border: 0; background: transparent; font-size: 1rem; color: var(--text); padding: 4px 0; outline: none; box-shadow: none; min-width: 0; }
+.howto-tools-row { gap: 10px; flex-wrap: wrap; }
+.howto-group-title { font-size: 1.05rem; margin: 18px 0 8px; }
+.howto-task { padding: 0; overflow: hidden; margin-bottom: 8px; }
+.howto-head { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; background: transparent; border: 0; cursor: pointer; text-align: left; color: var(--text); font: inherit; }
+.howto-head:hover { background: var(--panel2); }
+.howto-title { font-weight: 650; }
+.howto-chips { display: inline-flex; align-items: center; gap: 6px; flex: none; color: var(--muted); }
+.howto-body { padding: 0 16px 14px; border-top: 1px solid var(--border); }
+.howto-ways { margin: 10px 0 0; padding-left: 22px; display: flex; flex-direction: column; gap: 12px; }
+.howto-way-name { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 2px; }
+.howto-how { margin-top: 2px; }
+.howto-api { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.howto-api code { font-size: 0.78rem; padding: 1px 6px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--border); }
+.howto-links { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.howto-link { white-space: normal; text-align: left; color: var(--text); }
+.howto-related { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
 
 /* ---------- Fresco ornaments (the Baroque look): golden light, clouds and gilding, in CSS and inline SVG only.
  * Every rule is scoped to the Baroque look; :where() adds no specificity, so the rules rank as if unscoped. ---------- */

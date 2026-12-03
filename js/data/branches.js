@@ -126,7 +126,7 @@
   // Step-through walkthroughs (js/views/walks*.js) are needed only by the lessons that embed one, so they load with
   // the first such lesson instead of with the page. Their components then get their precompiled templates, as the
   // others do at start-up (MLA.app.mount), and join the running app.
-  const WALK_FILES = ['js/views/walks.js', 'js/views/walks-ml.js', 'js/views/walks-dl.js', 'js/views/walks-more.js', 'js/views/walks-game.js'];
+  const WALK_FILES = ['js/views/walks.js', 'js/views/walks-game.js'];
   // Each branch's extra custom-quiz questions live in js/data/bank-<branch id>.js: every branch needs that file.
   const BANK_BRANCHES = MLA.data.branches.map(b => b.id);
   const usesWalk = c => !!c && (c.sections || []).some(s => s.type === 'demo' && /^walk-/.test(s.demo || ''));

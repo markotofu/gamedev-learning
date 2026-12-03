@@ -117,20 +117,17 @@ Afterwards run `node --check` on the changed content files, `node tests/content.
 
 Runnable code samples execute in the in-browser Python (Pyodide 0.27, Python 3.12, NumPy; pandas, scikit-learn and matplotlib load automatically when imported). Keep them fast (a few seconds at most in the browser) and print something meaningful. A run stops after the learner's time limit (20 s by default, set under Progress & Sync). A sample that genuinely needs longer, such as the LoRA capstone's training runs, can declare `timeoutSec: 120` (20 to 300; in a patch file, `%% timeout 120`), and the in-app self-test allows it twice that. Say in the text that the sample is slow, and expect the browser to be about three times slower than desktop Python.
 
-Available demos (28):
+Available demos (19), in `js/views/demos-game.js`, which uses the canvas helpers that `demos.js` exports as `MLA.demoKit`: `delta-time`, `vector-arrows`, `dot-product`, `aim`, `easing`, `gimbal`, `deadzone`, `forcemode`, `raycast`, `layermask`, `spring`, `jump-forgiveness`, `camera-follow`, `difficulty`, `steering`, `astar-grid`, `shading`, `particles`, `tonemap`.
 
-- In `js/views/demos.js`: `gradient-descent`, `activations`, `linear-fit`, `overfit-poly`, `knn`, `kmeans`, `threshold`, `softmax`, `attention`, `bpe`, `convolution`, `neuron`, `positional`, `quantization`, `embeddings`, `calibration`, `diffusion`, `roofline` and `ppo-clip`.
-- In `js/views/demos-more.js`: `eigen`, `conditioning`, `beta`, `gp`, `pca`, `lr-schedule`, `backprop`, `bias-variance` and `tree-split`. This file uses the canvas helpers that `demos.js` exports as `MLA.demoKit`.
+Diagrams (18) are SVG drawings defined in `js/views/diagrams.js` and named `dg-<name>` in a demo section: `engine`, `hub`, `editor-layout`, `method-call`, `references`, `lifecycle`, `components`, `inheritance`, `events`, `hierarchy`, `tilemap`, `prefab`, `data-assets`, `physics-step`, `urp-frame`, `animator`, `meta-guid`, `gi-bake`.
 
-Diagrams are SVG drawings defined in `js/views/diagrams.js` and named `dg-<name>` in a demo section.
-
-Available step-through walkthroughs: the template keeps ML Atlas's 18 (`js/views/walks-ml.js`, `walks-dl.js` and `walks-more.js`: linear regression, k-NN, attention, Q-learning and others) as working examples of the format in `js/views/walks.js`. No sample lesson uses them, so learners never load them; write your own walkthroughs in a new `js/views/walks-<topic>.js` (listed in `WALK_FILES` in `js/data/branches.js`), and delete the examples and their checks in `tests/walks.test.js` when you no longer need them. The demos (`js/views/demos.js`, `demos-more.js`) and diagrams (`js/views/diagrams.js`) are ML Atlas examples in the same way.
+Step-through walkthroughs (10) are in `js/views/walks-game.js`, drawn by `js/views/walks.js`: `fixed-step`, `wave-spawn`, `sort-sweep`, `coroutine`, `world-position`, `line-of-sight`, `game-states`, `enemy-brain`, `astar`, `frame-smoothing`. ML Atlas's example demos, diagrams and walkthroughs were deleted on 3 December 2026, since no lesson used them.
 
 Use a **demo** when the learner should move a slider and watch something change, a **diagram** for the structure of a system, a **walkthrough** when the idea is a loop or a decision procedure the learner should follow one step at a time, and a **chart** for numbers: a curve, a comparison or a scaling law.
 
 ### Adding a demo
 
-Add a component named `C['demo-<name>']` to `demos-more.js`:
+Add a component named `C['demo-<name>']` to `demos-game.js`:
 
 1. Include the `redrawOnChange` mixin and a `draw()` method that calls `setup(canvas, W, H)` and `palette()`, so the colours follow the theme.
 2. Put a short caption in `<p class="small muted mt">`. The lighter `dim` colour fails WCAG contrast on demo cards.
@@ -283,7 +280,7 @@ They live in `js/data/projects.js`, keyed by lesson id, and appear after a lesso
 
 - **Case study** `{ title, when, story, lesson, source: { title, url } }`: a real, documented event. Every number must come from the named source; leave out anything you cannot check. `story` says what happened (two short paragraphs), `lesson` says what a practitioner should take from it. Prefer Wikipedia, arXiv or the publisher for `url`, and omit `url` rather than guess one.
 - **Project** `{ title, level, hours, goal, data, steps, done, stretch, skills }`: something a learner builds on their own machine with real public data. Name the dataset exactly (size, source, how to load it), give 4 to 7 concrete steps that include a baseline and an honest evaluation, a measurable finish line in `done`, and one to three stretch goals.
-- A project can name a bundled practice dataset (`practice: 'bike_rentals_hourly.csv'`, see `js/core/datasets.js`); its card then opens a Playground file that loads it.
+- A project can name a bundled practice dataset (`practice: 'bike_rentals_hourly.csv'`, see `js/core/datasets.js`); its card then links to the lesson whose sample reads it (the dataset's `lesson` in `js/core/datasets.js`). The Python Playground was removed from this course.
 - Both are read aloud and checked by `tests/content.test.js` (fields, levels, house style).
 - **Capstone checkpoints** `checkpoints: [{ step, problem, goal }]` on a capstone list one practice problem per project step; the lesson shows a tracker and each problem links to the next.
 

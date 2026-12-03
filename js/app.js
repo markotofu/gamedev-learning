@@ -7,10 +7,10 @@
   const NAV = [
     { name: 'home', label: 'Dashboard', icon: 'dashboard', path: '/home' },
     { name: 'map', label: 'Concept Map', icon: 'map', path: '/map' },
+    { name: 'howto', label: 'How do I…?', icon: 'hint', path: '/howto' },
     { name: 'tracks', label: 'Learning Tracks', icon: 'route', path: '/tracks' },
     { name: 'problems', label: 'Practice Problems', icon: 'code', path: '/problems' },
     { name: 'projects', label: 'Projects & Cases', icon: 'flask', path: '/projects' },
-    { name: 'playground', label: 'Python Playground', icon: 'terminal', path: '/playground' },
     { name: 'review', label: 'Review', icon: 'cards', path: '/review' },
     { name: 'quiz', label: 'Custom Quiz', icon: 'clipboard', path: '/quiz' },
     { name: 'glossary', label: 'Glossary', icon: 'book', path: '/glossary' },
@@ -18,14 +18,14 @@
     { name: 'profile', label: 'Progress & Sync', icon: 'sync', path: '/profile' }
   ];
   MLA.nav = NAV;
-  const BOTTOM = ['home', 'map', 'problems', 'playground'];       // on phones; every other page is under More
+  const BOTTOM = ['home', 'map', 'howto', 'review'];       // on phones; every other page is under More
   const ROUTE_VIEW = {
     home: { comp: 'view-home', nav: 'home' },
     map: { comp: 'view-map', nav: 'map' },
+    howto: { comp: 'view-howto', nav: 'howto' },
     concept: { comp: 'view-concept', nav: 'map' },
     problems: { comp: 'view-problems', nav: 'problems' },
     problem: { comp: 'view-problem', nav: 'problems' },
-    playground: { comp: 'view-playground', nav: 'playground' },
     projects: { comp: 'view-projects', nav: 'projects' },
     tracks: { comp: 'view-tracks', nav: 'tracks' },
     track: { comp: 'view-track', nav: 'tracks' },
@@ -133,7 +133,7 @@
           <div class="topbar-right">
             <button class="icon-btn search-btn" title="Search (Ctrl+K)" aria-label="Search (Ctrl+K)" @click="MLA.search.open()" v-html="icon('search')"></button>
             <button class="icon-btn look-btn" :title="lookLabel()" :aria-label="lookLabel()" @click="toggleLook" v-html="icon('palette')"></button>
-            <span class="chip py-chip" :title="py.message || pyLabel()" @click="go('/playground')"><span class="py-dot" :class="py.state"></span><span class="hide-sm">{{ pyLabel() }}</span></span>
+            <span class="chip py-chip" :title="py.message || pyLabel()"><span class="py-dot" :class="py.state"></span><span class="hide-sm">{{ pyLabel() }}</span></span>
             <span class="chip amber" title="Learning streak (days)" :aria-label="'Learning streak: ' + streak.current + ' days'"><span class="chip-ico" v-html="icon('flame')"></span>{{ streak.current }}</span>
             <span class="chip accent" title="Experience points"><mla-icon name="star" :size="13"/> {{ state.xp.toLocaleString() }}</span>
           </div>
@@ -145,7 +145,7 @@
         </div>
       </main>
       <nav class="bottom-nav" aria-label="Quick">
-        <a v-for="n in bottomNav" :key="n.name" :class="{active: isActive(n.name)}" :href="'#'+n.path" @click.prevent="go(n.path)"><span v-html="icon(n.icon)"></span><span>{{ { home: 'Dashboard', map: 'Map', problems: 'Problems', playground: 'Playground' }[n.name] || n.label }}</span></a>
+        <a v-for="n in bottomNav" :key="n.name" :class="{active: isActive(n.name)}" :href="'#'+n.path" @click.prevent="go(n.path)"><span v-html="icon(n.icon)"></span><span>{{ { home: 'Dashboard', map: 'Map', howto: 'How do I', problems: 'Problems', review: 'Review' }[n.name] || n.label }}</span></a>
         <a href="#" :class="{active: moreActive || moreOpen}" aria-haspopup="true" :aria-expanded="moreOpen ? 'true' : 'false'" @click.prevent="moreOpen = !moreOpen"><span v-html="icon('menu')"></span><span>More</span></a>
       </nav>
       <div v-if="moreOpen" class="more-sheet" @click.self="moreOpen = false" @keydown.esc="moreOpen = false">
@@ -185,7 +185,7 @@
   };
 
   MLA.components['onboard-dialog'] = {
-    data() { return { name: MLA.store.state.profile.name === 'Learner' ? '' : MLA.store.state.profile.name, goal: 'foundations' }; },
+    data() { return { name: MLA.store.state.profile.name === 'Learner' ? '' : MLA.store.state.profile.name, goal: (MLA.progress.tracks().find(t => !t.hidden) || {}).id || null }; },
     computed: { tracks() { return MLA.progress.tracks().filter(t => !t.hidden); } },
     methods: {
       finish(start) {
@@ -200,7 +200,7 @@
     },
     template: `
     <div class="onboard">
-      <p>{{ MLA.course.name }} is an interactive <b>map</b> of {{ MLA.course.subject }}. Every concept is a lesson with runnable code, demos, a quiz and coding problems that run right here in your browser.</p>
+      <p>{{ MLA.course.name }} is an interactive <b>map</b> of {{ MLA.course.subject }}: {{ (MLA.data.goals || []).length }} goals take you from installing Unity to finishing a whole game, and every lesson has demos, a quiz and practice that run right here in your browser.</p>
       <div class="field"><label>What should we call you?</label><input type="text" v-model="name" maxlength="24" placeholder="Your name" aria-label="What should we call you?" @keyup.enter="finish(true)" /></div>
       <div class="field"><label>Where do you want to go? (you can change this any time)</label>
         <div class="onboard-tracks"><button v-for="t in tracks" :key="t.id" :class="{active: goal===t.id}" @click="goal=t.id"><span class="ot-icon"><mla-icon :name="t.icon" :size="18"/></span><span><b>{{ t.title }}</b><span class="tiny dim">{{ t.short }}</span></span></button></div>

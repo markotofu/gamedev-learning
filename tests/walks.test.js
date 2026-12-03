@@ -10,7 +10,7 @@ MLA.content.init();
 const T = suite('walks');
 
 const names = Object.keys(MLA.walks);
-T.ok('at least 12 walkthroughs are registered', names.length >= 12, String(names.length));
+T.ok('at least 8 walkthroughs are registered', names.length >= 8, String(names.length));
 
 // Every parameter combination of a walkthrough
 function combos(def) {

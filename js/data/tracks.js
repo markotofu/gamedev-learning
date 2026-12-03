@@ -14,7 +14,7 @@
     { id: 'everything', icon: 'map', title: 'The Complete Course', short: 'Every lesson, in learning order', level: 'All levels', all: true, goals: [],
       desc: 'Every lesson on the map, ordered so that each one comes after everything it builds on.' },
     { id: 'custom', custom: true, hidden: true, icon: 'flag', short: 'A goal you picked on the map',
-      get title() { const id = MLA.store && MLA.store.state.profile.customGoal; const c = id && MLA.content && MLA.content.byId ? MLA.content.byId[id] : null; return 'Goal: ' + (c ? c.title : 'custom'); },
+      get title() { const id = MLA.store && MLA.store.state.profile.customGoal; const c = id && MLA.content && MLA.content.byId ? MLA.content.byId[id] : null; return 'Everything up to ' + (c ? c.title : 'a lesson you picked'); },
       get goals() { const id = MLA.store && MLA.store.state.profile.customGoal; return id ? [id] : []; },
       desc: 'A personal goal chosen from the concept map: that concept plus everything it depends on.' }
   ];

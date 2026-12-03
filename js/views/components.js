@@ -198,13 +198,7 @@
     },
     methods: {
       go(p) { MLA.router.navigate(p); },
-      tryIt() {                                 // a playground file that already loads the practice dataset
-        const d = this.practice;
-        MLA.playground.newFile(MLA.util.slug(this.p.title) + '.py', ['# ' + this.p.title + ': practice version, in your browser',
-          '# ' + d.title + ' is built into the site. The steps of the project work the same way on it.',
-          'import pandas as pd', '', 'df = pd.read_csv("data/' + d.name + '")', 'print(df.shape)', 'print(df.head())', ''].join(String.fromCharCode(10)));
-        MLA.router.navigate('/playground');
-      },
+      tryIt() { const d = this.practice; if (d && d.lesson) MLA.router.navigate('/concept/' + d.lesson); },   // the lesson whose sample reads the dataset
       touch() {
         const now = new Date().toISOString();
         if (!this.state.projects[this.key]) this.state.projects[this.key] = { steps: [], notes: '', startedAt: now, updatedAt: now, completedAt: null };
@@ -232,7 +226,7 @@
       <div class="project-body">
         <div class="project-row"><strong>Goal.</strong> <mla-md :src="p.goal" inline /></div>
         <div class="project-row"><strong>Data and tools.</strong> <mla-md :src="p.data" inline /></div>
-        <div v-if="practice" class="project-row practice-row"><span><strong>Start in your browser.</strong> This data is built in ({{ practice.rows.toLocaleString() }} rows, synthetic), so the first steps run in the Playground, in your browser.</span> <button class="btn sm" @click="tryIt"><mla-icon name="terminal" :size="14"/> Open in the Playground</button></div>
+        <div v-if="practice" class="project-row practice-row"><span><strong>Start in your browser.</strong> This data is built in ({{ practice.rows.toLocaleString() }} rows, synthetic), and a Python sample in its lesson already reads it: press Edit on the sample to change it, then Run.</span> <button v-if="practice.lesson" class="btn sm" @click="tryIt"><mla-icon name="book" :size="14"/> Open the lesson</button></div>
         <div class="project-row"><strong>Steps</strong> <span class="tiny dim">tick each one as you finish it</span></div>
         <ol class="project-steps"><li v-for="(s,i) in p.steps" :key="i"><label class="step-check"><input type="checkbox" :checked="done.includes(i)" @change="toggle(i, $event.target.checked)" :aria-label="'Step ' + (i + 1) + ' done'"><span><mla-md :src="s" inline /></span></label></li></ol>
         <div class="project-row"><strong>Done when.</strong> <mla-md :src="p.done" inline /></div>

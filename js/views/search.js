@@ -18,6 +18,7 @@
     for (const n of MLA.nav || []) add('Page', 6, n.label, '', n.path);
     add('Page', 6, 'Placement test', 'Skip the lessons you already know', '/placement', 'level test assessment skip known');
     for (const t of (MLA.data.tracks || []).filter(t => !t.hidden)) add('Track', 7, t.title, t.desc || t.description || '', '/track/' + t.id);
+    for (const h of MLA.data.howto || []) add('How to', 20, h.title, strip(h.intro), '/howto?task=' + h.id, (h.keywords || []).join(' ') + ' ' + h.ways.map(w => w.name + ' ' + (w.api || []).join(' ')).join(' '));
     for (const c of MLA.data.concepts) {
       add('Lesson', 22, c.title, c.summary, '/concept/' + c.id, (c.tags || []).join(' ') + ' ' + branchName(c.branch));
       for (const s of c.sections) {

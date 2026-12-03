@@ -5,11 +5,11 @@
 
   const routes = [
     { name: 'home', pattern: '/home', title: 'Dashboard' },
+    { name: 'howto', pattern: '/howto', title: 'How do I…?' },
     { name: 'map', pattern: '/map', title: 'Concept Map', full: true },
     { name: 'concept', pattern: '/concept/:id', title: 'Concept' },
     { name: 'problems', pattern: '/problems', title: 'Practice Problems' },
     { name: 'problem', pattern: '/problem/:id', title: 'Problem', full: true },
-    { name: 'playground', pattern: '/playground', title: 'Python Playground', full: true },
     { name: 'projects', pattern: '/projects', title: 'Projects & Case Studies' },
     { name: 'tracks', pattern: '/tracks', title: 'Learning Tracks' },
     { name: 'track', pattern: '/track/:id', title: 'Learning Track' },

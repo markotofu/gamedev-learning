@@ -2,6 +2,57 @@
 
 Newest first. Read the first section when resuming work.
 
+## Beginner navigation, How do I…?, no playground (3 December 2026)
+
+Not committed: everything below sits in the working tree on top of `e7a0d40`.
+
+- **Learning goals** (`js/data/goals.js`): twelve milestones from "Get Unity running" to "Finish a whole game". Every
+  lesson is in exactly one goal, and the content test checks that no lesson needs a lesson from a later goal, so the goal
+  order is the recommended order: "Up next" and the Complete Course track now follow it (`courseOrder` in
+  `js/core/progress.js`). The map opens on a new **Goals** view for new learners (`mapLayout: 'goals'` in the default
+  profile; `?view=` picks a view, and `?focus=` or `?branch=` still open the mind map), with "you are here", a Start
+  button, the goal's project, and a filter for 2D or 3D games. The other map views get an "Up next" line, the side panel
+  shows "You will be able to" and the goal of a lesson (objectives are now in `js/data/catalog.js`, +14 KB), and the
+  dashboard has a goals card with a strip of all twelve.
+- **2D, 3D or both**: `MLA.data.lessonDims` in `goals.js` marks 3 lessons as 2D (sprites-tilemaps, physics-2d,
+  capstone-platformer) and 8 as mainly 3D; the other 48 apply to both. Chips show it on lesson pages, the map panel, the
+  Goals view and How do I…?. A full split into 2D and 3D branches was not done: most lessons serve both, and the 2D and
+  3D tracks already cut the path for each kind of game.
+- **How do I…?** (`#/howto`, `js/data/howto.js`, `js/views/howto-view.js`): 33 tasks in 8 groups (move, jump, ground
+  check, camera, swing a sword, hitboxes, health, knockback, shoot, aim, chase, patrol, waves, pickups, loot, doors,
+  timers, animations, hit effects, UI, pause, saving, scenes, performance, debugging, builds, and more). Each lists every
+  common way, when to pick it, the Unity API (all checked against the 6.4 scripting reference) and links to the exact
+  lesson sections or problems; the content test checks every link. The search (Ctrl+K) lists the tasks as "How to".
+- **Python Playground removed** (route, page, nav, the Playground button on samples, the dataset upload that lived in
+  it, the Tinkerer achievement, its CSS). Samples stay editable in place; the Loot Lab project's "Start in your browser"
+  now opens the randomness lesson. `js/core/store.js` keeps its `playground` fields so that older exports still import.
+- **Fixes**: the welcome dialog's default track was `foundations`, an ML Atlas id that no longer exists; the map's
+  search hint said "attention"; tracks are now called tracks on the map, dashboard and tracks pages ("Goal" means the
+  twelve goals). Four diagram labels overflowed their boxes by a few pixels in wide fonts, probably what failed the
+  browser tests on GitHub's Linux runners (`ubuntu-latest` uses wider fonts than Windows); with Verdana and DejaVu Sans
+  forced, no label overflows now. Playwright now uses the `github` reporter in CI, so a failing test shows up as an
+  annotation on the run.
+- **Checks**: `npm test` passes (9 suites, 8188 content checks); `npm run test:e2e` passes locally (16 tests, one of
+  them new for the Goals view and How do I…?); `node tools/check-links.js` checks every lesson link.
+
+### For next time (needs the owner)
+
+1. **Commit and push** this work (nothing is committed).
+2. **GitHub Pages source**: the site at markotofu.github.io/gamedev-learning is served straight from the branch, so the
+   deploy job (static lesson pages, precompiled templates, the strict CSP) never ran. In the repository's Settings, Pages,
+   set the source to **GitHub Actions**. The last CI run failed in Browser tests (and the report-only visual job); after
+   the next push, the annotations name the failing test if it still fails.
+3. **GitHub Actions on Node 20** are deprecated; updating `actions/checkout`, `actions/setup-node` and
+   `actions/upload-artifact` to versions on Node 24 needs a check of what is current.
+4. **Two screenshots** need downloads: Cinemachine 3 (cameras-cinemachine) and the Unity extension for VS Code
+   (debugging), both with computer use in a chat that has it.
+
+Also done in this session: ML Atlas's unused examples are deleted (28 canvas demos, 26 diagrams including a dead
+duplicate `lifecycle`, 18 walkthroughs, the files `demos-more.js`, `walks-ml.js`, `walks-dl.js`, `walks-more.js`).
+`demos.js` keeps only the canvas kit and the `<mla-demo>` dispatcher (74 KB to 8 KB, loaded on every page), and a
+lesson with a walkthrough no longer downloads about 180 KB of unused walkthroughs. `tests/walks.test.js` now expects at
+least 8 walkthroughs (the course has 10).
+
 ## Unity Atlas: all 14 batches (29 November 2026)
 
 Every lesson of `docs/COURSE_PLAN.md` is written. Nothing is committed yet beyond the first commit of the template.

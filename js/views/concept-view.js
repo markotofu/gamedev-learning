@@ -151,7 +151,7 @@
     <div v-else class="stack concept-page" :style="{'--bc': branch.color}">
       <div class="row between">
         <button class="btn ghost sm" @click="go('/map?focus='+c.id)"><mla-icon name="map" :size="16"/> Concept map</button>
-        <div class="row" style="gap:6px"><branch-chip :id="c.branch"/><level-badge :level="c.level"/><span class="chip"><mla-icon name="clock" :size="13"/> {{ c.minutes }} min</span></div>
+        <div class="row" style="gap:6px"><branch-chip :id="c.branch"/><level-badge :level="c.level"/><span class="chip"><mla-icon name="clock" :size="13"/> {{ c.minutes }} min</span><span v-if="MLA.goals" class="chip dim-chip" :title="'For ' + MLA.goals.dimLabel(c.id) + ' games'"><mla-icon name="layers" :size="13"/> {{ MLA.goals.dimLabel(c.id) }}</span></div>
       </div>
 
       <div class="concept-hero" data-narr="intro" :class="{speaking: speaking('intro')}">

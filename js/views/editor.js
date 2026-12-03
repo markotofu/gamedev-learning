@@ -116,7 +116,7 @@
     </div>`
   };
 
-  // Output panel shared by the playground and runnable samples
+  // Output panel shared by runnable samples and practice problems
   MLA.components['run-output'] = {
     props: { stdout: String, result: Object, failure: Object, running: Boolean, compact: Boolean },
     computed: {
@@ -170,8 +170,7 @@
       },
       copy() { MLA.util.copyText(this.src).then(ok => { this.copied = ok; setTimeout(() => { this.copied = false; }, 1400); }); },
       toggleEdit() { if (!this.editing && this.edited == null) this.edited = this.code; this.editing = !this.editing; },
-      reset() { this.edited = null; this.editing = false; },
-      toPlayground() { MLA.playground.openWith(this.title || 'Lesson snippet', this.src); }
+      reset() { this.edited = null; this.editing = false; }
     },
     template: `
     <div class="code-sample">
@@ -181,7 +180,6 @@
           <button v-if="changed" class="code-btn" @click="reset" title="Restore the original code">Reset</button>
           <button v-if="runnable" class="code-btn" @click="toggleEdit">{{ editing ? 'Done' : 'Edit' }}</button>
           <button class="code-btn" @click="copy">{{ copied ? 'Copied' : 'Copy' }}</button>
-          <button v-if="runnable" class="code-btn" @click="toPlayground" title="Open in the Python playground">Playground</button>
           <button v-if="runnable" class="code-btn run" :disabled="running" @click="run"><mla-icon name="play" :size="12"/> Run</button>
         </div>
         <code-editor v-if="editing" v-model="edited" :min-lines="3" :max-lines="30" @run="run" label="Edit this example" />
@@ -191,14 +189,4 @@
     </div>`
   };
 
-  // Playground helper used by "open in playground" buttons
-  MLA.playground = {
-    newFile(name, code) {
-      const s = MLA.store.state; const now = new Date().toISOString();
-      const f = { id: MLA.util.uid('f'), name: (name || 'untitled').slice(0, 60), code: code || '', createdAt: now, updatedAt: now };
-      s.playground.files.unshift(f); s.playground.active = f.id;
-      return f;
-    },
-    openWith(name, code) { this.newFile(name, code); MLA.router.navigate('/playground'); MLA.ui.toast('Opened in the playground: edit and run it freely.', 'info'); }
-  };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

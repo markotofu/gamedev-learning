@@ -12,18 +12,18 @@
     },
     methods: {
       go(p) { MLA.router.navigate(p); },
-      setGoal(t) { this.state.profile.goal = t.id; MLA.ui.toast('Goal set: ' + t.title, 'success'); }
+      setGoal(t) { this.state.profile.goal = t.id; MLA.ui.toast('Track set: ' + t.title, 'success'); }
     },
     template: `
     <div class="stack">
       <section-head title="Learning Tracks" sub="Pick a destination. The map works out every prerequisite and lines the concepts up in a sensible order. You can switch at any time; progress is shared." />
       <div class="grid cols-2">
         <div v-for="it in list" :key="it.t.id" class="card track-card" :class="{current: state.profile.goal===it.t.id}">
-          <div class="card-title"><h3><mla-icon :name="it.t.icon" :size="18"/> {{ it.t.title }}</h3><span v-if="state.profile.goal===it.t.id" class="chip accent tiny">your goal</span></div>
+          <div class="card-title"><h3><mla-icon :name="it.t.icon" :size="18"/> {{ it.t.title }}</h3><span v-if="state.profile.goal===it.t.id" class="chip accent tiny">your track</span></div>
           <p class="small muted">{{ it.t.desc }}</p>
           <div class="tiny dim mb">{{ it.pr.total }} concepts · about {{ Math.round(it.pr.ids.reduce((s,id)=>s+P.concept(id).minutes,0)/60) }} hours of lessons{{ it.t.level ? ' · ' + it.t.level : '' }}</div>
           <mla-progress :value="it.pr.pct" :extra="it.pr.knownPct" :label="it.pr.done + '/' + it.pr.total + ' completed' + (it.pr.known ? ' · ' + it.pr.known + ' known' : '')" />
-          <div class="btn-row mt"><button class="btn sm" @click="go('/track/'+it.t.id)">View path</button><button v-if="state.profile.goal!==it.t.id" class="btn sm primary" @click="setGoal(it.t)">Set as my goal</button></div>
+          <div class="btn-row mt"><button class="btn sm" @click="go('/track/'+it.t.id)">View path</button><button v-if="state.profile.goal!==it.t.id" class="btn sm primary" @click="setGoal(it.t)">Follow this track</button></div>
         </div>
       </div>
     </div>`
@@ -49,7 +49,7 @@
     <div v-else class="stack">
       <button class="btn ghost sm" style="align-self:flex-start" @click="go('/tracks')"><mla-icon name="arrowLeft" :size="16"/> All tracks</button>
       <section-head :title="t.title" :sub="t.desc">
-        <button class="btn" :class="isGoal ? '' : 'primary'" @click="toggleGoal">{{ isGoal ? 'Clear goal' : 'Set as my goal' }}</button>
+        <button class="btn" :class="isGoal ? '' : 'primary'" @click="toggleGoal">{{ isGoal ? 'Stop following this track' : 'Follow this track' }}</button>
         <button v-if="nextStep" class="btn primary" @click="go('/concept/'+nextStep.c.id)"><mla-icon name="play" :size="16"/> {{ pr.done || pr.known ? 'Continue' : 'Start' }}</button>
       </section-head>
       <mla-progress :value="pr.pct" :extra="pr.knownPct" :label="pr.done + ' of ' + pr.total + ' concepts completed' + (pr.known ? ' · ' + pr.known + ' known' : '')" />

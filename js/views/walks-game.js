@@ -738,8 +738,8 @@
         'act(state)    # walk the route, run at the player, or strike'
       ],
       nodes: [
-        { id: 'sense', label: ['Sense: the distance to the player', 'and the line of sight'], why: 'Every decision this frame uses what the guard can perceive now, so sensing comes first.' },
-        { id: 'q1', label: ['Patrolling, and it sees the player?'], kind: 'dec', why: 'A patrolling guard has one way out: seeing the player, within the view distance and with a clear line of sight.' },
+        { id: 'sense', label: ['Sense: how far the player is,', 'and whether the guard sees it'], why: 'Every decision this frame uses what the guard can perceive now, so sensing comes first.' },
+        { id: 'q1', label: ['Patrolling, and it', 'sees the player?'], kind: 'dec', why: 'A patrolling guard has one way out: seeing the player, within the view distance and with a clear line of sight.' },
         { id: 'q2', label: ['Chasing, and the player', 'within reach?'], kind: 'dec', why: 'A chasing guard that has closed in far enough starts to strike.' },
         { id: 'q3', label: ['Chasing, and unseen for', '2 seconds?'], kind: 'dec', why: 'A chasing guard that has lost sight of the player for long enough gives up and goes back to its route.' },
         { id: 'q4', label: ['Attacking, and the player', 'out of reach?'], kind: 'dec', why: 'An attacking guard goes back to chasing when the player steps out of reach.' },
