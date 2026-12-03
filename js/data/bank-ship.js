@@ -100,6 +100,18 @@
         explain: "An enemy appearing on top of the player feels unfair." },
       { type: 'tf', q: "A combo multiplier resets when the next kill comes later than the combo window.", answer: true,
         explain: "That is what makes quick kills worth more." }
+    ],
+    'industry-practices': [
+      { type: 'mcq', q: "In which phase does a game have every feature in place, however rough?",
+        options: ["Alpha", "Beta", "Prototype", "Vertical slice"], answer: 0,
+        explain: "Alpha means feature complete; beta means content complete, with the work turning to bugs and polish." },
+      { type: 'tf', q: "A greybox level uses untextured shapes so that its layout can be tested before any art is made for it.", answer: true,
+        explain: "Changing a layout of grey cubes takes minutes; changing a finished, decorated level takes days." },
+      { type: 'mcq', q: "A rare crash in the tutorial and a frequent cosmetic glitch in a secret room: which is usually fixed first?",
+        options: ["The crash: its severity is high and every player passes the tutorial", "The glitch, because it happens more often", "Whichever was reported first", "Neither, until beta"], answer: 0,
+        explain: "Severity and how many players meet a bug both raise its priority." },
+      { type: 'fill', q: "A team's tasks add up to 40 days, and its records show projects take about 25% longer than their estimates. How many days should it plan for?", answer: ["50"],
+        explain: "40 × 1.25 = 50 days, or cut a fifth of the scope to keep the 40-day date." }
     ]
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

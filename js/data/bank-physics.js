@@ -43,7 +43,10 @@
         explain: "Maximum is stronger than Minimum, so the larger value, 0.8, is used." },
       { type: 'mcq', q: "What does Collision.relativeVelocity tell you in OnCollisionEnter?",
         options: ["How fast the two colliders met, relative to each other", "The velocity of the scene's camera", "The speed of the slower object", "The velocity after the collision is resolved"], answer: 0,
-        explain: "It is the relative speed of the two colliders at the moment of impact, useful for damage or sounds that depend on how hard something hit." }
+        explain: "It is the relative speed of the two colliders at the moment of impact, useful for damage or sounds that depend on how hard something hit." },
+      { type: 'mcq', q: "Why is a player's hurtbox often a little smaller than its sprite?",
+        options: ["So that shots that only graze the edge miss, which feels fair", "To make collisions cheaper", "Because triggers must be smaller than colliders", "So that the player cannot pick up items"], answer: 0,
+        explain: "Players remember the hits they did not deserve; a slightly smaller hurtbox turns near misses into misses." }
     ],
     'raycasts': [
       { type: 'mcq', q: "Which call turns a mouse position into a ray from the camera?",

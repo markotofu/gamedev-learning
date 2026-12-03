@@ -14,7 +14,10 @@
         explain: "Play restarts the clip. PlayOneShot is the call that lets copies overlap." },
       { type: 'mcq', q: "An Audio Source with Linear rolloff has Min Distance 2 and Max Distance 12. What is its volume factor 7 m from the listener?",
         options: ["0.5", "0.29", "0.58", "0"], answer: 0,
-        explain: "(12 − 7) / (12 − 2) = 5 / 10 = 0.5." }
+        explain: "(12 − 7) / (12 − 2) = 5 / 10 = 0.5." },
+      { type: 'mcq', q: "Why play a footstep clip with a small random change of pitch each time?",
+        options: ["So that repeated steps do not sound mechanical", "To save memory", "To make the steps louder", "Because 3D sound needs it"], answer: 0,
+        explain: "Identical repeats are easy to hear; a few percent of variation, or several clips, hides them." }
     ],
     'character-controller': [
       { type: 'mcq', q: "What does CharacterController.Move expect as its argument?",
@@ -26,7 +29,10 @@
         explain: "The press waits for up to the buffer time, and the jump starts as soon as the character is grounded." },
       { type: 'mcq', q: "A character running at 8 m/s decelerates at 16 m/s² after the stick is let go. About how far does it slide?",
         options: ["2 m", "0.5 m", "4 m", "8 m"], answer: 0,
-        explain: "top² / (2 × deceleration) = 64 / 32 = 2 m." }
+        explain: "top² / (2 × deceleration) = 64 / 32 = 2 m." },
+      { type: 'mcq', q: "Why do many platformers use gravity two to three times stronger than real gravity?",
+        options: ["With the jump speed raised to keep the height, jumps take less time and feel snappier", "Real gravity cannot be set in Unity", "It saves physics time", "It makes jumps higher"], answer: 0,
+        explain: "At the same height, the time in the air shrinks with the square root of gravity: a 1.5 m jump takes 1.11 s with real gravity and 0.69 s at 25 m/s²." }
     ],
     'cameras-cinemachine': [
       { type: 'fill', q: "A pixel-art game uses 16 pixels per unit and is drawn 320 pixels tall. What orthographic Size shows exactly that?", answer: ["10"],
@@ -38,7 +44,9 @@
         explain: "The Brain applies the live shot to the Unity camera every frame, so the camera's own fields are locked." },
       { type: 'mcq', q: "A camera has a dead zone 2 units to each side of its focus. The target moves from 0.5 units right of the focus to 3 units right. How far does the camera move?",
         options: ["1 unit to the right", "3 units to the right", "2.5 units to the right", "It does not move"], answer: 0,
-        explain: "The target passes the edge at 2 by 1 unit, so the camera moves 1 unit to keep it on the edge." }
+        explain: "The target passes the edge at 2 by 1 unit, so the camera moves 1 unit to keep it on the edge." },
+      { type: 'tf', q: "Widening the camera's field of view a little while sprinting makes the player feel faster than they are.", answer: true,
+        explain: "More of the world rushes past at the edges of a wider view, which players read as speed." }
     ],
     'ui-basics': [
       { type: 'mcq', q: "Which Canvas Render Mode draws the UI on top of everything, at the size of the screen?",
@@ -74,7 +82,10 @@
         explain: "Multiplying by the same factor each level outgrows any fixed power of the level in the end." },
       { type: 'mcq', q: "Weapon A does 50 damage twice a second; weapon B does 25 damage four times a second. Against 100 HP, which kills faster?",
         options: ["A: two hits, 0.5 s", "B: four hits, 0.75 s", "Both take the same time", "Neither, they have the same DPS"], answer: 0,
-        explain: "A needs 2 hits, (2 − 1) / 2 = 0.5 s; B needs 4, (4 − 1) / 4 = 0.75 s, although both do 100 damage per second." }
+        explain: "A needs 2 hits, (2 − 1) / 2 = 0.5 s; B needs 4, (4 − 1) / 4 = 0.75 s, although both do 100 damage per second." },
+      { type: 'mcq', q: "In a racing game, opponents slow down when far ahead of the player and speed up when far behind. What is this called?",
+        options: ["Rubber banding", "Dynamic batching", "A pity timer", "Interpolation"], answer: 0,
+        explain: "Like a stretched rubber band, the gap pulls itself closed, which keeps races close." }
     ],
     'animation-animator': [
       { type: 'mcq', q: "Which window shows an Animator Controller's states and transitions?",
@@ -86,7 +97,9 @@
         explain: "Keep the ids in static readonly fields and pass them to SetFloat, SetBool and SetTrigger." },
       { type: 'mcq', q: "Where does a footstep sound that must play when a foot touches the ground belong?",
         options: ["An Animation Event on the frames where the feet land", "A timer in Update", "A transition condition", "The Animator's Speed parameter"], answer: 0,
-        explain: "An event on the clip stays in step with the animation at any speed." }
+        explain: "An event on the clip stays in step with the animation at any speed." },
+      { type: 'tf', q: "Hit stop freezes the attacker and the victim for a few hundredths of a second when a heavy blow lands.", answer: true,
+        explain: "The short pause makes the hit feel solid; at 60 frames per second it typically lasts 2 to 6 frames." }
     ],
     'enemy-state-machines': [
       { type: 'mcq', q: "An enemy chases the player's exact position through walls after losing sight. Why does that feel unfair?",
@@ -98,7 +111,10 @@
         explain: "Seek arrives at full speed and overshoots; arrive slows down inside its radius and stops." },
       { type: 'mcq', q: "What does the F.E.A.R. talk say its characters' state machine had?",
         options: ["Only three states, with A* planning sequences of actions", "Hundreds of states, one per behaviour", "No states at all", "A behaviour tree in place of states"], answer: 0,
-        explain: "Orkin's GDC 2006 talk describes three states, Goto, Animate and UseSmartObject, with a planner choosing the actions." }
+        explain: "Orkin's GDC 2006 talk describes three states, Goto, Animate and UseSmartObject, with a planner choosing the actions." },
+      { type: 'mcq', q: "Five enemies surround the player. What usually makes the fight feel fair?",
+        options: ["Only one or two attack at a time, each after a visible wind-up", "All five attack at once, as real opponents would", "They attack only from behind", "They never miss"], answer: 0,
+        explain: "Taking turns and telegraphing every attack let the player read and answer each one." }
     ],
     'pathfinding-astar': [
       { type: 'fill', q: "On a four-way grid, a cell is 3 columns and 4 rows away from the goal. What is its Manhattan distance?", answer: ["7"],
@@ -123,6 +139,42 @@
       { type: 'mcq', q: "Which component joins two parts of a NavMesh across a gap that agents should jump?",
         options: ["NavMesh Link", "NavMesh Obstacle", "NavMesh Surface", "Rigidbody"], answer: 0,
         explain: "A link lets agents cross between places the bake left apart." }
+    ],
+    'ui-toolkit-menus': [
+      { type: 'mcq', q: "In UI Toolkit, which file says how a button looks: its size, colour and font?",
+        options: ["The USS style sheet", "The UXML file", "The UIDocument component", "The Canvas Scaler"], answer: 0,
+        explain: "UXML holds the structure and USS the style, much as HTML and CSS do on a web page." },
+      { type: 'fill', q: "A row 1000 pixels wide holds two buttons of 200 pixels with flex-grow 0 and one spacer with basis 0 and flex-grow 1. How wide is the spacer?", answer: ["600"],
+        explain: "The free space is 1000 − 400 = 600, and the spacer is the only child that grows." },
+      { type: 'tf', q: "In UI Toolkit, children are laid out in a row from left to right unless you say otherwise.", answer: false,
+        explain: "The default flex-direction is column, from top to bottom." },
+      { type: 'mcq', q: "A player opens Pause, then Settings, then Controls, and presses Back twice. With a stack of screens, where are they?",
+        options: ["Pause", "Settings", "Controls", "Back in the game"], answer: 0,
+        explain: "Each Back pops one screen: Controls, then Settings, which leaves Pause on top." }
+    ],
+    'items-inventory': [
+      { type: 'mcq', q: "Twelve potions in a player's inventory are best stored as:",
+        options: ["One reference to the Potion asset and a count of 12", "Twelve copies of the Potion asset", "Twelve GameObjects hidden in the scene", "The word potion written twelve times"], answer: 0,
+        explain: "A definition shared by all potions, plus a count, is the whole of a stack." },
+      { type: 'fill', q: "A slot inventory holds a potion stack of 3, and potions stack to 5. The player picks up 4 potions and there are no empty slots. How many stay on the ground?", answer: ["2"],
+        explain: "The stack of 3 is topped up to 5, which takes 2 potions, and nothing else fits." },
+      { type: 'tf', q: "Renaming an item's id after release can make the item vanish from old save files.", answer: true,
+        explain: "Saves store ids; an id the game no longer knows cannot be looked up when loading." },
+      { type: 'mcq', q: "The base speed is 5, a pair of boots gives +1, and two buffs give +10% and +20%, added together. What is the final speed?",
+        options: ["7.8", "7.92", "6.5", "8.1"], answer: 0,
+        explain: "(5 + 1) × (1 + 30 / 100) = 6 × 1.3 = 7.8. Multiplying the buffs one by one would give 7.92." }
+    ],
+    'procedural-maps': [
+      { type: 'mcq', q: "Which kind of generator suits a dungeon of separate rooms joined by passages?",
+        options: ["Rooms and corridors", "Perlin noise", "A cellular automaton", "A random walk"], answer: 0,
+        explain: "Placing rectangles and joining them with corridors gives clear rooms; the others give caves, tunnels or terrain." },
+      { type: 'tf', q: "Two players who type in the same seed get the same generated map, as long as the generator uses its own random generator made from that seed.", answer: true,
+        explain: "A seeded generator replays the same sequence of numbers, so the same rules build the same map." },
+      { type: 'fill', q: "A cave map has regions of 180, 25 and 9 floor cells. How many floor cells are left after the generator keeps only the largest region?", answer: ["180"],
+        explain: "The two pockets, 25 + 9 = 34 cells, are filled with wall." },
+      { type: 'mcq', q: "Why add an offset chosen from the seed to the coordinates passed to Mathf.PerlinNoise?",
+        options: ["Perlin noise has no seed, so the offset makes each seed give a different terrain", "To make the noise smoother", "To keep its values between 0 and 1", "To make it faster"], answer: 0,
+        explain: "The same coordinates always give the same noise, so moving to another part of the plane is how a seed changes the map." }
     ]
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

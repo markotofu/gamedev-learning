@@ -43,7 +43,7 @@ K capstone checkpoints.
 The colours are ML Atlas's, already checked for contrast in all six themes. A branch is added when its first lesson
 is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a recommended prerequisite (`softPrereqs`).
 
-## Lessons (59)
+## Lessons (63)
 
 ### Start Here
 
@@ -114,10 +114,13 @@ is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a reco
 | cameras-cinemachine | Cameras and Cinemachine | 2 | transforms-hierarchy, interpolation-easing (rotations-quaternions is linked from the text: a recommended prerequisite must sit earlier in the tree) | Smoothed follow, dead zones, CinemachineCamera (Cinemachine 3) | D, S, CS |
 | ui-basics | UI: HUD and Menus | 2 | scenes, cs-events | Canvas, Rect Transform anchors, TextMeshPro, buttons, a health bar (uGUI) | S, Dg |
 | game-state-saving | Game State, Pausing and Saving | 2 | scriptable-objects, cs-collections | A game-state machine, Time.timeScale, JSON saves with a version number | W, Pr |
+| ui-toolkit-menus | Menus, Settings and UI Toolkit | 2 | ui-basics, game-state-saving; soft: audio, input-system | uGUI or UI Toolkit (Unity 6.4's recommendation), UXML and USS, flexbox, a stack of screens, saved settings, gamepad navigation, world-space bars, accessibility | Dg, Pr |
+| items-inventory | Items and Inventories | 2 | scriptable-objects, cs-events, game-state-saving; soft: colliders-triggers, ui-basics, randomness | Item definitions and stacks, slot inventories, stat modifiers, pickups, saving by id | Dg, Pr |
 | balance-curves | Damage, XP and Difficulty Curves | 2 | randomness, scriptable-objects | Curve shapes for XP and damage, time to kill, balance tables | C, D, DS |
 | animation-animator | Animation and the Animator | 2 | gameobjects-components | Clips, sprite-sheet animation, Animator states, parameters and transitions | Dg, S |
 | enemy-state-machines | Enemy AI with State Machines | 2 | cs-classes, vectors, monobehaviour-lifecycle; soft: cs-inheritance-interfaces | Patrol, chase and attack states, steering and arriving | W, D, CS |
 | pathfinding-astar | A* Pathfinding on a Grid | 3 | enemy-state-machines | Open and closed sets, heuristics, rebuilding the path | W, D, C, CS |
+| procedural-maps | Procedural Maps: Caves, Rooms and Noise | 2 | randomness, cs-collections, prefabs; soft: sprites-tilemaps | Random walks, cellular automata, rooms and corridors, noise, hand-made chunks; flood-fill checks; a Tilemap generator | D, Pr |
 | navmesh | NavMesh Navigation | 2 | colliders-triggers, enemy-state-machines; soft: pathfinding-astar | NavMeshSurface, NavMeshAgent, obstacles (AI Navigation package) | S |
 
 ### Graphics
@@ -141,6 +144,7 @@ is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a reco
 | playtesting-telemetry | Playtesting with Numbers | 2 | debugging; soft: game-state-saving | Logging play sessions and reading them with pandas | DS, C, Pr |
 | builds | Builds for Each Platform | 2 | scenes | Build Profiles, Windows and Web builds, the settings that matter | S |
 | unity-tests | Tests with the Unity Test Framework | 3 | debugging, cs-classes | Edit Mode and Play Mode tests for game rules | S |
+| industry-practices | Industry Practices: How Game Teams Work | 2 | version-control, builds; soft: playtesting-telemetry, unity-tests | Production phases, prototypes and greyboxes, scope and estimates, folders and naming, reviews and CI, bug reports | Dg, Pr |
 | capstone-platformer | Capstone: A 2D Platformer | 3 | character-controller, physics-2d, sprites-tilemaps, ui-basics, game-state-saving, enemy-state-machines, builds | Movement, collisions, enemies, UI, saving, a build | K, P |
 | capstone-arena | Capstone: A 3D Arena Game | 3 | character-controller, cameras-cinemachine, navmesh, ui-basics, audio, particles, builds | Movement, camera, enemies, waves, effects, a build | K, P |
 
@@ -161,6 +165,45 @@ Each capstone checkpoint has its own practice problem.
   Terrain, Addressables, XR, DOTS and ECS, localisation, Android builds (the Android module is not installed),
   ML-Agents.
 
+## Additions on 4 December 2026
+
+The owner asked to check that the course covers randomized map generation, items, UI and industry practices, and to
+add what was missing. Map generation had no lesson at all; the other three were covered in parts (ScriptableObjects,
+a stacking problem, loot tables; a uGUI HUD and pause menu; version control, tests, builds and playtesting). Four
+lessons were added, each with a Python sample whose numbers come from a real run, a predict-first question, a C# script
+checked against the 6.4 scripting reference, a quiz, a practice problem, bank questions and four glossary terms:
+
+- **procedural-maps** (Gameplay Systems): five ways to make a grid, a cellular-automaton cave, flood-fill checks, a
+  Tilemap generator, and the `cave-gen` demo.
+- **items-inventory** (Gameplay Systems): definitions and stacks (the `item-data` diagram), three ways to define
+  items, four kinds of inventory, stat modifiers, saving by id.
+- **ui-toolkit-menus** (Gameplay Systems): the Unity 6.4 manual recommends uGUI for runtime UI and UI Toolkit for
+  editor tools; UXML, USS and the `ui-toolkit` diagram, flexbox, a stack of screens, saved settings, gamepad
+  navigation, health bars over enemies, accessibility.
+- **industry-practices** (Shipping): the `dev-phases` diagram, prototypes and greyboxes, scope and a simulation of
+  estimates, folders, names and code conventions, reviews and CI, bug reports.
+
+The goal "Add menus, saving and enemies" became two goals, "Add menus, items and saving" and "Add enemies and random
+levels", so there are thirteen. How do I…? gained seven tasks (inventory, menus and settings, health bars over enemies,
+random levels, planning and scope, organising a project, working with others) and links from older ones. Still not
+covered: multiplayer and networking, VFX Graph, Timeline, Terrain in depth, Addressables, XR, DOTS and ECS,
+localisation beyond a mention, Android builds and ML-Agents; melee, knockback and dialogue lessons are planned in a
+separate session.
+
+### Unrealistic on purpose (4 December 2026)
+
+The owner asked for the things games do that are unrealistic but feel better, each in its own place. Thirteen lessons
+now have a text section titled "Unrealistic on purpose": character-controller (game gravity, heavier falls, a hang at
+the top, a capped fall, air control, quick turns, corner correction; with the sample "Four jumps of the same height"
+and the controller script extended to match), physics-2d (one-way platforms), colliders-triggers (generous hitboxes),
+trig-aiming (aim assist), enemy-state-machines (telegraphs, attack turns, reaction time), balance-curves (a generous
+last sliver, dynamic difficulty, rubber banding), animation-animator (input first, anticipation, hit stop, with a
+HitStop script), audio (loud cues, pitch variety, ducking), particles, lights-shadows (a shadow straight down),
+game-state-saving (checkpoints, slow motion), cameras-cinemachine (look-ahead, shake, a wider view at speed) and
+items-inventory (magnet pickups, bottomless bags). procedural-maps gained a fairness rule and ui-toolkit-menus a note
+on UI that knows more than a person could. How do I…? has a Game feel group whose task links every one, and four
+glossary terms and eight bank questions came with them.
+
 ## Around the lessons
 
 - **Tracks:** "Your first 2D game" (goal: capstone-platformer), "Your first 3D game" (goal: capstone-arena),
@@ -180,7 +223,7 @@ Each capstone checkpoint has its own practice problem.
 - **Walkthroughs on the learner's own data:** sort and sweep on the learner's points (`points2`, collisions) and
   smoothing the learner's frame times (`xy`, profiling-performance).
 - **Python Playground:** removed on 3 December 2026 at the owner's request; lesson samples stay editable and runnable
-  in place. Beginners now follow twelve learning goals (`js/data/goals.js`) and the How do I…? index (`js/data/howto.js`).
+  in place. Beginners now follow the learning goals (`js/data/goals.js`) and the How do I…? index (`js/data/howto.js`).
 - **Placement test:** `BRANCHES` = start, csharp, math, unity, physics, with `POOL` entries for every beginner and
   intermediate lesson in them, kept in step batch by batch. A lesson that nothing else in the test builds on is marked
   only by its own right answer, so its first `POOL` question is a typed answer where it has one, and `MAX` is 18 (the

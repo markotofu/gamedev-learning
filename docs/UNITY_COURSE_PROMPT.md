@@ -1,7 +1,7 @@
 # Brief: a Unity game-development course built on the course template
 
 > Note, 3 December 2026: the owner asked to remove the Python Playground, so skip its templates (section 4). Lesson
-> samples stay editable and runnable in place. Navigation for beginners now comes from `js/data/goals.js` (twelve
+> samples stay editable and runnable in place. Navigation for beginners now comes from `js/data/goals.js` (thirteen
 > learning goals) and `js/data/howto.js` (How do I…?); add new lessons to a goal and to the tasks they teach. ML Atlas's
 > example demos and walkthroughs were deleted; the course's own are in `demos-game.js`, `diagrams.js` and `walks-game.js`.
 

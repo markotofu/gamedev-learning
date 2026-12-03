@@ -2,9 +2,63 @@
 
 Newest first. Read the first section when resuming work.
 
+## Random maps, items, menus and industry practices (4 December 2026)
+
+Committed on top of `a8c47bf`, and both commits pushed to GitHub on 4 December.
+
+- **What was checked.** The owner asked whether the course covers randomized map generation, items, UI and industry
+  practices. Map generation had no lesson. The other three were covered in parts: ScriptableObjects, the
+  `inventory-stacks` problem and loot tables; a uGUI HUD with a pause menu; and version control, tests, builds and
+  playtesting.
+- **Four new lessons (63 in all):** `procedural-maps`, `items-inventory` and `ui-toolkit-menus` in Gameplay Systems,
+  and `industry-practices` in Shipping. Each has a Python sample with real numbers and a predict-first question, a C#
+  script, a quiz, a practice problem (`cave-step`, `stat-modifiers`, `flex-sizes`, `naming-check`), four bank
+  questions and four glossary terms. Facts checked on docs.unity3d.com for 6000.4: the manual's UI comparison
+  recommends uGUI for runtime UI and UI Toolkit for editor tools; UI Toolkit lays out with Yoga, whose default
+  direction is column; PanelSettings has a WorldSpace render mode; `Mathf.PerlinNoise` has no seed;
+  `Collider2D.CompositeOperation` (Merge) replaces the old Used By Composite; `OnPostprocessAllAssets` takes a fifth
+  argument, `didDomainReload`. Every other API name used was also checked, in the scripting reference or in the uGUI
+  2.0 and Input System 1.19 package docs.
+- **New visuals:** the `cave-gen` demo (seed, fill and smoothing sliders, with unreachable pockets in amber; it opens
+  on seed 10, one large cave and four small pockets), and the diagrams `item-data`, `ui-toolkit` and `dev-phases`.
+  Their labels fit with Verdana forced.
+- **Goals: thirteen.** "Add menus, saving and enemies" became "Add menus, items and saving" (id `game-systems` kept)
+  and "Add enemies and random levels" (`enemies-levels`); `industry-practices` closes "Test, measure and ship".
+- **How do I…?: 41 tasks.** New: inventory, menus and settings, health bars over enemies, random levels, planning
+  and scope, organising a project, working with others, and a **Game feel** group with one task that links every
+  "Unrealistic on purpose" section. Pickups, loot, tile levels, the HUD, debugging, builds, jump, the camera,
+  hitboxes, aim, hit effects and sound now link to the new sections.
+- **Unrealistic on purpose** (asked for later the same day): the tricks games use because they feel better than
+  reality, each in the lesson it belongs to, in a text section of that title, in 13 lessons. Highlights: the
+  controller lesson's sample "Four jumps of the same height" (a 1.5 m jump: 1.11 s in the air with real gravity, 0.69 s
+  with game gravity, 0.59 s with heavier falls, 0.74 s with a hang at the top) and its controller script, extended
+  with `fallMultiplier`, `apexSpeed` and `maxFallSpeed`; a `HitStop` script with `WaitForSecondsRealtime` in the
+  animation lesson; one-way platforms, generous hitboxes, aim assist, telegraphs and attack turns, rubber banding,
+  ducking with mixer snapshots, a shadow straight down, slow motion with `Time.fixedDeltaTime` scaled, magnet pickups.
+  `docs/CONTENT_GUIDE.md` asks future lessons to keep the same section title. Four glossary terms (Hurtbox, Aim
+  assist, Telegraph, Rubber banding) and eight bank questions. The Audio Mixer's Duck Volume effect is not named,
+  because no 6.4 manual page for it was found; the lesson uses snapshots, which are documented.
+- **Checks:** `npm test` passes (9 suites), `npm run test:e2e` passes 16 of 16, and `node tools/check-links.js`
+  finds all 313 links working.
+- **The two sessions started on 3 December** both stopped at the account's usage limit. "Write lessons on melee,
+  knockback and dialogue" (branch `claude/funny-wright-2b9dd8`) had changed nothing. "Make the densest lessons easier
+  to read" (branch `claude/inspiring-easley-9169e6`) had uncommitted edits in `concepts-gfx.js`, `concepts-play.js`,
+  `concepts-ship.js` and `concepts-unity.js` in its own worktree. Both branches start from `a8c47bf`, without
+  today's work, so merging them later meets these changes in `concepts-play.js`, `concepts-gfx.js`, `concepts-ship.js`,
+  `goals.js`, `howto.js`, the banks, the glossary and `catalog.js` (rebuild it after merging).
+
+### For next time (needs the owner)
+
+1. **GitHub Pages source** to GitHub Actions, and the **Node 20 actions** update, as listed in the next section.
+2. **Screenshots (6):** the two that need downloads (Cinemachine 3, the Unity extension for VS Code), and four new
+   ones that need only the screenshot project and desktop control: the UI Builder with the menu, a Potion ItemData
+   asset, a generated cave on a Tilemap, and a greybox level (`docs/SCREENSHOTS.md`).
+3. **Resume or close the two stopped sessions.** Each needs a message to continue; the melee one should also take in
+   today's commit first, since it adds to the same goals and How do I tasks.
+
 ## Beginner navigation, How do I…?, no playground (3 December 2026)
 
-Not committed: everything below sits in the working tree on top of `e7a0d40`.
+Committed as `a8c47bf`.
 
 - **Learning goals** (`js/data/goals.js`): twelve milestones from "Get Unity running" to "Finish a whole game". Every
   lesson is in exactly one goal, and the content test checks that no lesson needs a lesson from a later goal, so the goal
@@ -37,14 +91,13 @@ Not committed: everything below sits in the working tree on top of `e7a0d40`.
 
 ### For next time (needs the owner)
 
-1. **Commit and push** this work (nothing is committed).
-2. **GitHub Pages source**: the site at markotofu.github.io/gamedev-learning is served straight from the branch, so the
+1. **GitHub Pages source**: the site at markotofu.github.io/gamedev-learning is served straight from the branch, so the
    deploy job (static lesson pages, precompiled templates, the strict CSP) never ran. In the repository's Settings, Pages,
    set the source to **GitHub Actions**. The last CI run failed in Browser tests (and the report-only visual job); after
    the next push, the annotations name the failing test if it still fails.
-3. **GitHub Actions on Node 20** are deprecated; updating `actions/checkout`, `actions/setup-node` and
+2. **GitHub Actions on Node 20** are deprecated; updating `actions/checkout`, `actions/setup-node` and
    `actions/upload-artifact` to versions on Node 24 needs a check of what is current.
-4. **Two screenshots** need downloads: Cinemachine 3 (cameras-cinemachine) and the Unity extension for VS Code
+3. **Two screenshots** need downloads: Cinemachine 3 (cameras-cinemachine) and the Unity extension for VS Code
    (debugging), both with computer use in a chat that has it.
 
 Also done in this session: ML Atlas's unused examples are deleted (28 canvas demos, 26 diagrams including a dead

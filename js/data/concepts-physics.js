@@ -464,7 +464,13 @@ for ball_mode in ["Average", "Maximum"]:
     print(f"ball Bounce Combine {ball_mode:7}: bounciness used {e:.2f}, rebound {rebound:.2f} m")
 print("ice (0.05, Minimum) on rubber (0.9, Maximum): friction", combine(0.05, "Minimum", 0.9, "Maximum"))`, after: `On the default floor, Average halves the ball's 0.6 to 0.3, and the ball comes back to only 0.18 m, a tenth of its drop. Set the ball's Bounce Combine to Maximum, and it wins over the floor's Average: 0.6 is used, and the ball rises to 0.72 m. In the same way, rubber set to Maximum gives its own high friction to whatever it touches, even ice set to Minimum.`, predict: { type: 'mcq', q: 'A ball with Bounciness 0.6 and Bounce Combine Average is dropped from 2 m onto a floor with the default material: Bounciness 0, Bounce Combine Average. How high does it bounce?', options: ['0.18 m', '0.72 m', '1.2 m', 'Not at all'], answer: 0, explain: 'Average combines 0.6 and 0 into 0.3. The rebound speed is 0.3 of the impact speed, so the height is 0.3² = 0.09 of the drop: 0.18 m.', expect: ['ball Bounce Combine Average: bounciness used 0.30, rebound 0.18 m'] } },
       { type: 'text', title: 'Which layers meet', md: `Every GameObject is on one **layer** (the Layer drop-down at the top of the Inspector). The **Layer Collision Matrix**, in **Edit > Project Settings > Physics > Settings** on the Shared tab, has a tick box for every pair of layers: untick Player against PlayerBullets, and the player's own bullets pass through the player without a collision or a trigger message, at no cost. [The layers lesson](#/concept/layers-masks) shows how layers also filter raycasts.` },
-      { type: 'image', title: "The Layer Collision Matrix", src: 'assets/images/unity/colliders-layer-matrix.png', alt: "Project Settings open at Physics Settings, on the Shared tab, with the Layer Collision Matrix expanded: a triangle of tick boxes for the layers Default, TransparentFX, Ignore Raycast, Water, UI, Player and PlayerBullets, all ticked except Player against PlayerBullets.", after: `Each tick box is one pair of layers, so the grid is a triangle. Player against PlayerBullets is unticked, so the player's own bullets fly through the player. Player and PlayerBullets were added in the Layers list of Tags and Layers.` }
+      { type: 'image', title: "The Layer Collision Matrix", src: 'assets/images/unity/colliders-layer-matrix.png', alt: "Project Settings open at Physics Settings, on the Shared tab, with the Layer Collision Matrix expanded: a triangle of tick boxes for the layers Default, TransparentFX, Ignore Raycast, Water, UI, Player and PlayerBullets, all ticked except Player against PlayerBullets.", after: `Each tick box is one pair of layers, so the grid is a triangle. Player against PlayerBullets is unticked, so the player's own bullets fly through the player. Player and PlayerBullets were added in the Layers list of Tags and Layers.` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `Colliders rarely match what players see, and the differences lean the player's way:
+
+- **A smaller hurtbox for the player**: the collider in which the player can be hit is a little smaller than the sprite or model, so a bullet that grazes the edge misses. Players remember the hits they did not deserve, not the ones that missed by luck.
+- **Bigger triggers for good things**: pickups, things to interact with and the player's own attacks get triggers larger than they look, so that a near miss still counts.
+- **Rounded characters**: a capsule collider slides over small bumps and off the corners of ledges that would catch a box.
+- **Friends pass through**: untick the pair of the player's layer and an Allies layer in the Layer Collision Matrix, so that companions never block a corridor.` }
     ],
     when: `- Use triggers for areas that react without blocking: pickups, checkpoints, doors that open, damage zones.
 - Use collision messages for impacts: landing, hitting, breaking things above a speed.
@@ -972,6 +978,12 @@ public class Platformer2D : MonoBehaviour
         body.linearVelocity = v;
     }
 }` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `2D games break physics in ways players expect:
+
+- **One-way platforms**: the player jumps up through a platform from below and lands on top of it. A **Platform Effector 2D** on the platform, with **Used By Effector** ticked on its collider, makes it solid from one side only.
+- **A gravity scale above 1** for the player, as above, often raised further while falling.
+- **No bounce and no spin**: the player's Rigidbody 2D has its rotation frozen and a Physics Material 2D with no bounciness, so that it lands like a character rather than a crate.
+- **No friction against walls**: a Physics Material 2D with zero friction on the player, so that pushing into a wall in mid-air does not hold it there.` },
       { type: 'check', question: { type: 'mcq', q: 'A player with a Rigidbody2D and a Box Collider 2D walks into a coin that has a Sphere Collider with Is Trigger ticked. The coin\'s script has OnTriggerEnter2D. What happens?', options: ['Nothing: the coin\'s collider is 3D, and 2D and 3D physics never meet', 'OnTriggerEnter2D runs', 'OnTriggerEnter runs instead', 'The player is blocked by the coin'], answer: 0, explain: 'The coin needs a 2D collider, such as a Circle Collider 2D, to take part in 2D physics.' } }
     ],
     when: `- Use 2D physics for every 2D game: platformers, top-down games, puzzle games with sprites.

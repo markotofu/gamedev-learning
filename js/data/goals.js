@@ -1,4 +1,4 @@
-/* Learning goals: twelve milestones, from installing Unity to finishing a whole game. Each is a few lessons long and ends
+/* Learning goals: thirteen milestones, from installing Unity to finishing a whole game. Each is a few lessons long and ends
  * in something you can do. Every lesson belongs to exactly one goal, and its prerequisites sit in the same goal or an
  * earlier one (tests/content.test.js checks both), so taking the goals in order is a valid learning order for beginners.
  * The map's Goals view, the dashboard and the "Up next" recommendation follow them.
@@ -34,15 +34,18 @@
     G('bigger-scripts', 'sparkles', 'Organise bigger scripts',
       'You can keep a growing game tidy with lists and dictionaries, inheritance and interfaces, events, coroutines and ScriptableObjects.',
       ['cs-collections', 'cs-inheritance-interfaces', 'cs-events', 'coroutines', 'scriptable-objects']),
-    G('game-systems', 'target', 'Add menus, saving and enemies',
-      'Your game has a HUD and menus, saves and loads, has a difficulty you tuned with numbers, and has enemies that patrol, chase and find their way.',
-      ['ui-basics', 'game-state-saving', 'balance-curves', 'enemy-state-machines', 'pathfinding-astar', 'navmesh']),
+    G('game-systems', 'target', 'Add menus, items and saving',
+      'Your game has a HUD and menus that work with a gamepad, settings that are remembered, items in an inventory, saves and loads, and a difficulty you tuned with numbers.',
+      ['ui-basics', 'game-state-saving', 'ui-toolkit-menus', 'items-inventory', 'balance-curves']),
+    G('enemies-levels', 'route', 'Add enemies and random levels',
+      'Enemies patrol, chase and find their way around, and levels can be generated from a seed: different on every run, and checked so that every one can be finished.',
+      ['enemy-state-machines', 'pathfinding-astar', 'navmesh', 'procedural-maps']),
     G('graphics', 'palette', 'Make it look good',
       'You can set up the render pipeline, write materials and shaders, light a scene, bake light, and add particles and post-processing.',
       ['urp-basics', 'materials-shaders', 'lights-shadows', 'global-illumination', 'particles', 'post-processing']),
     G('ship', 'download', 'Test, measure and ship',
-      'Your project is under version control, measured with the Profiler, tried by players and checked by tests, and built for other people to play.',
-      ['version-control', 'profiling-performance', 'playtesting-telemetry', 'unity-tests', 'builds']),
+      'Your project is under version control, measured with the Profiler, tried by players, checked by tests and built for other people to play, and you plan and work the way game teams do.',
+      ['version-control', 'profiling-performance', 'playtesting-telemetry', 'unity-tests', 'builds', 'industry-practices']),
     G('capstone', 'trophy', 'Finish a whole game',
       'You put everything together, step by step, into a complete 2D platformer or a 3D arena game.',
       ['capstone-platformer', 'capstone-arena'])

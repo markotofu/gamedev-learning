@@ -3,7 +3,8 @@
  * deadzone, what each ForceMode does to a velocity, a raycast with its hit, a layer mask, a damped spring, coyote time and
  * jump buffering on a ledge, a follow camera with a dead zone, a difficulty curve of time to kill over 30 levels, and
  * seek and arrive steering, A* on a grid the learner can edit, diffuse and specular light on a sphere, a particle
- * emitter with its count of particles alive, and exposure and tonemapping on seven lamps. They use the canvas helpers that js/views/demos.js exports as MLA.demoKit. Each canvas
+ * emitter with its count of particles alive, exposure and tonemapping on seven lamps, and a cave grown by a cellular
+ * automaton with its unreachable pockets. They use the canvas helpers that js/views/demos.js exports as MLA.demoKit. Each canvas
  * carries its own text alternative (aria-label), and every control is a labelled slider, checkbox or button, so the
  * demos work from the keyboard. */
 (function (global) {
@@ -1369,6 +1370,101 @@
         <label>Post Exposure <b>{{ ev }}</b><input type="range" min="-3" max="3" step="0.5" v-model.number="ev"></label>
       </div>
       <p class="small muted mt">The lamps double in brightness from one row to the next. With None, every lamp from 1 up is the same flat white, and raising the exposure whitens more of them. Neutral keeps the brighter lamps apart until about 5.3 and fades their warm colour towards white as they brighten, as an overexposed photograph does. Reinhard never reaches white, so nothing clips, but the whole range looks dimmer. Lower the exposure and watch the bright lamps come back from white.</p>
+    </div>`
+  };
+
+  // 20 ---------- A cave from a cellular automaton: seed, random fill, smoothing steps and the regions left ----------
+  const CAVE = { cols: 56, rows: 30, cell: 10 };
+  function caveGrid(seed, fill, steps) {                // 1 is wall, 0 is floor; the border is always wall
+    const rnd = MLA.util.seededRng(seed), W = CAVE.cols, H = CAVE.rows;
+    let g = [];
+    for (let y = 0; y < H; y++) {
+      const row = [];
+      for (let x = 0; x < W; x++) row.push(x === 0 || y === 0 || x === W - 1 || y === H - 1 || rnd() < fill ? 1 : 0);
+      g.push(row);
+    }
+    for (let s = 0; s < steps; s++) {                   // every count reads the old grid, never the one being written
+      const next = [];
+      for (let y = 0; y < H; y++) {
+        const row = [];
+        for (let x = 0; x < W; x++) {
+          let walls = 0;
+          for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const nx = x + dx, ny = y + dy;
+            if (nx < 0 || ny < 0 || nx >= W || ny >= H || g[ny][nx]) walls++;
+          }
+          row.push(walls > 4 ? 1 : walls < 4 ? 0 : g[y][x]);
+        }
+        next.push(row);
+      }
+      g = next;
+    }
+    return g;
+  }
+  function caveRegions(g) {                             // a flood fill: the region of every floor cell, and each region's size
+    const H = g.length, W = g[0].length, id = g.map(r => r.map(() => -1)), sizes = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (g[y][x] || id[y][x] >= 0) continue;
+      const k = sizes.length, stack = [[x, y]];
+      let n = 0;
+      id[y][x] = k;
+      while (stack.length) {
+        const [cx, cy] = stack.pop();
+        n++;
+        for (const [nx, ny] of [[cx + 1, cy], [cx - 1, cy], [cx, cy + 1], [cx, cy - 1]]) {
+          if (nx >= 0 && ny >= 0 && nx < W && ny < H && !g[ny][nx] && id[ny][nx] < 0) { id[ny][nx] = k; stack.push([nx, ny]); }
+        }
+      }
+      sizes.push(n);
+    }
+    let main = -1;
+    sizes.forEach((n, k) => { if (main < 0 || n > sizes[main]) main = k; });
+    return { id, sizes, main };
+  }
+  C['demo-cave-gen'] = {
+    mixins: [redrawOnChange],
+    data() { return { seed: 10, fill: 0.45, steps: 4, pockets: true }; },
+    computed: {
+      grid() { return caveGrid(this.seed, this.fill, this.steps); },
+      info() { return caveRegions(this.grid); },
+      floor() { let n = 0; this.grid.forEach(r => r.forEach(c => { if (!c) n++; })); return n; },
+      summary() {
+        const s = this.info.sizes, share = Math.round(100 * this.floor / (CAVE.cols * CAVE.rows));
+        if (!s.length) return 'no floor at all';
+        return share + '% floor in ' + s.length + (s.length === 1 ? ' region, all of it reachable' : ' regions; the largest holds ' + s[this.info.main] + ' of the ' + this.floor + ' floor cells');
+      },
+      label() {
+        return 'A ' + CAVE.cols + ' by ' + CAVE.rows + ' cave map from seed ' + this.seed + ', a random fill of ' + Math.round(this.fill * 100) + '% wall and ' + this.steps +
+          (this.steps === 1 ? ' smoothing step' : ' smoothing steps') + ': ' + this.summary + '.' + (this.pockets && this.info.sizes.length > 1 ? ' The smaller regions are marked as pockets the player cannot reach.' : '');
+      }
+    },
+    methods: {
+      draw() {
+        const cv = this.$refs.cv; if (!cv) return;
+        const W = 560, H = 300, ctx = setup(cv, W, H), P = palette(), s = CAVE.cell, info = this.info;
+        for (let y = 0; y < CAVE.rows; y++) for (let x = 0; x < CAVE.cols; x++) {
+          const wall = this.grid[y][x], pocket = !wall && this.pockets && info.id[y][x] !== info.main;
+          ctx.fillStyle = wall ? P.text : pocket ? P.amber : P.accent;
+          ctx.globalAlpha = wall ? 0.78 : pocket ? 0.7 : 0.25;
+          ctx.fillRect(x * s, y * s, s - 1, s - 1);
+        }
+        ctx.globalAlpha = 1;
+      },
+      nextSeed() { this.seed = this.seed % 999 + 1; }
+    },
+    template: `
+    <div class="card demo-card">
+      <div class="small muted">{{ summary }}</div>
+      <canvas ref="cv" class="demo-canvas" role="img" :aria-label="label"></canvas>
+      <div class="demo-controls">
+        <label>Seed <b>{{ seed }}</b><input type="range" min="1" max="999" step="1" v-model.number="seed"></label>
+        <label>Random fill <b>{{ Math.round(fill * 100) }}% wall</b><input type="range" min="0.3" max="0.6" step="0.01" v-model.number="fill"></label>
+        <label>Smoothing steps <b>{{ steps }}</b><input type="range" min="0" max="8" step="1" v-model.number="steps"></label>
+      </div>
+      <label class="checkbox"><input type="checkbox" v-model="pockets"> mark the pockets that the largest region cannot reach</label>
+      <div class="btn-row"><button class="btn sm ghost" @click="nextSeed">Next seed</button></div>
+      <p class="small muted mt">With 0 smoothing steps the map is noise. Each step turns a cell into wall when more than 4 of its 8 neighbours are walls and into floor when fewer than 4 are, so noise settles into caves within three or four steps. Raise the fill and the caves break into pockets; lower it and they open into one hall. The same seed always gives the same cave.</p>
     </div>`
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

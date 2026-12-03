@@ -26,7 +26,10 @@
         options: ["360", "0", "340", "20"], answer: 0,
         explain: "The shortest turn from 350 to 20 degrees is +30, across 0, so it steps 10 degrees that way: 360. Unity does not wrap the result back into 0 to 360, and 360 points the same way as 0." },
       { type: 'tf', q: "Mathf.DeltaAngle(0, 270) returns 270.", answer: false,
-        explain: "The short way from 0 to 270 degrees is 90 degrees the other way, so it returns -90." }
+        explain: "The short way from 0 to 270 degrees is 90 degrees the other way, so it returns -90." },
+      { type: 'mcq', q: "Which kind of aim assist bends a shot fired within a degree or two of a target so that it hits?",
+        options: ["Bullet magnetism", "Aim slowdown", "Lock-on", "A deadzone"], answer: 0,
+        explain: "Slowdown changes how fast the aim turns near a target and lock-on keeps a target centred; magnetism bends the shot itself." }
     ],
     'interpolation-easing': [
       { type: 'fill', q: "What does Mathf.Lerp(20, 10, 0.25f) return?", answer: ["17.5"],

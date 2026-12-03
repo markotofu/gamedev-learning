@@ -1043,6 +1043,201 @@ Example: \`run_tests(lambda a, b: a + b, [("adds", (2, 3), 5), ("wrong", (2, 2),
   },
   // =====================================================================================
   {
+    id: 'industry-practices',
+    branch: 'ship',
+    title: 'Industry Practices: How Game Teams Work',
+    short: 'Industry practices',
+    level: 2,
+    minutes: 35,
+    prereqs: ['version-control', 'builds'],
+    softPrereqs: ['playtesting-telemetry', 'unity-tests'],
+    tags: ['industry practices', 'production', 'game development process', 'prototype', 'greybox', 'blockout', 'vertical slice', 'alpha', 'beta', 'release', 'milestone', 'scope', 'scope creep', 'estimate', 'buffer', 'cut list', 'MoSCoW', 'sprint', 'agile', 'kanban', 'backlog', 'naming conventions', 'folder structure', 'assembly definition', 'coding conventions', 'code review', 'pull request', 'feature branch', 'continuous integration', 'build automation', 'version number', 'bug report', 'steps to reproduce', 'severity', 'priority', 'bug tracker'],
+    summary: 'Studios work in phases: a rough prototype to find out whether an idea is fun, a vertical slice at final quality to prove the plan, then production, alpha and beta. They protect the schedule with small scope, honest estimates, a buffer and a cut list; keep projects readable with folder and naming rules and code conventions; merge work through reviewed pull requests and automatic builds; and report bugs with steps anyone can repeat. The same habits make a solo project far more likely to be finished.',
+    why: `Most unfinished games die of scope and disorder rather than of hard code: features that grow faster than they are built, assets named final_final2, a main branch that no longer builds, bugs nobody can reproduce. Studios have learned habits that prevent this, and none of them needs a big team. A beginner who prototypes before polishing, keeps a cut list, names things consistently and writes bug reports others can repeat finishes more games, and already works the way studios expect a new hire to work.`,
+    objectives: [
+      'Describe the phases of a game production, from prototype and vertical slice to alpha, beta and release',
+      'Explain why estimates run late, and plan with a buffer and a cut list',
+      'Apply team habits: folder and naming rules, code conventions, reviewed pull requests, automatic builds and repeatable bug reports'
+    ],
+    sections: [
+      { type: 'text', title: 'From prototype to release', md: `Game studios move through phases, and each phase answers a question before the next one spends time and money.
+
+- **Concept**: what is the game, for whom, and why would they play it? Often a one-page pitch.
+- **Prototype**: is the core idea fun? A rough version, built in days, to be played and probably thrown away.
+- **Vertical slice**: can the team make the game, and how long will the rest take? One short part of it, a level or a few minutes of play, finished at final quality.
+- **Production**: build the rest of the content.
+- **Alpha**: every feature is in the game, however rough. **Beta**: all the content is in, and the work turns to fixing bugs and polishing.
+- **Release**, then **updates**: patches, new content and fixes for what players report.
+
+The names and the borders vary between studios and genres, but the order rarely does, and skipping a phase usually costs more later than it saves.` },
+      { type: 'demo', title: 'The phases of a production', md: `Each phase, and the one line that sums it up.`, demo: 'dg-dev-phases' },
+      { type: 'text', title: 'Prototypes and greyboxes', md: `A **prototype** tests one question, such as "is jumping between moving platforms fun?", as cheaply as possible: primitive shapes, placeholder sounds, numbers typed straight into the code. A **greybox**, or blockout, does the same for a level: untextured cubes that set out the paths, the heights and the sight lines, played until the layout works, before an artist spends a week on it. Watch people play it ([playtesting](#/concept/playtesting-telemetry)), and change the design, not the art. Keep prototype code apart from the real project, or rewrite it: code written to answer a question quickly is rarely the code to build a game on.` },
+      { type: 'text', title: 'Scope and estimates', md: `**Scope** is how much the game contains. Projects that fail mostly fail because the scope grew faster than the work got done, a drift called **scope creep**. Three habits keep scope in hand:
+
+- **Estimate every task, and compare** the estimate with the time it really took. Estimates only improve when they are checked.
+- **Plan with a buffer.** Tasks run late more often, and by more, than they run early, so a plan made of best guesses finishes late. The simulation below shows by how much.
+- **Keep a cut list**: the features ranked from essential to nice to have (one common scheme sorts them into Must, Should, Could and Won't). When the schedule slips, cut from the bottom instead of working longer hours, and finish a smaller game rather than abandon a bigger one.
+
+Many teams plan in **sprints** of one or two weeks: they take tasks from a ranked **backlog**, finish them, show the result, and plan the next sprint with what they learned. A board with To do, Doing and Done columns, a **kanban** board, works for a team of one too.` },
+      { type: 'code', title: 'Twelve tasks, a thousand projects', md: `Twelve tasks, each estimated at 3 days, make a 36-day plan. Each task really takes its estimate times an overrun: a random factor that is below 1 half the time and above 1 the other half, but can stretch much further above 1 than below it. A thousand projects are simulated with a fixed seed.`, code: `import random
+import statistics
+
+rng = random.Random(1)
+estimates = [3] * 12                              # twelve tasks, each guessed at 3 days
+plan = sum(estimates)                             # a 36-day plan
+
+early, tasks, totals = 0, 0, []
+for project in range(1000):
+    total = 0
+    for estimate in estimates:
+        overrun = rng.lognormvariate(0, 0.5)      # half below 1, half above, and the high side stretches further
+        early += overrun <= 1
+        tasks += 1
+        total += estimate * overrun
+    totals.append(total)
+totals.sort()
+
+print(f"tasks done within their estimate: {early / tasks:.0%}")
+print(f"projects done within the {plan}-day plan: {sum(t <= plan for t in totals) / len(totals):.0%}")
+print(f"median project: {statistics.median(totals):.1f} days")
+print(f"8 projects in 10 done by: {totals[799]:.1f} days")`, after: `Half of all tasks finished within their estimate, exactly as planned, yet only 23% of the projects finished within 36 days, and the median project took 40.3. A task can finish only a little early, but it can run late by a lot, and the overruns outweigh the savings. To promise a date that 8 projects in 10 would meet, this team needs 45.8 days, about 27% more than the sum of its estimates, or a quarter of its features on the cut list.`, predict: { type: 'mcq', q: 'Each task is as likely to finish early as late. About what share of the 1000 projects finish within the 36-day plan?', options: ['About a quarter', 'About half', 'About three quarters', 'All of them'], answer: 0, explain: 'Early tasks save at most a little, while late ones can lose a lot, so most totals land above the plan: 23% finish within it.', expect: ['projects done within the 36-day plan: 23%'] } },
+      { type: 'text', title: 'Folders, names and code conventions', md: `A project that other people can find their way around has written rules, applied from the first day:
+
+- **Folders**: your own assets under one folder, such as \`Assets/_Project/\`, split by type (Art, Audio, Materials, Prefabs, Scenes, Scripts, Settings) or by feature (Player, Enemies, UI). Assets from the Asset Store and other packages stay in their own folders, unedited, so that they can be updated.
+- **Names**: one scheme for everything, such as PascalCase with no spaces (\`EnemyArcher.prefab\`, \`Level1.unity\`). A MonoBehaviour's file name must match its class name, or Unity cannot attach it.
+- **Code**: the common C# conventions: PascalCase for classes, methods and properties, camelCase for local variables and parameters, and private fields shown in the Inspector with \`[SerializeField]\` rather than made public. Pick one rule for the names of private fields (some teams start them with \`_\` or \`m_\`) and use it everywhere.
+- **Assemblies**: in a large project, assembly definition files split the scripts into separate assemblies, so that a change recompiles only its own assembly and the ones that use it.
+
+Rules work best when a tool checks them, as the script below does, instead of a reviewer having to remember them.` },
+      { type: 'code', title: 'A naming check in the editor', lang: 'csharp', run: false, md: `An editor script that warns in the Console whenever an asset with a space in its path, or a script or scene in the wrong folder, is imported. It goes in a folder named Editor, so that it never ships in a build.`, code: `using UnityEditor;
+using UnityEngine;
+
+public class NamingCheck : AssetPostprocessor
+{
+    const string Root = "Assets/_Project/";
+
+    static void OnPostprocessAllAssets(string[] imported, string[] deleted, string[] moved, string[] movedFrom, bool didDomainReload)
+    {
+        foreach (string path in imported)
+        {
+            if (!path.StartsWith(Root)) continue;                    // leave packages and store assets alone
+            if (path.Contains(" "))
+                Debug.LogWarning("Path with a space: " + path);
+            if (path.EndsWith(".cs") && !path.StartsWith(Root + "Scripts/"))
+                Debug.LogWarning("Script outside Scripts/: " + path);
+            if (path.EndsWith(".unity") && !path.StartsWith(Root + "Scenes/"))
+                Debug.LogWarning("Scene outside Scenes/: " + path);
+        }
+    }
+}`, after: `Unity calls OnPostprocessAllAssets after every import, with the paths of the assets that were imported, deleted and moved. The practice problem writes the same kind of check as a plain function, which could also run in an automatic build.` },
+      { type: 'text', title: 'Branches, reviews and automatic builds', md: `Teams keep the **main branch** working at all times: it builds, it runs, and anyone can start from it. New work happens on a short-lived **feature branch** and comes back through a **pull request** (a merge request on some services), where another person **reviews** it before it is merged. A review checks what tools cannot: is the change understandable, does it handle the edge cases, does it touch a scene or prefab someone else is editing ([version control](#/concept/version-control)), does it allocate memory every frame? Small pull requests get better reviews than large ones.
+
+**Continuous integration** (CI) builds the project and runs its tests on every push, on a server rather than a laptop, so that a broken build is noticed within minutes by the person who broke it. For Unity, Unity Build Automation does this, and community tools run Unity on services such as GitHub Actions ([tests](#/concept/unity-tests)). Every build gets a **version number** (Player Settings > Version, read at runtime as \`Application.version\`), so that every bug report can name the build it came from.` },
+      { type: 'text', title: 'Bug reports anyone can repeat', md: `A bug that nobody can reproduce cannot be fixed with confidence. A good report has:
+
+- A **title** that says what goes wrong and where: "Player falls through the floor at the bridge in Level 2".
+- **Steps to reproduce**, numbered, from starting the game.
+- The **expected** and the **actual** result.
+- **How often** it happens (3 times in 5 tries), the **build version**, the platform, and the seed if the level was generated.
+- A screenshot, a video or the log file.
+
+Teams sort bugs by **severity**, how bad the effect is (a crash or a lost save is critical, a misplaced pixel minor), and by **priority**, how soon to fix it: a rare crash in the tutorial can outrank a frequent glitch in a secret area. Bugs live in a tracker, such as GitHub Issues or Jira, never only in chat messages, and a fixed bug gets a test, so that it cannot quietly return.` },
+      { type: 'check', question: { type: 'mcq', q: 'A tester writes: "The game crashed. Please fix." What does the report need first?', options: ['Steps to reproduce it, with the expected and actual results', 'A higher priority', 'A screenshot of the main menu', 'The tester\'s opinion of the game'], answer: 0, explain: 'Without steps nobody can make the crash happen again, so nobody can find its cause or check a fix. The version, the frequency and the log come next.' } }
+    ],
+    when: `- Prototype whenever a design question is open, and greybox every level before its art.
+- Estimate, compare with the time really taken, plan with a buffer, and cut from the bottom of a ranked list when time runs short.
+- Write folder, naming and code rules on the first day and let tools check them; merge through reviewed pull requests into a main branch that always builds.`,
+    pitfalls: `- Polishing the art of a mechanic that nobody has yet tested for fun.
+- Planning with the sum of best guesses, so that the project finishes late most of the time.
+- Adding features late in production instead of cutting from the list.
+- Large pull requests that wait for days and are then reviewed in a hurry.
+- Bug reports without steps, versions or seeds, which nobody can reproduce.`,
+    takeaways: [
+      'Productions move from concept and prototype through a vertical slice to production, alpha, beta and release, each phase answering one question.',
+      'Tasks run late by more than they run early, so a plan of best guesses finishes late; plan with a buffer and a cut list.',
+      'Write folder, naming and code rules on the first day, and let tools check them.',
+      'Keep main always working with feature branches, reviewed pull requests and automatic builds, and report bugs with steps to reproduce.'
+    ],
+    quiz: [
+      { type: 'order', q: 'Put the phases of a game production in order.', items: ['Prototype', 'Vertical slice', 'Production', 'Alpha', 'Beta', 'Release'], explain: 'Find the fun, prove the plan on one finished slice, build the content, get every feature in, fix and polish, then ship.' },
+      { type: 'mcq', q: 'What is a vertical slice for?', options: ['Proving the team can make the game, and estimating the rest, by finishing one short part at final quality', 'Testing whether the core idea is fun with grey boxes', 'Fixing the last bugs before release', 'Showing the whole game at low quality'], answer: 0, explain: 'The slice goes through every layer of the game, art, code, sound and design, for a small part, which shows what the finished game takes.' },
+      { type: 'tf', q: 'If every task in a plan is as likely to finish early as late, the whole project is as likely to finish early as late.', answer: false, explain: 'Late tasks can run over by far more than early ones save, so the total lands above the plan most of the time: 23% finished on time in the lesson\'s simulation.' },
+      { type: 'multi', q: 'Which of these belong in a good bug report? Select all that apply.', options: ['Numbered steps to reproduce', 'The expected and the actual result', 'The build version and how often it happens', 'Who the reporter thinks wrote the bug'], answer: [0, 1, 2], explain: 'Steps, results, version and frequency let anyone reproduce the bug. Guesses about blame help nobody fix it.' },
+      { type: 'mcq', q: 'Why does a team keep a cut list?', options: ['To know what to drop first when the schedule slips', 'To list the bugs to fix before release', 'To track who works on which branch', 'To record which assets were deleted'], answer: 0, explain: 'A ranked list decides in advance what goes when time runs short, so the game shrinks from its least important end.' },
+      { type: 'match', q: 'Match each practice to the problem it prevents.', pairs: [['Greyboxing a level', 'Art made for a layout that does not work'], ['Reviewed pull requests', 'Mistakes nobody else saw reaching main'], ['Continuous integration', 'A broken build noticed days later'], ['Steps to reproduce', 'Bugs nobody can make happen again']], explain: 'Each habit catches one kind of waste early, when it is still cheap to fix.' }
+    ],
+    problems: [
+      {
+        id: 'naming-check',
+        title: 'Check a Project\'s Asset Paths',
+        difficulty: 'easy',
+        prompt: `A team's rules for the files under \`Assets/_Project/\`:
+
+- No spaces anywhere in the path.
+- A script (\`.cs\`) lives under \`Assets/_Project/Scripts/\` (subfolders are fine), and its file name without \`.cs\` starts with a capital letter and has only letters and digits.
+- A scene (\`.unity\`) lives under \`Assets/_Project/Scenes/\`, and a prefab (\`.prefab\`) under \`Assets/_Project/Prefabs/\`.
+
+Paths outside \`Assets/_Project/\`, such as packages and store assets, are not checked. Write \`check_paths(paths)\` that returns the paths that break at least one rule, in their original order.
+
+Example: \`check_paths(["Assets/_Project/Scripts/player controller.cs", "Assets/_Project/Scripts/PlayerController.cs"])\` returns \`["Assets/_Project/Scripts/player controller.cs"]\`.`,
+        starter: `def check_paths(paths):
+    bad = []
+    for path in paths:
+        if not path.startswith("Assets/_Project/"):
+            continue
+        name = path.split("/")[-1]
+        wrong = " " in name                 # looks at the file name only
+        if name.endswith(".cs"):
+            stem = name[:-3]
+            wrong = wrong or not path.startswith("Assets/_Project/Scripts/")
+            wrong = wrong or not (stem[:1].isupper() and stem.isalnum())
+        elif name.endswith(".unity"):
+            wrong = wrong or not path.startswith("Assets/_Project/Scenes/")
+        elif name.endswith(".prefab"):
+            wrong = wrong or not path.startswith("Assets/_Project/Prefabs/")
+        if wrong:
+            bad.append(path)
+    return bad`,
+        solution: `def check_paths(paths):
+    bad = []
+    for path in paths:
+        if not path.startswith("Assets/_Project/"):
+            continue
+        name = path.split("/")[-1]
+        wrong = " " in path
+        if name.endswith(".cs"):
+            stem = name[:-3]
+            wrong = wrong or not path.startswith("Assets/_Project/Scripts/")
+            wrong = wrong or not (stem[:1].isupper() and stem.isalnum())
+        elif name.endswith(".unity"):
+            wrong = wrong or not path.startswith("Assets/_Project/Scenes/")
+        elif name.endswith(".prefab"):
+            wrong = wrong or not path.startswith("Assets/_Project/Prefabs/")
+        if wrong:
+            bad.append(path)
+    return bad`,
+        hints: ['Skip any path that does not start with "Assets/_Project/", and take the file name as the part after the last "/".', 'The space rule covers the whole path, folders included, so test the path rather than only the file name. str.isalnum() is True when a string holds only letters and digits.'],
+        explain: `Each rule is a short test on the path, and a path is reported as soon as one test fails. Checking the whole path for spaces matters because a folder with a space breaks command-line tools and build scripts as easily as a file name does. A function like this can run in an editor script on every import, as in the lesson, and in the automatic build, so that a broken rule is caught before a reviewer has to spot it.`,
+        tests: [
+          { call: 'check_paths(["Assets/_Project/Scripts/PlayerController.cs", "Assets/_Project/Scenes/Level1.unity", "Assets/_Project/Prefabs/Enemy.prefab"])', expect: '[]' },
+          { call: 'check_paths(["Assets/_Project/Scripts/player controller.cs", "Assets/_Project/Scripts/PlayerController.cs", "Assets/_Project/Prefabs/Level1.unity"])', expect: '["Assets/_Project/Scripts/player controller.cs", "Assets/_Project/Prefabs/Level1.unity"]' },
+          { call: 'check_paths(["Assets/_Project/Art/Old Stuff/Rock.png", "Assets/_Project/Art/Rock.png"])', expect: '["Assets/_Project/Art/Old Stuff/Rock.png"]' },
+          { name: 'packages and store assets are not checked', call: 'check_paths(["Assets/Plugins/Some Lib/thing.cs", "Packages/manifest.json"])', expect: '[]', hidden: true },
+          { name: 'a script name must start with a capital', call: 'check_paths(["Assets/_Project/Scripts/enemyBrain.cs"])', expect: '["Assets/_Project/Scripts/enemyBrain.cs"]', hidden: true },
+          { name: 'digits are fine, underscores are not', call: 'check_paths(["Assets/_Project/Scripts/UI/HUD2.cs", "Assets/_Project/Scripts/Player_Controller.cs"])', expect: '["Assets/_Project/Scripts/Player_Controller.cs"]', hidden: true },
+          { name: 'scenes and prefabs in each other\'s folders', call: 'check_paths(["Assets/_Project/Prefabs/Level1.unity", "Assets/_Project/Scenes/Hero.prefab"])', expect: '["Assets/_Project/Prefabs/Level1.unity", "Assets/_Project/Scenes/Hero.prefab"]', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Common C# code conventions (Microsoft Learn)', url: 'https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions' },
+      { title: 'C# identifier naming rules and conventions (Microsoft Learn)', url: 'https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/identifier-names' },
+      { title: 'AssetPostprocessor.OnPostprocessAllAssets (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/AssetPostprocessor.OnPostprocessAllAssets.html' },
+      { title: 'Organizing scripts into assemblies (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/assembly-definition-files.html' }
+    ]
+  },
+  // =====================================================================================
+  {
     id: 'capstone-platformer',
     branch: 'ship',
     title: 'Capstone: A 2D Platformer',

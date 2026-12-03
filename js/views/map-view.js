@@ -88,7 +88,7 @@
       goalSet() { const ids = this.goal ? this.P.trackConcepts(this.goal) : []; return ids.length ? new Set(ids) : null; },
       rec() { return this.P.recommendNext(); },
       recId() { const r = this.rec; return r && r.concept ? r.concept.id : null; },
-      // ---- the Goals view: twelve milestones (js/data/goals.js), limited to the learner's track unless asked for all ----
+      // ---- the Goals view: thirteen milestones (js/data/goals.js), limited to the learner's track unless asked for all ----
       goalScope() { const t = this.goal; return t && !t.all && !this.goalsAll ? new Set(this.P.trackConcepts(t)) : null; },
       dimFilter: { get() { return this.state.profile.dimFilter || 'all'; }, set(v) { this.state.profile.dimFilter = v; } },
       goalCards() { return MLA.goals ? MLA.goals.cards(this.goalScope, this.dimFilter) : []; },

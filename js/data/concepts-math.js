@@ -241,6 +241,14 @@ public class Turret : MonoBehaviour
         }
     }
 }` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `A thumbstick aims far less precisely than a mouse, so console games quietly help, mostly with the angles of this lesson:
+
+- **Aim slowdown**: while the crosshair is over a target, or within a few degrees of it, the aim turns more slowly, so that it is easier to stay on.
+- **Aim magnetism**: when a target is within a small angle of the aim, the aim turns towards it a little every frame, at a limited speed, like the turret above.
+- **Bullet magnetism**: a shot fired within a degree or two of a target is bent to hit it, or checked with a thicker ray, as in [raycasts](#/concept/raycasts).
+- **Lock-on**: a button that keeps one target in the centre of the view.
+
+Games keep these subtle and tune them for each input device; mouse players and competitive modes usually get little or none.` },
       { type: 'check', question: { type: 'tf', q: 'Mathf.Sin(90) returns 1 in Unity.', answer: false, explain: 'Unity\'s trigonometry works in radians: 90 radians is about 5157 degrees. Mathf.Sin(90 * Mathf.Deg2Rad) returns 1.' } }
     ],
     when: `- Use Atan2 whenever you need the angle of a direction: aiming, facing the mouse, steering.

@@ -9,7 +9,7 @@
   const MLA = (global.MLA = global.MLA || {});
   MLA.data = MLA.data || {};
 
-  MLA.data.howtoGroups = ['Moving and controls', 'Camera', 'Combat', 'Enemies', 'Items and the world', 'Look and sound', 'Menus, saving and levels', 'Making and shipping'];
+  MLA.data.howtoGroups = ['Moving and controls', 'Camera', 'Combat', 'Enemies', 'Items and the world', 'Look and sound', 'Game feel', 'Menus, saving and levels', 'Making and shipping'];
 
   MLA.data.howto = [
     // ---------------------------------------------------------------- Moving and controls
@@ -63,8 +63,12 @@
         { name: 'A double jump', how: 'Count the jumps since the player last stood on the ground, and allow a jump while the count is below 2.',
           see: [['problem', 'double-jump']] },
         { name: 'A higher jump while the button is held', how: 'When the button is released while the character still rises, cut the upward speed, for example in half. Short taps then give short hops.',
-          see: [['character-controller', 'Jumping and gravity']] }
-      ], related: ['ground-check', 'move-character'] },
+          see: [['character-controller', 'Jumping and gravity']] },
+        { name: 'Heavier falls, a hang at the top, a capped fall', how: 'Stronger gravity on the way down, half gravity for a moment at the top while jump is held, and a maximum fall speed: quick to rise, quicker to land, with time to aim.',
+          see: [['character-controller', 'Four jumps of the same height'], ['character-controller', 'Unrealistic on purpose']] },
+        { name: 'Jump up through platforms', dims: '2d', how: 'A Platform Effector 2D makes a platform solid from above only, so the player can jump through it from below.', api: ['PlatformEffector2D'],
+          see: [['physics-2d', 'Unrealistic on purpose']] }
+      ], related: ['ground-check', 'move-character', 'game-feel'] },
 
     { id: 'ground-check', group: 'Moving and controls', title: 'Check that the player is on the ground', dims: 'both',
       keywords: ['grounded', 'ground check', 'on ground', 'isgrounded', 'floor', 'standing', 'landing', 'feet'],
@@ -109,8 +113,10 @@
           how: 'The camera follows exactly, but every turn and bump of the player moves it too.',
           see: [['transforms-hierarchy', 'Every Transform is relative to its parent']] },
         { name: 'Fit the view to the level or to pixel art', how: 'Set the size of an orthographic camera from the screen height and the sprites\' pixels per unit, so that pixel art stays crisp.',
-          see: [['cameras-cinemachine', 'Fitting an arena and a pixel-art screen']] }
-      ], related: ['look-around', 'hit-effects'] },
+          see: [['cameras-cinemachine', 'Fitting an arena and a pixel-art screen']] },
+        { name: 'Look-ahead, steady jumps, shake and a wider view at speed', how: 'Show more room ahead, keep the horizon still through ordinary jumps, shake on impacts, and widen the view a little while sprinting.', api: ['Camera.fieldOfView'],
+          see: [['cameras-cinemachine', 'Unrealistic on purpose'], ['cameras-cinemachine', 'Dead zones']] }
+      ], related: ['look-around', 'hit-effects', 'game-feel'] },
 
     { id: 'look-around', group: 'Camera', title: 'A third-person or first-person camera', dims: '3d',
       keywords: ['mouse look', 'first person', 'fps camera', 'look around', 'third person', 'orbit camera', 'yaw', 'pitch', 'camera relative'],
@@ -163,8 +169,10 @@
           how: 'The ray is the hitbox, and the collider it hits first is the hurtbox.',
           see: [['raycasts', 'A hitscan gun and a guard']] },
         { name: 'In 2D', dims: '2d', how: 'The same with Collider2D triggers, `OnTriggerEnter2D` and the overlap tests of `Physics2D`.', api: ['OnTriggerEnter2D'],
-          see: [['physics-2d', 'Two physics engines']] }
-      ], related: ['sword-swing', 'health-damage'] },
+          see: [['physics-2d', 'Two physics engines']] },
+        { name: 'Sizes that favour the player', how: 'Make the player\'s hurtbox a little smaller than its sprite, and pickups and the player\'s own attacks a little larger than they look.',
+          see: [['colliders-triggers', 'Unrealistic on purpose']] }
+      ], related: ['sword-swing', 'health-damage', 'game-feel'] },
 
     { id: 'health-damage', group: 'Combat', title: 'Health, damage and death', dims: 'both',
       keywords: ['health', 'hp', 'damage', 'die', 'death', 'lives', 'armour', 'armor', 'take damage', 'kill', 'respawn'],
@@ -225,8 +233,10 @@
         { name: 'Where the mouse points', how: 'Cast a ray from the camera through the mouse position, and aim at the point it hits.', api: ['Camera.ScreenPointToRay'],
           see: [['raycasts', 'A hitscan gun and a guard']] },
         { name: 'Turn at a limited speed', how: 'Turn by at most speed × frame time towards the target angle, the shortest way round.',
-          see: [['trig-aiming', 'Turning at a limited speed'], ['trig-aiming', 'A turret that turns at a limited speed']] }
-      ], related: ['shoot'] },
+          see: [['trig-aiming', 'Turning at a limited speed'], ['trig-aiming', 'A turret that turns at a limited speed']] },
+        { name: 'Aim assist for gamepads', when: 'Aiming with a thumbstick.', how: 'Slow the aim over a target, turn it slightly towards a target within a few degrees, or bend a shot that nearly hits.', api: ['Mathf.MoveTowardsAngle', 'Physics.SphereCast'],
+          see: [['trig-aiming', 'Unrealistic on purpose'], ['raycasts', 'Thicker rays and every hit']] }
+      ], related: ['shoot', 'game-feel'] },
 
     // ---------------------------------------------------------------- Enemies
     { id: 'chase', group: 'Enemies', title: 'Make an enemy chase the player', dims: 'both',
@@ -283,12 +293,12 @@
         { name: 'A distance check', when: 'Hundreds of small items, or a magnet that pulls them in.',
           how: 'Compare the squared distance to the player with the squared radius; no physics needed.',
           see: [['vectors', 'Points, arrows and lengths']] },
-        { name: 'An inventory', how: 'A List of items, or a Dictionary from each item to how many you hold.',
-          see: [['cs-collections', 'A Dictionary looks things up by key'], ['cs-collections', 'Collections in a Unity script']] },
+        { name: 'Into an inventory', how: 'The pickup calls the inventory\'s Add with its item and count, destroys itself if everything fit, and keeps the rest if not.',
+          see: [['items-inventory', 'Pickups, events and the UI'], ['items-inventory', 'ItemData, an inventory and a pickup']] },
         { name: 'Item data in ScriptableObjects', how: 'Name, icon, value and effect in one asset per kind of item, shared by every copy.',
-          see: [['scriptable-objects', 'Data that lives in an asset']] },
+          see: [['items-inventory', 'What an item is, and how many you hold'], ['scriptable-objects', 'Data that lives in an asset']] },
         { name: 'A sound and an effect', see: [['audio', 'Pickups, impacts and a volume setting'], ['particles', 'A hit effect']] }
-      ], related: ['loot'] },
+      ], related: ['inventory', 'loot'] },
 
     { id: 'loot', group: 'Items and the world', title: 'Random drops and loot tables', dims: 'both',
       keywords: ['loot', 'drop', 'random', 'drop rate', 'chance', 'rarity', 'weighted random', 'shuffle bag', 'random item'],
@@ -302,7 +312,30 @@
         { name: 'Repeatable randomness with a seed', how: 'The same seed gives the same rolls: useful for testing and for daily challenges.',
           see: [['randomness', 'Seeds make randomness repeatable']] },
         { name: 'Check the rates against data', see: [['randomness', 'Checking a table against 3000 kills']] }
-      ], related: ['pickups'] },
+      ], related: ['pickups', 'inventory'] },
+
+    { id: 'inventory', group: 'Items and the world', title: 'Make an inventory: items, stacks, slots and equipment', dims: 'both',
+      keywords: ['inventory', 'items', 'item', 'stack', 'stacking', 'slots', 'bag', 'backpack', 'hotbar', 'equipment', 'equip', 'gear', 'weight limit', 'item data', 'stats', 'buff', 'crafting', 'shop'],
+      intro: 'Keep what an item is apart from how many the player holds, then pick the kind of inventory that fits the game.',
+      ways: [
+        { name: 'Item definitions in ScriptableObjects', when: 'Tens to a few hundred items edited by hand.',
+          how: 'One `ItemData` asset per kind of item, with an id, a name, an icon and a max stack; the inventory holds references and counts.', api: ['ScriptableObject', 'CreateAssetMenuAttribute'],
+          see: [['items-inventory', 'What an item is, and how many you hold'], ['items-inventory', 'Definitions and stacks']] },
+        { name: 'Items from a table', when: 'Hundreds of items, balanced side by side in a spreadsheet.',
+          how: 'Export the sheet as CSV or JSON and read it when the game starts, or turn its rows into assets with an editor script.',
+          see: [['items-inventory', 'Three ways to define items']] },
+        { name: 'A list of stacks', when: 'Keys, quest items and anything without a limit.', how: 'A List of stacks, each an item and a count.',
+          see: [['items-inventory', 'Kinds of inventory'], ['cs-collections', 'A List keeps things in order']] },
+        { name: 'Fixed slots with stacking', when: 'When space is a choice the player makes, as in survival games and RPGs.',
+          how: 'Top up the stacks of the same item first, then fill empty slots, and return what did not fit.',
+          see: [['items-inventory', 'Filling six slots'], ['items-inventory', 'ItemData, an inventory and a pickup'], ['problem', 'inventory-stacks']] },
+        { name: 'A weight limit', when: 'Survival and simulation games.', how: 'Anything fits while the total weight, each item\'s weight times its count, stays under a capacity.',
+          see: [['items-inventory', 'Kinds of inventory']] },
+        { name: 'Equipment and stat modifiers', how: 'A Dictionary from body slot to item; add the flat bonuses to the base, then apply the sum of the percentages once.',
+          see: [['items-inventory', 'Equipment and stat modifiers'], ['items-inventory', 'Adding percentages or multiplying them'], ['problem', 'stat-modifiers']] },
+        { name: 'Show it and save it', how: 'Raise a Changed event for the UI to redraw, and save item ids and counts, never references.', api: ['JsonUtility'],
+          see: [['items-inventory', 'Pickups, events and the UI'], ['items-inventory', 'Saving an inventory']] }
+      ], related: ['pickups', 'loot', 'save-load'] },
 
     { id: 'doors', group: 'Items and the world', title: 'Doors, switches and levers', dims: 'both',
       keywords: ['door', 'switch', 'lever', 'button', 'open door', 'gate', 'pressure plate', 'trigger zone', 'locked door', 'key'],
@@ -375,8 +408,12 @@
         { name: 'A full-screen flash', see: [['post-processing', 'A damage flash']] },
         { name: 'Screen shake', how: 'Offset the camera by a small random amount for a fraction of a second, fading out, after the camera has followed in LateUpdate. Cinemachine can do it with an impulse.',
           see: [['cameras-cinemachine', 'Cinemachine 3'], ['randomness', 'Random numbers in Unity'], ['cameras-cinemachine', 'Following in LateUpdate']] },
-        { name: 'An impact sound', see: [['audio', 'Pickups, impacts and a volume setting']] }
-      ] },
+        { name: 'An impact sound', see: [['audio', 'Pickups, impacts and a volume setting']] },
+        { name: 'Hit stop', how: 'Freeze the game, or only the two fighters, for a few hundredths of a second when a heavy blow lands.', api: ['Time.timeScale', 'WaitForSecondsRealtime', 'Animator.speed'],
+          see: [['animation-animator', 'Hit stop'], ['animation-animator', 'Unrealistic on purpose']] },
+        { name: 'Bigger than life', how: 'Sparks bigger and brighter than real ones, dust on every landing, and sparks that fly towards the camera.',
+          see: [['particles', 'Unrealistic on purpose']] }
+      ], related: ['game-feel'] },
 
     { id: 'sound', group: 'Look and sound', title: 'Sound effects and music', dims: 'both',
       keywords: ['sound', 'audio', 'music', 'sfx', 'volume', 'footsteps', '3d sound', 'mixer', 'background music'],
@@ -388,8 +425,10 @@
           see: [['audio', 'Sound in space'], ['audio', 'Three rolloff settings']] },
         { name: 'Music across scenes', see: [['scenes', 'A loading screen and a music player']] },
         { name: 'Volume settings', how: 'Mixer groups for Music and Effects, with each group\'s volume set in decibels from a slider.',
-          see: [['audio', 'A mixer with Music and Effects groups'], ['audio', 'A volume slider in decibels']] }
-      ] },
+          see: [['audio', 'A mixer with Music and Effects groups'], ['audio', 'A volume slider in decibels']] },
+        { name: 'Louder and clearer than life', how: 'Make the sounds that matter loud, vary the pitch a little on repeats, and duck the music under dialogue with a mixer snapshot.', api: ['AudioSource.pitch', 'AudioMixerSnapshot.TransitionTo'],
+          see: [['audio', 'Unrealistic on purpose']] }
+      ], related: ['game-feel'] },
 
     { id: 'tile-levels', group: 'Look and sound', title: 'Build 2D levels from tiles', dims: '2d',
       keywords: ['tilemap', 'tiles', 'tile palette', '2d level', 'level design', 'pixel art', 'platformer level', 'grid'],
@@ -400,8 +439,10 @@
         { name: 'Tiles from a script', how: 'Turn a world position into a cell, then read or set the tile there.',
           see: [['sprites-tilemaps', 'From a world position to a cell'], ['sprites-tilemaps', 'Tiles from a script']] },
         { name: 'Crisp pixel art and draw order', see: [['sprites-tilemaps', 'A pixel-art sprite\'s import settings'], ['sprites-tilemaps', 'Sorting layers']] },
+        { name: 'Generate the level from code', how: 'Build a grid from a seed, then set all of its tiles in one call.', api: ['Tilemap.SetTiles'],
+          see: [['procedural-maps', 'A cave generator in Unity']] },
         { name: 'A whole level, step by step', see: [['capstone-platformer', 'Step 2: levels from tiles']] }
-      ] },
+      ], related: ['random-maps'] },
 
     { id: 'light-3d', group: 'Look and sound', title: 'Light a 3D scene', dims: '3d',
       keywords: ['lighting', 'light', 'shadows', 'baked lighting', 'lightmap', 'reflection', 'dark', 'torch', 'sun', 'glow'],
@@ -415,6 +456,43 @@
         { name: 'A glow with bloom', see: [['post-processing', 'Bloom']] }
       ] },
 
+    // ---------------------------------------------------------------- Game feel
+    { id: 'game-feel', group: 'Game feel', title: 'Make it feel better than real: tricks that are unrealistic on purpose', dims: 'both',
+      keywords: ['game feel', 'juice', 'feel', 'feels better', 'unrealistic', 'realistic', 'responsive', 'snappy', 'tight controls', 'floaty', 'polish', 'forgiving', 'fair', 'cheat', 'generous', 'assist', 'coyote time', 'jump buffer', 'apex', 'fall gravity', 'air control', 'corner correction', 'hit stop', 'hitstop', 'freeze frame', 'screen shake', 'aim assist', 'magnetism', 'rubber banding', 'dynamic difficulty', 'telegraph', 'pity timer', 'checkpoint', 'slow motion'],
+      intro: 'Real physics, real odds and real opponents often feel worse than invented ones. These are the common ways games bend reality so that controls feel tight, hits feel strong and failure feels fair. Each one is small; together they are much of what players call game feel.',
+      ways: [
+        { name: 'Jumps that forgive', how: 'Coyote time, a jump buffer, variable height, game gravity, heavier falls, a hang at the top, a capped fall speed, air control and corner correction.',
+          see: [['character-controller', 'Unrealistic on purpose'], ['character-controller', 'Four jumps of the same height'], ['character-controller', 'Forgiveness: coyote time and jump buffering']] },
+        { name: 'One-way platforms', dims: '2d', how: 'Jump up through a platform from below and land on top of it.', api: ['PlatformEffector2D'],
+          see: [['physics-2d', 'Unrealistic on purpose']] },
+        { name: 'Hitboxes that favour the player', how: 'A smaller hurtbox for the player, bigger triggers for pickups and for the player\'s attacks, and allies that never block the way.',
+          see: [['colliders-triggers', 'Unrealistic on purpose']] },
+        { name: 'Aim assist', when: 'Aiming with a thumbstick.', how: 'Aim slowdown, aim magnetism, bullet magnetism and lock-on, all kept subtle.',
+          see: [['trig-aiming', 'Unrealistic on purpose']] },
+        { name: 'Hits that feel strong', how: 'Hit stop, anticipation and squash, actions that start at once and recoveries that can be cancelled, and effects bigger than life.', api: ['Time.timeScale', 'WaitForSecondsRealtime'],
+          see: [['animation-animator', 'Unrealistic on purpose'], ['animation-animator', 'Hit stop'], ['particles', 'Unrealistic on purpose']] },
+        { name: 'Enemies that play fair', how: 'Telegraphs before every attack, attacks in turns, a moment to react, first shots that miss, and no attacks from off screen.',
+          see: [['enemy-state-machines', 'Unrealistic on purpose']] },
+        { name: 'Luck that feels fair', how: 'Shuffle bags and pity timers cap the bad streaks that true randomness allows.',
+          see: [['randomness', 'Streaks and shuffle bags']] },
+        { name: 'Difficulty that bends', how: 'A generous last sliver of health, dynamic difficulty after repeated deaths, rubber banding in races, and big round numbers.',
+          see: [['balance-curves', 'Unrealistic on purpose']] },
+        { name: 'A camera that helps', how: 'Look-ahead, a horizon that ignores ordinary jumps, screen shake, a camera that never hides behind walls, and a wider view at speed.',
+          see: [['cameras-cinemachine', 'Unrealistic on purpose'], ['cameras-cinemachine', 'Dead zones']] },
+        { name: 'Sound louder and clearer than life', how: 'Important sounds loud, pitch varied on repeats, music ducked under dialogue, impacts layered.',
+          see: [['audio', 'Unrealistic on purpose']] },
+        { name: 'Light that guides', how: 'A shadow straight down under a jumping character, lights that lead to the exit, and rim lights that pick out the hero.',
+          see: [['lights-shadows', 'Unrealistic on purpose']] },
+        { name: 'Mercy when things go wrong', how: 'Checkpoints before the hard part, autosaves, quick respawns, and slow motion for big moments.', api: ['Time.timeScale', 'Time.fixedDeltaTime'],
+          see: [['game-state-saving', 'Unrealistic on purpose']] },
+        { name: 'Conveniences', how: 'Magnet pickups, bottomless bags, ammunition that is never wasted, and items that rarely break.',
+          see: [['items-inventory', 'Unrealistic on purpose']] },
+        { name: 'Generated levels that are fair', how: 'A generator that rules out starts that cannot be won and puts help before the hardest room.',
+          see: [['procedural-maps', 'Checking the map']] },
+        { name: 'UI that knows more than a person could', how: 'Health bars, damage numbers, markers through walls and outlines on what can be picked up.',
+          see: [['ui-toolkit-menus', 'Health bars over enemies']] }
+      ], related: ['jump', 'hit-effects', 'iframes-knockback', 'loot'] },
+
     // ---------------------------------------------------------------- Menus, saving and levels
     { id: 'ui-hud', group: 'Menus, saving and levels', title: 'Show a health bar, a score and menus', dims: 'both',
       keywords: ['ui', 'hud', 'menu', 'health bar', 'score', 'button', 'text', 'main menu', 'canvas', 'textmeshpro', 'interface'],
@@ -425,8 +503,45 @@
         { name: 'Anchors for every screen size', see: [['ui-basics', 'Anchors and the Rect Transform'], ['ui-basics', 'The Canvas Scaler']] },
         { name: 'Update the UI from events', how: 'Change the text when the score changes, not in every frame.',
           see: [['cs-events', 'One event, many listeners']] },
-        { name: 'UI Toolkit', how: 'Unity\'s other UI system builds interfaces from UXML and USS files, much like web pages. This course teaches uGUI.', see: [] }
-      ], related: ['pause'] },
+        { name: 'UI Toolkit', when: 'Menu-heavy games with many screens and screen sizes.', how: 'Unity\'s other UI system builds interfaces from UXML and USS files, much like web pages, and lays them out with flexbox.', api: ['UIDocument'],
+          see: [['ui-toolkit-menus', 'Two UI systems'], ['ui-toolkit-menus', 'A main menu in UXML and USS']] }
+      ], related: ['menus-settings', 'world-health-bars', 'pause'] },
+
+    { id: 'menus-settings', group: 'Menus, saving and levels', title: 'Build a main menu and a settings screen', dims: 'both',
+      keywords: ['main menu', 'menu', 'title screen', 'settings', 'options', 'back button', 'volume slider', 'fullscreen', 'resolution', 'graphics quality', 'ui toolkit', 'uxml', 'gamepad menu', 'controller menu', 'rebind', 'remap', 'controls'],
+      intro: 'Build the screens in either UI system, keep them on a stack so that Back always works, and save each setting the moment it changes.',
+      ways: [
+        { name: 'A uGUI menu', when: 'The Unity 6.4 manual\'s recommendation for runtime UI, and the choice when UI is placed and animated in the scene.',
+          how: 'Buttons on a Canvas, with their On Click events set in the Inspector.',
+          see: [['ui-basics', 'Text, buttons and images'], ['ui-basics', 'A HUD with a pause menu']] },
+        { name: 'A UI Toolkit menu', when: 'Menu-heavy games with many screens and resolutions.',
+          how: 'UXML for the elements, USS for the style, a UIDocument to show them, and a script that finds the buttons by name.', api: ['UIDocument', 'UQueryExtensions.Q', 'Button.clicked'],
+          see: [['ui-toolkit-menus', 'A main menu in UXML and USS'], ['ui-toolkit-menus', 'A menu script']] },
+        { name: 'A stack of screens', how: 'Opening a screen pushes it on top; Back and the cancel input pop it.', api: ['NavigationCancelEvent'],
+          see: [['ui-toolkit-menus', 'A stack of screens'], ['ui-toolkit-menus', 'A menu script']] },
+        { name: 'Settings that are remembered', how: 'Apply each change at once, save it with PlayerPrefs, and apply the saved values when the game starts.', api: ['PlayerPrefs', 'Screen.fullScreenMode', 'QualitySettings.SetQualityLevel'],
+          see: [['ui-toolkit-menus', 'Settings that are remembered'], ['ui-toolkit-menus', 'A settings screen'], ['audio', 'A volume slider in decibels']] },
+        { name: 'Remappable controls', how: 'Let the player rebind an action with the Input System\'s interactive rebinding, and save the overrides as JSON.', api: ['InputActionRebindingExtensions.PerformInteractiveRebinding', 'SaveBindingOverridesAsJson'],
+          see: [['ui-toolkit-menus', 'Settings that are remembered']] },
+        { name: 'Gamepad and keyboard navigation', how: 'Select or focus the first button whenever a screen opens, and show the focus clearly.', api: ['EventSystem.SetSelectedGameObject', 'Focusable.Focus'],
+          see: [['ui-toolkit-menus', 'Gamepad, keyboard and mouse']] },
+        { name: 'Accessibility options', how: 'Text size, contrast, subtitles, remapping, and less shake and flashing, planned from the start.',
+          see: [['ui-toolkit-menus', 'Accessibility from the start']] }
+      ], related: ['ui-hud', 'pause', 'save-load'] },
+
+    { id: 'world-health-bars', group: 'Menus, saving and levels', title: 'Show health bars over enemies', dims: 'both',
+      keywords: ['health bar', 'enemy health', 'overhead', 'world space', 'floating bar', 'hp bar', 'nameplate', 'billboard', 'damage numbers'],
+      intro: 'UI that follows something in the world, in four common forms.',
+      ways: [
+        { name: 'A World Space Canvas', how: 'A small Canvas with the World Space render mode as a child of the enemy, turned to face the camera in LateUpdate.', api: ['Canvas.renderMode', 'RenderMode.WorldSpace'],
+          see: [['ui-toolkit-menus', 'Health bars over enemies'], ['ui-basics', 'The Canvas']] },
+        { name: 'A screen bar that follows', when: 'Bars that should keep the same size at any distance.', how: 'Move a bar on the screen overlay to the enemy\'s head every frame.', api: ['Camera.WorldToScreenPoint'],
+          see: [['ui-toolkit-menus', 'Health bars over enemies']] },
+        { name: 'A UI Toolkit panel in the world', how: 'Panel Settings with the World Space render mode put a UI Toolkit panel into the scene.', api: ['PanelSettings.renderMode'],
+          see: [['ui-toolkit-menus', 'Health bars over enemies'], ['ui-toolkit-menus', 'How UI Toolkit fits together']] },
+        { name: 'Two sprites', dims: '2d', when: 'Simple 2D games.', how: 'A background sprite and a fill sprite, with the fill\'s x scale set to health / max health.',
+          see: [['ui-toolkit-menus', 'Health bars over enemies']] }
+      ], related: ['health-damage', 'ui-hud'] },
 
     { id: 'pause', group: 'Menus, saving and levels', title: 'Pause the game', dims: 'both',
       keywords: ['pause', 'pause menu', 'time scale', 'freeze', 'resume', 'stop time'],
@@ -464,6 +579,31 @@
           see: [['scenes', 'A loading screen and a music player']] }
       ] },
 
+    { id: 'random-maps', group: 'Menus, saving and levels', title: 'Generate random levels and maps', dims: 'both',
+      keywords: ['procedural', 'procedural generation', 'random map', 'random level', 'level generator', 'roguelike', 'roguelite', 'dungeon', 'cave', 'seed', 'terrain', 'perlin noise', 'noise', 'endless', 'rooms', 'wave function collapse'],
+      intro: 'Make a grid from a seed with the method that fits the kind of map, check it with a flood fill, then build it as tiles or prefabs.',
+      ways: [
+        { name: 'A random walk', when: 'Winding tunnels that must always connect.',
+          how: 'A walker steps in random directions and turns every cell it visits into floor, until enough of the map is floor.',
+          see: [['procedural-maps', 'Five ways to make the grid']] },
+        { name: 'A cellular automaton', when: 'Natural caves.',
+          how: 'Fill about 45% of the cells with random walls, then smooth a few times: wall above 4 wall neighbours, floor below 4.',
+          see: [['procedural-maps', 'A cave from a cellular automaton'], ['procedural-maps', 'Grow a cave'], ['problem', 'cave-step']] },
+        { name: 'Rooms and corridors', when: 'Dungeons of separate rooms.',
+          how: 'Place rectangles that do not overlap, or split the map again and again and put a room in each part, then join the rooms with L-shaped corridors.',
+          see: [['procedural-maps', 'Five ways to make the grid']] },
+        { name: 'Noise', when: 'Open terrain, islands and biomes.',
+          how: 'Sample `Mathf.PerlinNoise` with an offset chosen from the seed, and turn the values into heights or terrain types with thresholds.', api: ['Mathf.PerlinNoise', 'TerrainData.SetHeights'],
+          see: [['procedural-maps', 'Five ways to make the grid']] },
+        { name: 'Hand-made chunks', when: 'When every room must be designed, but the order should change on each run.',
+          how: 'Designers build room prefabs, and the generator picks and joins them. Wave function collapse does the same with single tiles that must match.',
+          see: [['procedural-maps', 'Five ways to make the grid'], ['prefabs', 'Spawning prefabs from a script']] },
+        { name: 'Check every map', how: 'Flood-fill the regions, keep the largest, put the exit far from the start, and try the next seed when a map fails.',
+          see: [['procedural-maps', 'Checking the map'], ['procedural-maps', 'Regions, start and exit']] },
+        { name: 'Build it in Unity', how: 'Use the generator\'s own `System.Random`, then set every wall tile in one SetTiles call, or instantiate prefabs in 3D.', api: ['Tilemap.SetTiles'],
+          see: [['procedural-maps', 'A cave generator in Unity'], ['procedural-maps', 'Seeds, loading and tests']] }
+      ], related: ['tile-levels', 'spawn-waves', 'loot'] },
+
     // ---------------------------------------------------------------- Making and shipping
     { id: 'performance', group: 'Making and shipping', title: 'Find out why the game is slow', dims: 'both',
       keywords: ['performance', 'lag', 'slow', 'fps drop', 'stutter', 'optimise', 'optimize', 'profiler', 'garbage', 'memory', 'frame rate'],
@@ -484,8 +624,10 @@
         { name: 'Logs, asserts and drawings in the Scene view', see: [['debugging', 'Logging, asserting and drawing']] },
         { name: 'Breakpoints', see: [['debugging', 'Breakpoints in VS Code']] },
         { name: 'The usual suspects', see: [['debugging', 'Common errors and their usual causes'], ['gameobjects-components', 'Destroyed objects and null']] },
-        { name: 'Tests that catch it next time', see: [['unity-tests', 'What a test is'], ['unity-tests', 'Edit Mode tests']] }
-      ] },
+        { name: 'Tests that catch it next time', see: [['unity-tests', 'What a test is'], ['unity-tests', 'Edit Mode tests']] },
+        { name: 'A report someone else can follow', how: 'Numbered steps, the expected and actual result, how often it happens, the build version and the seed.',
+          see: [['industry-practices', 'Bug reports anyone can repeat']] }
+      ], related: ['team-workflow'] },
 
     { id: 'share-build', group: 'Making and shipping', title: 'Share your game: builds for Windows and the web', dims: 'both',
       keywords: ['build', 'export', 'publish', 'share', 'exe', 'webgl', 'web build', 'release', 'itch'],
@@ -495,6 +637,49 @@
         { name: 'A web build', see: [['builds', 'Downloading a Web build'], ['builds', 'Serving a Web build']] },
         { name: 'A build from a script', see: [['builds', 'A build from a script']] },
         { name: 'Version control and a release checklist', see: [['version-control', 'What to commit'], ['builds', 'Versions and a release checklist']] }
-      ] }
+      ], related: ['team-workflow'] },
+
+    { id: 'plan-scope', group: 'Making and shipping', title: 'Plan a game and keep it small enough to finish', dims: 'both',
+      keywords: ['plan', 'planning', 'scope', 'scope creep', 'schedule', 'deadline', 'estimate', 'prototype', 'greybox', 'blockout', 'vertical slice', 'milestone', 'cut', 'too big', 'finish a game', 'sprint', 'backlog'],
+      intro: 'Find out early whether the idea works, then protect the schedule.',
+      ways: [
+        { name: 'Prototype first', how: 'Answer one question, such as whether the core mechanic is fun, with grey shapes and placeholder sound, before any art.',
+          see: [['industry-practices', 'Prototypes and greyboxes'], ['playtesting-telemetry', 'Watching and counting']] },
+        { name: 'Greybox every level', how: 'Lay out the paths, heights and sight lines with untextured shapes, and play them before decorating.',
+          see: [['industry-practices', 'Prototypes and greyboxes']] },
+        { name: 'A vertical slice', when: 'Before committing to a long production.', how: 'Finish one short part at final quality to learn what the whole game will take.',
+          see: [['industry-practices', 'From prototype to release'], ['industry-practices', 'The phases of a production']] },
+        { name: 'A buffer and a cut list', how: 'Plan above the sum of your estimates, rank the features, and cut from the bottom when time runs short.',
+          see: [['industry-practices', 'Scope and estimates'], ['industry-practices', 'Twelve tasks, a thousand projects']] }
+      ], related: ['organise-project', 'team-workflow'] },
+
+    { id: 'organise-project', group: 'Making and shipping', title: 'Organise a project: folders, names and code style', dims: 'both',
+      keywords: ['folders', 'folder structure', 'organise', 'organize', 'project structure', 'naming', 'naming convention', 'file names', 'code style', 'coding conventions', 'clean code', 'assembly definition', 'asmdef', 'compile time'],
+      intro: 'Rules written down on the first day, and checked by tools rather than memory.',
+      ways: [
+        { name: 'One folder for your own assets', how: 'Keep your assets under one folder such as Assets/_Project, split by type or by feature, and leave store assets unedited in their own folders.',
+          see: [['industry-practices', 'Folders, names and code conventions']] },
+        { name: 'Naming rules checked by a script', how: 'An AssetPostprocessor warns about spaces and misplaced files on every import.', api: ['AssetPostprocessor.OnPostprocessAllAssets'],
+          see: [['industry-practices', 'A naming check in the editor'], ['problem', 'naming-check']] },
+        { name: 'C# conventions', how: 'PascalCase for types, methods and properties, camelCase for locals and parameters, and [SerializeField] private fields instead of public ones.',
+          see: [['industry-practices', 'Folders, names and code conventions'], ['inspector-serialization', 'What the Inspector shows']] },
+        { name: 'Assembly definitions', when: 'Large projects where recompiling takes long.', how: 'Split the scripts into assemblies, so that a change recompiles only its own part and what uses it.',
+          see: [['industry-practices', 'Folders, names and code conventions'], ['unity-tests', 'Test assemblies']] },
+        { name: 'Version control from the first day', see: [['version-control', 'What to commit'], ['version-control', '.meta files and GUIDs']] }
+      ], related: ['plan-scope', 'team-workflow'] },
+
+    { id: 'team-workflow', group: 'Making and shipping', title: 'Work with others: branches, reviews, builds and bug reports', dims: 'both',
+      keywords: ['team', 'teamwork', 'collaborate', 'git', 'branch', 'feature branch', 'pull request', 'merge request', 'code review', 'review', 'continuous integration', 'ci', 'build server', 'build automation', 'bug report', 'bug tracker', 'issue', 'version number'],
+      intro: 'Keep the main branch working, review every change, and make every bug reproducible.',
+      ways: [
+        { name: 'Feature branches and pull requests', how: 'Work on a short-lived branch and merge it through a reviewed pull request; keep pull requests small.',
+          see: [['industry-practices', 'Branches, reviews and automatic builds'], ['version-control', 'Merging scenes and prefabs']] },
+        { name: 'Automatic builds and tests', how: 'Build and test every push on a server, with Unity Build Automation or a CI service.',
+          see: [['industry-practices', 'Branches, reviews and automatic builds'], ['unity-tests', 'Running tests everywhere']] },
+        { name: 'Bug reports anyone can repeat', how: 'A title, numbered steps, the expected and actual result, how often it happens, the build version and the seed.',
+          see: [['industry-practices', 'Bug reports anyone can repeat']] },
+        { name: 'Version numbers on every build', api: ['Application.version'],
+          see: [['industry-practices', 'Branches, reviews and automatic builds'], ['builds', 'Versions and a release checklist']] }
+      ], related: ['debugging', 'share-build', 'plan-scope'] }
   ];
 })(typeof globalThis !== 'undefined' ? globalThis : window);

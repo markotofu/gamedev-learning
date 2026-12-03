@@ -311,4 +311,51 @@
     arrow('M610 65 H646') + arrow('M610 143 H646') + arrow('M610 221 H646') +
     label(410, 286, 'Real-time lights add direct light and shadows on top, every frame'),
     'Baking happens once, in the Editor: Generate Lighting follows the light of the Mixed and Baked lights as it hits the static geometry and bounces, captures the probes, and stores the result in three forms. While the game runs nothing is traced; each object reads what was stored for it, which is why baked bounce light costs almost nothing at runtime, and why it cannot change.');
+
+  // Item definitions as assets, stacks in the inventory's slots, and what reads them (lesson items-inventory)
+  diagram('item-data', '0 0 820 300', 'Diagram of items and an inventory: two ItemData assets, Potion with max stack 5 and Sword with max stack 1, in the Project window. Four inventory slots hold Potion 5, Potion 2, Sword 1 and nothing; each filled slot points at its asset. The inventory UI redraws when the inventory raises Changed, and the save file stores only item ids and counts',
+    label(135, 26, 'PROJECT: DEFINITIONS', 'dg-s dg-b') + label(445, 26, 'INVENTORY: STACKS', 'dg-s dg-b') + label(710, 26, 'WHAT READS THEM', 'dg-s dg-b') +
+    box(20, 60, 230, 76, 'dg-pur', ['Potion.asset'], 'ItemData: max stack 5') +
+    box(20, 172, 230, 76, 'dg-pur', ['Sword.asset'], 'ItemData: max stack 1') +
+    box(330, 40, 230, 46, 'dg-grn', ['Slot 1'], 'Potion, 5') +
+    box(330, 96, 230, 46, 'dg-grn', ['Slot 2'], 'Potion, 2') +
+    box(330, 152, 230, 46, 'dg-grn', ['Slot 3'], 'Sword, 1') +
+    box(330, 208, 230, 46, 'dg-box', ['Slot 4'], 'empty') +
+    arrow('M326 63 H290 V98 H254') + arrow('M326 119 H290 V98 H254') + arrow('M326 175 H290 V210 H254') +
+    box(610, 50, 200, 76, 'dg-acc', ['Inventory UI'], 'redraws on Changed') +
+    box(610, 166, 200, 76, 'dg-box', ['Save file'], 'ids and counts only') +
+    arrow('M564 88 H606') + arrow('M564 204 H606') +
+    label(410, 288, 'What an item is lives once, in its asset; how many you hold lives in a slot'),
+    'A slot does not copy the potion\'s name, icon or stack size: it points at the Potion asset and adds a count. A designer changes the potion once, in its asset, and every stack follows. The UI and the save file read the inventory, and the save keeps item ids rather than references, which do not survive a restart.');
+
+  // How UI Toolkit's parts fit together (lesson ui-toolkit-menus)
+  diagram('ui-toolkit', '0 0 820 300', 'Diagram of UI Toolkit: the asset MainMenu.uxml holds the structure and uses the style sheet Menu.uss. A UIDocument component in the scene shows the UXML, drawn with the scale and render mode of a Panel Settings asset, which puts the menu on screen as a tree of VisualElements. The script MainMenu.cs queries that tree for buttons by name',
+    label(140, 26, 'ASSETS', 'dg-s dg-b') + label(410, 26, 'IN THE SCENE', 'dg-s dg-b') + label(685, 26, 'WHILE THE GAME RUNS', 'dg-s dg-b') +
+    box(20, 50, 240, 70, 'dg-pur', ['MainMenu.uxml'], 'structure: which elements') +
+    box(20, 180, 240, 70, 'dg-pur', ['Menu.uss'], 'style: sizes, colours, layout') +
+    arrow('M140 176 V124') + label(184, 154, 'used by') +
+    box(310, 50, 200, 70, 'dg-acc', ['UIDocument'], 'Source Asset: the UXML') +
+    box(310, 180, 200, 70, 'dg-amb', ['Panel Settings'], 'scale and render mode') +
+    arrow('M260 85 H306') + arrow('M410 176 V124') + label(454, 154, 'used by') +
+    box(570, 50, 230, 70, 'dg-grn', ['The menu on screen'], 'a tree of VisualElements') +
+    box(570, 180, 230, 70, 'dg-box', ['MainMenu.cs'], 'finds buttons by name') +
+    arrow('M510 85 H566') + arrow('M685 176 V124') + label(730, 154, 'queries') +
+    label(410, 286, 'UXML says what is there, USS how it looks, Panel Settings how it is drawn'),
+    'The UXML file lists the elements, much as HTML does, and the USS file styles them, much as CSS does. A UIDocument component puts one UXML file on screen, drawn as its Panel Settings asset says: how it scales with the screen, and whether it sits on top of the screen or in the 3D world. Scripts never place elements themselves; they find them in the tree by name and react to their events.');
+
+  // The phases of a game production (lesson industry-practices)
+  diagram('dev-phases', '0 0 820 300', 'Diagram of the phases of a game production, in order: Concept, a one-page pitch; Prototype, is the idea fun; Vertical slice, one level finished; Production, build the content; Alpha, every feature in; Beta, fix bugs and polish; Release, the game ships; Updates, patches and new content',
+    box(20, 50, 180, 76, 'dg-amb', ['Concept'], 'a one-page pitch') +
+    box(220, 50, 180, 76, 'dg-amb', ['Prototype'], 'is the idea fun?') +
+    box(420, 50, 180, 76, 'dg-amb', ['Vertical slice'], 'one level, finished') +
+    box(620, 50, 180, 76, 'dg-acc', ['Production'], 'build the content') +
+    arrow('M200 88 H216') + arrow('M400 88 H416') + arrow('M600 88 H616') +
+    arrow('M710 126 V148 H110 V166') +
+    box(20, 170, 180, 76, 'dg-acc', ['Alpha'], 'every feature in') +
+    box(220, 170, 180, 76, 'dg-acc', ['Beta'], 'fix bugs, polish') +
+    box(420, 170, 180, 76, 'dg-grn', ['Release'], 'the game ships') +
+    box(620, 170, 180, 76, 'dg-grn', ['Updates'], 'patches, new content') +
+    arrow('M200 208 H216') + arrow('M400 208 H416') + arrow('M600 208 H616') +
+    label(410, 284, 'Names and borders vary between studios; the order rarely does'),
+    'Each phase answers a question before money and time go into the next. A prototype asks whether the idea is fun, with grey boxes and no art. A vertical slice asks whether the team can make it, and how long the rest will take, by finishing one level at final quality. Production builds the content; alpha has every feature in place, however rough; beta fixes and polishes until the game can ship.');
 })(typeof globalThis !== 'undefined' ? globalThis : window);

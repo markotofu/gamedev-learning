@@ -130,6 +130,12 @@ public class VolumeSettings : MonoBehaviour
         PlayerPrefs.SetFloat(parameter, slider);                         // remembered for the next session
     }
 }` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `Game sound is mixed for information and impact, not measured from the world:
+
+- **What matters is loud**: enemy footsteps, a reload click and a low-health warning play louder than they would in life, and the player's own actions often play in 2D, with no fading over distance.
+- **Variety**: play repeated sounds with a small random change of \`pitch\` and volume, a few percent each time, or pick one of several clips, so that steps and shots never sound mechanical.
+- **Ducking**: music and background sound dip while dialogue or a big explosion plays. Blend to an Audio Mixer snapshot with the music turned down, with \`AudioMixerSnapshot.TransitionTo\`, and back afterwards.
+- **Instant and layered**: sounds play with no delay for the speed of sound, and one impact is often several clips layered together, such as a crack, a thud and a ring.` },
       { type: 'check', question: { type: 'mcq', q: 'A coin plays its pickup sound with its own AudioSource.Play() and is destroyed in the same frame. What does the player hear?', options: ['Nothing, or a click: the sound stops with the coin\'s Audio Source', 'The whole sound', 'The sound at half volume', 'The sound from the camera instead'], answer: 0, explain: 'Destroying the GameObject destroys its Audio Source, which stops the sound. AudioSource.PlayClipAtPoint plays on a temporary object that outlives the coin.' } }
     ],
     when: `- Use 2D sources (Spatial Blend 0) for music, menus and interface sounds, and 3D sources for anything that happens in the world.
@@ -260,6 +266,32 @@ Two touches that most platformers add:
 
 - **Variable jump height**: if the button is released while the character still rises, cut the upward speed, for example in half, so that a tap gives a hop and a hold a full jump.
 - **Heavier falls**: use stronger gravity while falling, so that the jump rises gently and comes down fast, as in [the 2D physics lesson](#/concept/physics-2d).` },
+      { type: 'code', title: 'Four jumps of the same height', md: `The same 1.5 m jump four ways: with real gravity, with game gravity, with heavier falls, and with a hang at the top as well. Each line gives the time going up, the time coming down, the whole time in the air and the highest point.`, code: `def jump(height, gravity, fall_multiplier=1.0, apex_speed=0.0, dt=0.001):
+    vy = (2 * gravity * height) ** 0.5            # the jump speed that rises this height
+    y = t = peak = 0.0
+    rise = None
+    while True:
+        g = gravity
+        if abs(vy) < apex_speed:
+            g *= 0.5                              # a moment of hang at the top
+        elif vy < 0:
+            g *= fall_multiplier                  # heavier on the way down
+        vy -= g * dt
+        y += vy * dt
+        t += dt
+        peak = max(peak, y)
+        if rise is None and vy <= 0:
+            rise = t
+        if y <= 0:
+            return rise, t - rise, t, peak
+
+jumps = [("real gravity 9.81", (9.81,)),
+         ("game gravity 25", (25,)),
+         ("25, falls at 2x", (25, 2.0)),
+         ("25, 2x falls, apex hang", (25, 2.0, 1.5))]
+for name, settings in jumps:
+    rise, fall, total, peak = jump(1.5, *settings)
+    print(f"{name:<24} rise {rise:.2f} s  fall {fall:.2f} s  air {total:.2f} s  peak {peak:.2f} m")`, after: `Real gravity keeps the character in the air for 1.11 s, which feels slow and floaty at game scale. Game gravity of 25 m/s², with the jump speed raised to keep the height, makes the same jump take 0.69 s. Doubling gravity on the way down shortens the fall from 0.35 to 0.24 s, so the jump rises gently and lands quickly. The hang at the top gives some time back, 0.74 s in all and 4 cm of extra height, right where the player decides where to land. None of this is how bodies move, and all of it is how responsive platformers feel.`, predict: { type: 'mcq', q: 'With real gravity this 1.5 m jump stays in the air for 1.11 s. About how long does it take with game gravity of 25 m/s², at the same height?', options: ['0.69 s', '1.11 s', '0.44 s', '2.83 s'], answer: 0, explain: 'For the same height, the time in the air shrinks with the square root of gravity: 1.11 × √(9.81 / 25) ≈ 0.69 s.', expect: ['air 0.69 s'] } },
       { type: 'text', title: 'Forgiveness: coyote time and jump buffering', md: `Players press jump a little too early or a little too late all the time, and a controller that demands frame-perfect timing feels broken. Two timers fix it:
 
 - **Coyote time**: for a short time after running off a ledge, jumping still works, as if the character were still on the ground. The name comes from the cartoon coyote who runs off cliffs and only falls once he looks down.
@@ -279,7 +311,17 @@ for press in [0.95, 1.06, 1.15, 1.40, 1.52]:
         result = "nothing: too late for coyote time, too early for the buffer"
     print(f"jump pressed at {press:.2f} s: {result}")`, after: `At 1.06 s the feet have been off the ledge for 0.06 s, inside the coyote window, so the jump still works. At 1.15 and 1.40 s the character is plainly in the air and nothing happens, which is right: forgiveness should cover near misses, not grant a free jump in mid-air. The press at 1.52 s comes 0.08 s before landing, so it is buffered and the jump fires on the landing frame.`, predict: { type: 'mcq', q: 'Coyote time is 0.1 s and the jump buffer 0.12 s. The feet leave a ledge at 1.00 s and land at 1.60 s. The player presses jump at 1.52 s. What happens?', options: ['The character jumps as it lands, at 1.60 s', 'The character jumps at 1.52 s, in mid-air', 'Nothing: the press came while in the air', 'The character jumps twice'], answer: 0, explain: '1.60 − 1.52 = 0.08 s, inside the 0.12 s buffer, so the press waits and the jump starts on the landing frame.', expect: ['jump pressed at 1.52 s: jumps on landing: the press was buffered'] } },
       { type: 'demo', title: 'Try the windows', md: `Choose when jump is pressed, measured from the moment the character runs off the ledge, and how long the two windows last. The path shows what happens.`, demo: 'jump-forgiveness' },
-      { type: 'code', title: 'A controller with forgiveness', lang: 'csharp', run: false, md: `A CharacterController moved with the project-wide Move and Jump actions of the Input System package, with acceleration, a jump of a chosen height, variable jump height, coyote time and jump buffering. The stick moves the character along the world's x and z axes; a camera-relative version turns the target by the camera's yaw first.`, code: `using UnityEngine;
+      { type: 'text', title: 'Unrealistic on purpose', md: `Real bodies cannot steer in mid-air or stop on the spot, and real gravity makes jumps slow at game scale. Platformers break physics wherever that makes control feel better, and players only notice these tricks when they are missing:
+
+- **Game gravity**: often two to three times real gravity, with the jump speed raised to keep the height; the controller below uses 25 m/s².
+- **Heavier falls and a hang at the top**: stronger gravity on the way down, and half gravity for a moment at the top while jump is held, as in the sample above.
+- **A capped fall speed**: falls stop speeding up at a chosen speed, so that the player and the camera can follow a long drop.
+- **Air control**: the stick still steers in mid-air, often with a little less acceleration than on the ground.
+- **Quick turns**: reversing uses a higher deceleration than coasting to a stop, so that a change of mind shows at once.
+- **Corner correction and ledge help**: when the head clips the corner of a ceiling by a few centimetres, nudge the character sideways instead of ending the jump; when the feet miss a ledge by a little, lift them onto it.
+
+Coyote time and the jump buffer above belong to the same family: rules that quietly favour what the player meant over what they did.` },
+      { type: 'code', title: 'A controller with forgiveness', lang: 'csharp', run: false, md: `A CharacterController moved with the project-wide Move and Jump actions of the Input System package, with acceleration, a jump of a chosen height, variable jump height, heavier falls, a hang at the top, a capped fall speed, coyote time and jump buffering. The stick moves the character along the world's x and z axes; a camera-relative version turns the target by the camera's yaw first.`, code: `using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(CharacterController))]
@@ -290,6 +332,9 @@ public class PlayerController : MonoBehaviour
     [SerializeField] float deceleration = 80f;       // m/s², after it is let go
     [SerializeField] float jumpHeight = 1.5f;        // m
     [SerializeField] float gravity = 25f;            // m/s², stronger than real gravity for a snappier jump
+    [SerializeField] float fallMultiplier = 2f;      // gravity × this while falling: up gently, down fast
+    [SerializeField] float apexSpeed = 1.5f;         // m/s: below this speed at the top, gravity halves while jump is held
+    [SerializeField] float maxFallSpeed = 20f;       // m/s: falls never get faster than this
     [SerializeField] float coyoteTime = 0.1f;        // s after leaving the ground that a jump still works
     [SerializeField] float jumpBuffer = 0.1f;        // s before landing that a press is remembered
 
@@ -327,7 +372,10 @@ public class PlayerController : MonoBehaviour
             vertical = -2f;                                          // keep pressing down, so isGrounded stays true
         }
         if (jump.WasReleasedThisFrame() && vertical > 0f) vertical *= 0.5f;   // a tap gives a lower jump
-        vertical -= gravity * dt;
+        float g = gravity;
+        if (Mathf.Abs(vertical) < apexSpeed && jump.IsPressed()) g *= 0.5f;  // a moment of hang at the top
+        else if (vertical < 0f) g *= fallMultiplier;                          // then a quick fall
+        vertical = Mathf.Max(vertical - g * dt, -maxFallSpeed);               // never faster than maxFallSpeed
 
         controller.Move((run + Vector3.up * vertical) * dt);         // one Move with the whole frame's motion
     }
@@ -546,6 +594,13 @@ public class CameraZone : MonoBehaviour                  // on a trigger collide
         if (other.CompareTag("Player")) followShot.Prioritize();    // and back again
     }
 }` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `No real camera behaves like a game camera, and that is the point:
+
+- **More room ahead**: look-ahead and an off-centre framing show more of where the player is going than of where they have been.
+- **Ignoring jumps**: a tall dead zone, or a height that only changes when the player lands, keeps the horizon still during ordinary jumps.
+- **Screen shake** on impacts and explosions, which a real camera would only show if it were struck. Keep it short, scale it with the event, and let players turn it down; Cinemachine's Impulse sends shakes to cameras.
+- **Never behind a wall**: a third-person camera moves in front of whatever comes between it and the player (Cinemachine's Deoccluder does this), or fades the obstacle out.
+- **A wider view at speed**: widening the field of view a little while sprinting makes speed feel faster than it is.` },
       { type: 'check', question: { type: 'mcq', q: 'A follow camera moves towards the player in Update, and the player also moves in Update. The player jitters on screen. What is the usual fix?', options: ['Move the camera in LateUpdate, after the player has moved', 'Move the camera in Awake', 'Raise the camera\'s Field of View', 'Lower the frame rate'], answer: 0, explain: 'In Update the camera may run before the player and read last frame\'s position. LateUpdate runs after every Update.' } }
     ],
     when: `- Use an orthographic camera for 2D and many top-down games, and a perspective camera for 3D.
@@ -806,6 +861,271 @@ Example: a 300 × 60 score anchored and pivoted at the top-right corner, (1, 1),
   },
   // =====================================================================================
   {
+    id: 'ui-toolkit-menus',
+    branch: 'play',
+    title: 'Menus, Settings and UI Toolkit',
+    short: 'Menus and UI Toolkit',
+    level: 2,
+    minutes: 40,
+    prereqs: ['ui-basics', 'game-state-saving'],
+    softPrereqs: ['audio', 'input-system'],
+    tags: ['UI Toolkit', 'UXML', 'USS', 'UI Builder', 'UIDocument', 'Panel Settings', 'VisualElement', 'uGUI', 'IMGUI', 'main menu', 'settings menu', 'options menu', 'menu stack', 'back button', 'flexbox', 'flex-grow', 'gamepad navigation', 'focus', 'NavigationCancelEvent', 'SetSelectedGameObject', 'PlayerPrefs', 'full screen', 'resolution', 'health bar', 'world space UI', 'accessibility', 'subtitles', 'rebinding', 'localization'],
+    summary: 'Unity 6.4 has two UI systems. uGUI builds UI from GameObjects on a Canvas and is what the manual recommends for runtime UI; UI Toolkit builds it from UXML and USS files, much like a web page, lays it out with flexbox, and is the recommendation for editor tools. In either one, menus work best as a stack of screens, settings apply at once and are saved, every screen must work with a gamepad, and accessibility costs least when it is planned from the start.',
+    why: `Menus are the first thing players touch and the place where many first games feel unfinished: a settings screen that forgets its values, a menu a gamepad cannot reach, a Back button that leads somewhere unexpected. Unity 6 also offers two UI systems, and the choice shapes how every later screen is built. Knowing what each system is good at, how its layout shares space, and how to structure screens saves a rewrite when the game grows.`,
+    objectives: [
+      'Choose between uGUI and UI Toolkit, and build a menu from UXML, USS and a UIDocument',
+      'Predict how a flexbox column shares its free space with flex-grow',
+      'Structure menus as a stack of screens with saved settings, gamepad navigation and accessibility options'
+    ],
+    sections: [
+      { type: 'text', title: 'Two UI systems', md: `Unity 6.4 has two systems for game UI, and a third for debug tools.
+
+- **uGUI** (Unity UI), from [the previous lesson](#/concept/ui-basics), builds UI out of GameObjects with Rect Transforms on a Canvas. You place and animate it in the Scene view, connect buttons to methods in the Inspector, and put it in the 3D world as easily as on the screen.
+- **UI Toolkit** builds UI out of **VisualElements** described in two kinds of file: **UXML** for the structure, much like HTML, and **USS** for the style, much like CSS. You edit both in the **UI Builder** window (Window > UI Toolkit > UI Builder), and a **UIDocument** component shows them in a scene.
+- **IMGUI** draws UI from code every frame, in \`OnGUI\`. It suits quick debug panels, not menus.
+
+The Unity 6.4 manual recommends uGUI for runtime UI, with UI Toolkit as the alternative, and UI Toolkit for editor tools. It also lists where each is often used: UI Toolkit for menu-heavy games that must fit many resolutions, for world-space UI and for UI with custom shaders; uGUI for UI animated with keyframes in Animation clips and Timeline. Both handle text, input, gamepads and the 3D world, so either can carry a whole game. This lesson builds a menu in UI Toolkit; its ideas about screens, settings and navigation apply to both.` },
+      { type: 'demo', title: 'How UI Toolkit fits together', md: `The files, the component and the asset behind a UI Toolkit menu.`, demo: 'dg-ui-toolkit' },
+      { type: 'code', title: 'A main menu in UXML and USS', lang: 'text', run: false, md: `Two screens in one UXML file, Menu.uxml, and the style sheet it uses, Menu.uss. The UI Builder writes files like these as you drag elements in; they are short, readable text, easy to review and to merge.`, code: `<!-- Menu.uxml: what is on screen -->
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="Menu.uss" />
+    <ui:VisualElement name="main" class="screen">
+        <ui:Label text="Cave Runner" class="title" />
+        <ui:VisualElement class="space" style="flex-grow: 2;" />
+        <ui:Button name="play" text="Play" />
+        <ui:Button name="open-settings" text="Settings" />
+        <ui:Button name="quit" text="Quit" />
+        <ui:VisualElement class="space" style="flex-grow: 1;" />
+    </ui:VisualElement>
+    <ui:VisualElement name="settings" class="screen">
+        <ui:Label text="Settings" class="title" />
+        <ui:Slider name="music" label="Music" low-value="0" high-value="1" value="0.8" />
+        <ui:Toggle name="fullscreen" label="Full screen" />
+        <ui:Button name="back" text="Back" />
+    </ui:VisualElement>
+</ui:UXML>
+
+/* Menu.uss: how it looks */
+.screen { flex-grow: 1; align-items: center; padding: 40px; display: none; }
+.title { font-size: 48px; -unity-font-style: bold; }
+Button { width: 320px; height: 60px; font-size: 24px; }
+Button:focus { border-color: rgb(255, 196, 64); border-width: 3px; }`, after: `A **name** (name="play") is how a script finds an element; a **class** (class="screen") is how a style finds it. Both screens start hidden (display: none), and the script decides which one shows.` },
+      { type: 'text', title: 'Flexbox: how a column shares its space', md: `UI Toolkit places elements with a **flexbox** layout, the system web pages use; its layout engine, Yoga, implements most of it. A parent lays out its children in one direction: a column from top to bottom by default (\`flex-direction: column\`), or a row. Each child first gets its own size, its **basis**: a button's 60 pixels, a label's text height, or 0 for an empty spacer. The space left over is shared among the children in proportion to their **flex-grow**:
+
+$$ size = basis + free × grow / total grow $$
+:::where
+size — the child's final height in a column, or width in a row
+basis — the child's own size before any sharing
+free — the parent's size minus the sum of all the bases
+grow — the child's flex-grow
+total grow — the sum of the flex-grow of all the children
+:::
+
+Children with flex-grow 0 keep their basis. In the menu above, two empty spacers with flex-grow 2 and 1 hold the buttons two thirds of the way down the free space, on any screen. \`align-items\` places children across the direction (the menu centres them), and \`justify-content\` places them along it when nothing grows. The UI Builder draws each element's box as you edit.` },
+      { type: 'code', title: 'Sharing a column', md: `The main screen as a column of children, each with a basis and a flex-grow, laid out on a short screen and a tall one.`, code: `def flex_column(height, children):
+    free = height - sum(basis for name, basis, grow in children)
+    total_grow = sum(grow for name, basis, grow in children)
+    top = 0
+    for name, basis, grow in children:
+        size = basis
+        if free > 0 and total_grow > 0:
+            size += free * grow / total_grow      # each child's share of the free space
+        print(f"  {name:<8} top {top:>4.0f}  height {size:>4.0f}")
+        top += size
+
+menu = [("title", 120, 0), ("space", 0, 2), ("play", 60, 0), ("settings", 60, 0), ("quit", 60, 0), ("space", 0, 1)]
+for screen in [600, 1080]:
+    print(f"a column {screen} pixels tall:")
+    flex_column(screen, menu)`, after: `The title and the buttons keep their size; all the change goes to the two spacers, two thirds to the upper one and a third to the lower one: 200 and 100 pixels on the short screen, 520 and 260 on the tall one. One layout fits a phone, a monitor and a television without a line of code.`, predict: { type: 'mcq', q: 'On the 1080-pixel screen the free space is 1080 − 300 = 780 pixels. How tall is the upper spacer, the one with flex-grow 2?', options: ['520', '390', '780', '260'], answer: 0, explain: 'The total grow is 2 + 1 = 3, so the upper spacer gets 2/3 of 780, which is 520 pixels, and the lower one gets 260.', expect: ['space    top  120  height  520'] } },
+      { type: 'text', title: 'A stack of screens', md: `Menus nest: the pause menu opens Settings, and Settings opens Controls. Keep the open screens on a **stack**. Opening a screen pushes it on top and hides the one below; Back pops the top screen and shows the one under it again. Back then always returns where the player came from, however deep the menus go, and one Back handler serves every screen. The pause menu is one more screen, pushed when the player presses Escape or Start during play (pausing itself is in [the saving lesson](#/concept/game-state-saving)).
+
+Bind Back to the **cancel** input as well: Escape on a keyboard, the east face button on a gamepad (B on an Xbox pad). In UI Toolkit, that input arrives as a \`NavigationCancelEvent\`.` },
+      { type: 'code', title: 'A menu script', lang: 'csharp', run: false, md: `MenuScreens shows one screen at a time from a stack, and finds its buttons by the names in the UXML.`, code: `using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+public class MenuScreens : MonoBehaviour
+{
+    [SerializeField] UIDocument document;
+    readonly Stack<VisualElement> open = new Stack<VisualElement>();
+
+    void OnEnable()
+    {
+        VisualElement root = document.rootVisualElement;
+        VisualElement main = root.Q<VisualElement>("main");
+        VisualElement settings = root.Q<VisualElement>("settings");
+        Button play = root.Q<Button>("play");
+
+        play.clicked += () => SceneManager.LoadScene("Level1");
+        root.Q<Button>("open-settings").clicked += () => Push(settings);
+        root.Q<Button>("quit").clicked += Application.Quit;
+        root.Q<Button>("back").clicked += Back;
+        root.RegisterCallback<NavigationCancelEvent>(e => Back());   // Escape, or B on a gamepad
+
+        Push(main);
+        play.Focus();                                    // keyboard and gamepad players start on Play
+    }
+
+    public void Push(VisualElement screen)
+    {
+        if (open.Count > 0) open.Peek().style.display = DisplayStyle.None;
+        open.Push(screen);
+        screen.style.display = DisplayStyle.Flex;
+    }
+
+    public void Back()
+    {
+        if (open.Count <= 1) return;                     // the bottom screen stays open
+        open.Pop().style.display = DisplayStyle.None;
+        open.Peek().style.display = DisplayStyle.Flex;
+    }
+}`, after: `The script never positions anything: UXML and USS decide the layout, and the code only reacts. Settings could hold buttons that push more screens, and Back would still unwind them one at a time.` },
+      { type: 'text', title: 'Settings that are remembered', md: `A settings screen should **apply each change at once**, so the player hears the new volume while dragging the slider, and **save it at once**, so that a crash cannot lose it. Small settings belong in \`PlayerPrefs\`; saved games go in files ([the saving lesson](#/concept/game-state-saving) explains where). Load the settings and apply them **when the game starts**, in the first scene, not when the settings screen first opens; otherwise the game starts at full volume until the player visits the menu.
+
+Common settings and the calls behind them:
+
+- Volume: a slider from 0 to 1, turned into decibels for an Audio Mixer, as in [the audio lesson](#/concept/audio).
+- Window: \`Screen.fullScreenMode\` and \`Screen.SetResolution\`, with the choices from \`Screen.resolutions\`.
+- Graphics: \`QualitySettings.SetQualityLevel\`, with the levels from Project Settings > Quality.
+- Controls: the Input System's interactive rebinding, \`PerformInteractiveRebinding\`, saved with \`SaveBindingOverridesAsJson\` and restored with \`LoadBindingOverridesFromJson\`.` },
+      { type: 'code', title: 'A settings screen', lang: 'csharp', run: false, md: `The settings screen of Menu.uxml: it loads saved values with a default for the first run, applies them, and saves every change as it happens.`, code: `using UnityEngine;
+using UnityEngine.Audio;
+using UnityEngine.UIElements;
+
+public class SettingsScreen : MonoBehaviour
+{
+    [SerializeField] UIDocument document;
+    [SerializeField] AudioMixer mixer;                   // the Music group's volume is exposed as "MusicVolume"
+
+    void Start()
+    {
+        VisualElement root = document.rootVisualElement;
+        Slider music = root.Q<Slider>("music");
+        Toggle fullscreen = root.Q<Toggle>("fullscreen");
+
+        music.value = PlayerPrefs.GetFloat("music", 0.8f);          // 0.8 on the very first run
+        fullscreen.value = PlayerPrefs.GetInt("fullscreen", 1) == 1;
+        ApplyMusic(music.value);
+        ApplyFullscreen(fullscreen.value);
+
+        music.RegisterValueChangedCallback(e =>
+        {
+            ApplyMusic(e.newValue);
+            PlayerPrefs.SetFloat("music", e.newValue);
+        });
+        fullscreen.RegisterValueChangedCallback(e =>
+        {
+            ApplyFullscreen(e.newValue);
+            PlayerPrefs.SetInt("fullscreen", e.newValue ? 1 : 0);
+        });
+    }
+
+    void ApplyMusic(float slider) =>
+        mixer.SetFloat("MusicVolume", Mathf.Log10(Mathf.Max(slider, 0.0001f)) * 20f);    // decibels
+
+    void ApplyFullscreen(bool on) =>
+        Screen.fullScreenMode = on ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+
+    void OnDisable() => PlayerPrefs.Save();
+}`, after: `In a real project the loading and applying would live in a small script in the first scene, so that the saved volume holds before any menu opens; the settings screen would then only read and change the values.` },
+      { type: 'check', question: { type: 'mcq', q: 'A player sets the music to 20% and quits. The next time, the game starts loud until they open the settings screen, where the slider shows 20%. What is missing?', options: ['Applying the saved settings when the game starts', 'A call to PlayerPrefs.Save', 'Exposing the mixer parameter', 'A second Audio Listener'], answer: 0, explain: 'The value was saved, since the slider shows it, but it is only applied when the settings screen runs. Load and apply settings in the first scene.' } },
+      { type: 'text', title: 'Gamepad, keyboard and mouse', md: `With a gamepad, players move from element to element, and nothing happens until something is selected. Give every screen a starting point when it opens: in uGUI, \`EventSystem.current.SetSelectedGameObject(firstButton)\` (or the EventSystem's First Selected field), with the Input System UI Input Module on the EventSystem; in UI Toolkit, \`Focus()\` on the first button. Navigation then moves between neighbours: uGUI's Selectables find them by position or follow the links set in their Navigation field, and UI Toolkit moves focus between focusable elements. Show focus clearly, like the \`:focus\` style above, and test every screen with the mouse unplugged.` },
+      { type: 'text', title: 'Health bars over enemies', md: `UI that belongs to something in the world, such as a health bar over an enemy, has four common forms:
+
+- A **World Space Canvas** (uGUI) as a child of the enemy, turned to face the camera in LateUpdate by copying the camera's rotation.
+- A bar on the screen overlay, moved every frame to \`Camera.WorldToScreenPoint\` of the enemy's head. It stays the same size at any distance.
+- A UI Toolkit panel whose Panel Settings use the World Space render mode.
+- In 2D, two sprites, a background and a fill, with the fill's x scale set to health / max health, and no UI system at all.
+
+With dozens of enemies, keep each bar to an image or two, and hide bars at full health.
+
+UI like this is unrealistic on purpose: health bars, damage numbers, markers through walls and outlines on what can be picked up tell the player what a real person could not know, and that is what makes them useful.` },
+      { type: 'text', title: 'Accessibility from the start', md: `Accessibility options are cheap when the UI is built for them and expensive to add at the end. The common ones:
+
+- A text size setting, and high contrast between text and background.
+- Information that never relies on colour alone: add icons or shapes for colour-blind players.
+- Subtitles with a size option, speaker names and a background behind the text.
+- Remappable controls, and a choice between holding and toggling held buttons.
+- Options to reduce screen shake and flashing.
+
+Plan for translation too: keep every string out of images and in a table, such as the string tables of the Unity Localization package, and leave room, since translated text often runs longer than English. The Game Accessibility Guidelines group such options into basic, intermediate and advanced.` }
+    ],
+    when: `- Use uGUI for game UI that lives in the scene, is animated with keyframes, or is built by a team used to GameObjects; Unity 6.4 recommends it for runtime UI.
+- Use UI Toolkit for menu-heavy games with many screens and resolutions, for designers who work like web designers, and for editor tools.
+- Use a stack of screens for any menu more than one screen deep, and save each setting the moment it changes.`,
+    pitfalls: `- Building menus that only work with a mouse, and finding out at the end that gamepad players cannot reach a button.
+- Saving settings without applying them at startup, so the game starts loud until the settings screen is opened.
+- Moving UI Toolkit elements from code every frame instead of letting the flexbox layout place them.
+- Baking text into images, which rules out translation and text scaling.
+- Giving hundreds of enemies a world-space canvas each with a complex layout; keep world-space bars to an image or two.`,
+    takeaways: [
+      'Unity 6.4 has two UI systems: uGUI on a Canvas, recommended for runtime UI, and UI Toolkit, built from UXML and USS and recommended for editor tools.',
+      'UI Toolkit lays out with flexbox: a column gives its free space to the children in proportion to their flex-grow.',
+      'A stack of screens makes Back predictable, and the cancel input pops the top screen.',
+      'Apply settings at once, save them with PlayerPrefs, apply them again at startup, and test every menu with a gamepad alone.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'Which UI system does the Unity 6.4 manual recommend for a game\'s runtime UI, and which for editor tools?', options: ['uGUI for runtime UI, UI Toolkit for editor tools', 'UI Toolkit for both', 'IMGUI for runtime UI, uGUI for editor tools', 'uGUI for both'], answer: 0, explain: 'The manual\'s table recommends uGUI for runtime, with UI Toolkit as the alternative, and UI Toolkit for the Editor, with IMGUI as the alternative.' },
+      { type: 'match', q: 'Match each part of UI Toolkit to its job.', pairs: [['UXML', 'The structure: which elements there are'], ['USS', 'The style: sizes, colours and layout'], ['UIDocument', 'The component that shows a UXML file in a scene'], ['Panel Settings', 'How the panel scales and where it is drawn']], explain: 'UXML is the structure, USS the style, the UIDocument puts a UXML file into a scene, and its Panel Settings asset decides scaling and screen or world rendering.' },
+      { type: 'fill', q: 'A column 800 pixels tall holds a title with basis 200, then two empty spacers with flex-grow 1 and 3. How many pixels tall is the second spacer?', answer: ['450'], explain: 'The free space is 800 − 200 = 600 and the total grow is 1 + 3 = 4, so the second spacer gets 3/4 of 600, which is 450.' },
+      { type: 'tf', q: 'With a stack of screens, Back always returns the player to the screen they opened the current one from.', answer: true, explain: 'Opening pushes a screen on top of the one it came from, and Back pops it, which uncovers exactly that screen.' },
+      { type: 'multi', q: 'Which of these should a game remember between sessions? Select all that apply.', options: ['The music volume', 'Full screen or windowed', 'Controls the player remapped', 'The menu button the mouse last hovered'], answer: [0, 1, 2], explain: 'Settings the player chose belong in saved settings. Hover state is momentary and should start fresh.' },
+      { type: 'mcq', q: 'A menu works with the mouse, but a gamepad cannot reach any button. What is the most likely cause?', options: ['Nothing is selected or focused when the screen opens', 'The buttons are too small', 'The Canvas Scaler uses Constant Pixel Size', 'The menu uses USS instead of UXML'], answer: 0, explain: 'Gamepad navigation moves from the selected element to a neighbour; with nothing selected it has no place to start. Select or focus the first button whenever a screen opens.' }
+    ],
+    problems: [
+      {
+        id: 'flex-sizes',
+        title: 'Share a Column with flex-grow',
+        difficulty: 'easy',
+        prompt: `A column holds children, each given as \`(basis, grow)\`: its own size and its flex-grow. Write \`flex_sizes(container, items)\` that returns the final size of each child, in order.
+
+The free space is the container's size minus the sum of the bases. When it is above 0 and the total grow is above 0, each child gets its basis plus free × grow / total grow, where the total grow is the sum of all the flex-grow values. Otherwise every child keeps its basis. (Real flexbox also shrinks children that do not fit, with flex-shrink; this exercise leaves that out.)
+
+Example: \`flex_sizes(300, [(60, 0), (0, 1), (0, 2)])\` has 240 pixels free, shared 1 to 2, and returns \`[60.0, 80.0, 160.0]\`.`,
+        starter: `def flex_sizes(container, items):
+    free = container - sum(basis for basis, grow in items)
+    growers = sum(1 for basis, grow in items if grow > 0)
+    sizes = []
+    for basis, grow in items:
+        size = basis
+        if free > 0 and grow > 0:
+            size += free / growers          # the same share for every growing child
+        sizes.append(size)
+    return sizes`,
+        solution: `def flex_sizes(container, items):
+    free = container - sum(basis for basis, grow in items)
+    total_grow = sum(grow for basis, grow in items)
+    sizes = []
+    for basis, grow in items:
+        size = basis
+        if free > 0 and total_grow > 0:
+            size += free * grow / total_grow
+        sizes.append(size)
+    return sizes`,
+        hints: ['Work out the free space and the total grow once, before the loop.', 'A child with flex-grow 2 gets twice the share of a child with flex-grow 1: multiply the free space by grow / total grow, not by one over the number of growing children.'],
+        explain: `The free space is shared by ratio, not split evenly: flex-grow 2 beside flex-grow 1 means two thirds and one third. Children with flex-grow 0 take nothing, and when the bases already fill the container there is nothing to share. UI Toolkit runs this sharing, and the shrinking left out here, whenever a panel changes size, which is why a layout built on flex-grow fits every screen.`,
+        tests: [
+          { call: 'flex_sizes(600, [(120, 0), (0, 2), (60, 0), (60, 0), (60, 0), (0, 1)])', expect: '[120.0, 200.0, 60.0, 60.0, 60.0, 100.0]' },
+          { call: 'flex_sizes(500, [(100, 0), (100, 0)])', expect: '[100, 100]' },
+          { call: 'flex_sizes(100, [(80, 1), (60, 1)])', expect: '[80, 60]' },
+          { name: 'flex-grow 1 beside flex-grow 3', call: 'flex_sizes(400, [(100, 1), (100, 3)])', expect: '[150.0, 250.0]', hidden: true },
+          { name: 'one child takes all the space', call: 'flex_sizes(300, [(0, 1)])', expect: '[300.0]', hidden: true },
+          { name: 'no free space to share', call: 'flex_sizes(200, [(100, 1), (100, 1)])', expect: '[100, 100]', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Comparison of UI systems in Unity (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/UI-system-compare.html', note: 'The recommendation table for runtime and Editor UI' },
+      { title: 'UI Toolkit (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/UIElements.html' },
+      { title: 'Layout engine (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/UIE-LayoutEngine.html', note: 'Flexbox in UI Toolkit, with the default column direction' },
+      { title: 'World Space UI (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/ui-systems/world-space-ui.html' },
+      { title: 'InputActionRebindingExtensions (Input System scripting API)', url: 'https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/api/UnityEngine.InputSystem.InputActionRebindingExtensions.html' },
+      { title: 'Game Accessibility Guidelines', url: 'https://gameaccessibilityguidelines.com/' }
+    ]
+  },
+  // =====================================================================================
+  {
     id: 'game-state-saving',
     branch: 'play',
     title: 'Game State, Pausing and Saving',
@@ -968,6 +1288,11 @@ public static class SaveSystem
         return data;
     }
 }` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `Losing progress is realistic and no fun, so games are merciful about it:
+
+- **Checkpoints just before the hard part**, and a respawn a few seconds back with full health, so that a mistake costs a retry rather than ten minutes.
+- **Autosaves** at the start of every level and before every boss, on top of the player's own saves.
+- **Slow motion** for a moment of danger or a final blow: \`Time.timeScale\` at 0.2 to 0.3 for a second or so, the same switch that pauses the game, turned part of the way. Scale \`Time.fixedDeltaTime\` by the same factor while it lasts, so that physics keeps moving smoothly.` },
       { type: 'check', question: { type: 'mcq', q: 'The game is paused with Time.timeScale set to 0. Which of these still happens every frame?', options: ['Update runs, so a script that fires on the attack button there can still fire', 'FixedUpdate runs', 'A coroutine waiting on WaitForSeconds(1) finishes after one second', 'Movement scaled by Time.deltaTime carries on'], answer: 0, explain: 'Update and LateUpdate keep running at timeScale 0; check the game\'s state before acting on gameplay input.' } }
     ],
     when: `- Use one owner with an enum for the game's top-level states, and route every change through it.
@@ -1046,6 +1371,253 @@ def upgrade(save):
       { title: 'JsonUtility.FromJson (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/JsonUtility.FromJson.html' },
       { title: 'Application.persistentDataPath (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Application-persistentDataPath.html' },
       { title: 'PlayerPrefs (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/PlayerPrefs.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'items-inventory',
+    branch: 'play',
+    title: 'Items and Inventories',
+    short: 'Items and inventory',
+    level: 2,
+    minutes: 35,
+    prereqs: ['scriptable-objects', 'cs-events', 'game-state-saving'],
+    softPrereqs: ['colliders-triggers', 'ui-basics', 'randomness'],
+    tags: ['item', 'items', 'inventory', 'ItemData', 'ScriptableObject', 'item definition', 'Type Object', 'stack', 'stacking', 'max stack', 'slots', 'grid inventory', 'weight limit', 'equipment', 'equip', 'stat modifier', 'buff', 'consumable', 'pickup', 'item database', 'item id', 'save inventory', 'crafting', 'shop'],
+    summary: 'An item has two halves: a definition, usually a ScriptableObject asset with an id, a name, an icon and a stack size, and an entry in an inventory that says how many the player holds. Inventories come as a list of stacks, a grid of fixed slots or a weight limit, with equipment slots on the side. Equipment changes stats through flat and percentage modifiers, the inventory raises an event when it changes so that the UI can redraw, and a save stores item ids and counts, never references.',
+    why: `Nearly every game holds things: coins, keys, potions, arrows, swords. The trap is a script per item, which stops scaling around the tenth one. The usual design separates what an item is, data in an asset a designer can edit, from how many the player has, a small entry in a list. With that split, a new sword is a new asset rather than new code, and one inventory serves pickups, the HUD, shops, crafting and save files.`,
+    objectives: [
+      'Define items as ScriptableObject assets, kept apart from the stacks an inventory holds',
+      'Add items to an inventory of fixed slots with stacking, and report what did not fit',
+      'Apply equipment through flat and percentage modifiers, and save an inventory as ids and counts'
+    ],
+    sections: [
+      { type: 'text', title: 'What an item is, and how many you hold', md: `Split every item into two halves.
+
+- The **definition** says what the item is, and there is one per kind of item: an \`ItemData\` ScriptableObject asset with an **id** (\`"potion"\`), a display name, an icon, a **max stack** (how many fit in one slot), a category and a price. Designers make new items with Assets > Create, as in [the ScriptableObjects lesson](#/concept/scriptable-objects).
+- The **stack** says how many the player holds: a reference to the definition and a count. An inventory is a collection of stacks.
+
+Twelve potions are one definition and a count of 12, not twelve objects. Data that differs between two items of the same kind, such as a sword's wear or a random enchantment, goes into a small per-item object next to the reference. Programming books call this pattern the **Type Object**.` },
+      { type: 'demo', title: 'Definitions and stacks', md: `Two item assets, an inventory of four slots, and what reads the inventory.`, demo: 'dg-item-data' },
+      { type: 'text', title: 'Three ways to define items', md: `- **A ScriptableObject per item.** Each item is an asset with fields in the Inspector, references to its icon and its prefab, and its own file in version control. Best for tens to a few hundred items edited by hand.
+- **A table.** All the items in one spreadsheet, exported as CSV or JSON and read when the game starts. Best for hundreds of items, or when a designer balances prices and stats side by side; an editor script can also turn the rows into assets.
+- **A prefab per item.** The item is a GameObject with components. Best for items that act in the world, such as a lamp with a light or a bomb with a fuse. Most games combine this with the first way: the asset points at the prefab used when the item lies on the ground or is held.` },
+      { type: 'text', title: 'Kinds of inventory', md: `- **A list of stacks**, unlimited. Simple, and enough for keys and quest items.
+- **Fixed slots**: a grid of slots, each holding one stack up to its item's max stack. Adding an item first tops up the stacks of the same item, then fills empty slots, and hands back whatever did not fit, which stays on the ground.
+- **A weight limit**: anything fits while the total weight stays under a capacity. Survival games and RPGs often combine it with slots.
+- **Equipment slots**, one per place on the body, kept in a dictionary from slot to item. An equipped item changes the character's stats.` },
+      { type: 'code', title: 'Filling six slots', md: `An inventory of six slots that tops up stacks before it starts new ones. Swords do not stack; potions stack to 5 and arrows to 20.`, code: `class ItemData:                                   # C#: a ScriptableObject asset
+    def __init__(self, item_id, max_stack):
+        self.id = item_id
+        self.max_stack = max_stack
+
+POTION = ItemData("potion", 5)
+SWORD = ItemData("sword", 1)
+ARROW = ItemData("arrow", 20)
+
+class Inventory:
+    def __init__(self, size):
+        self.slots = [None] * size                # each slot is None or [item, count]
+
+    def add(self, item, count):
+        for slot in self.slots:                   # first top up the stacks already there
+            if slot and slot[0] is item and slot[1] < item.max_stack:
+                moved = min(count, item.max_stack - slot[1])
+                slot[1] += moved
+                count -= moved
+        for i in range(len(self.slots)):          # then start new stacks in empty slots
+            if count > 0 and self.slots[i] is None:
+                moved = min(count, item.max_stack)
+                self.slots[i] = [item, moved]
+                count -= moved
+        return count                              # what did not fit
+
+    def show(self):
+        return " | ".join(f"{s[0].id} {s[1]}" if s else "-" for s in self.slots)
+
+bag = Inventory(6)
+for item, count in [(POTION, 12), (SWORD, 1), (ARROW, 45), (POTION, 3)]:
+    left = bag.add(item, count)
+    print(f"add {count} {item.id}: {left} left over")
+    print("   ", bag.show())`, after: `The 12 potions take three slots (5, 5 and 2), the sword one, and the 45 arrows the last two, with 5 arrows that do not fit. The 3 potions added at the end top up the stack of 2 instead of needing a free slot; without the topping-up loop they would have stayed on the ground, because all six slots are taken.`, predict: { type: 'mcq', q: 'The six slots already hold three potion stacks and a sword when 45 arrows arrive, and arrows stack to 20. How many arrows are left over?', options: ['5', '25', '0', '45'], answer: 0, explain: 'Two empty slots remain and each takes a stack of 20, so 40 arrows fit and 5 are left over.', expect: ['add 45 arrow: 5 left over'] } },
+      { type: 'text', title: 'Equipment and stat modifiers', md: `Equipment and buffs change a stat through **modifiers**. The two common kinds are a **flat** bonus, such as a sword's +6 attack, and a **percentage**, such as a ring's +20%. A common rule adds the flat bonuses to the base first, then adds all the percentages together and applies them once:
+
+$$ final = (base + flat) × (1 + percent / 100) $$
+:::where
+final — the stat the game uses
+base — the stat with nothing equipped
+flat — the sum of all flat bonuses
+percent — the sum of all percentage bonuses
+:::
+
+Other games multiply by each percentage in turn, which makes them stronger together. Neither rule is wrong, but a game should pick one, apply it in one place in the code, and show the result on the character screen: players add up their gear and notice when the numbers do not match.` },
+      { type: 'code', title: 'Adding percentages or multiplying them', md: `A hero with 10 attack, a sword with +6, a ring with +20% and a potion with +30%, under both rules.`, code: `base = 10                                         # the hero's attack with nothing equipped
+gear = [("sword", "flat", 6), ("ring", "percent", 20), ("rage potion", "percent", 30)]
+
+flat = sum(value for name, kind, value in gear if kind == "flat")
+percent = sum(value for name, kind, value in gear if kind == "percent")
+print("flat bonus:", flat, "  percent bonus:", percent)
+print("percentages added together:", (base + flat) * (1 + percent / 100))
+
+attack = base + flat
+for name, kind, value in gear:                    # the other rule: each percentage multiplies
+    if kind == "percent":
+        attack *= 1 + value / 100
+print("percentages one by one:    ", round(attack, 2))`, after: `Added together the percentages make +50%, and 16 × 1.5 = 24. Multiplied one after another they give 16 × 1.2 × 1.3 = 24.96. The gap grows with every percentage, so many games add percentages together and keep separate multipliers for a few rare effects; the practice problem uses both.` },
+      { type: 'check', question: { type: 'mcq', q: 'A shield gives +4 defence, a charm +10% and a spell +15%. The base defence is 16, and the game adds percentages together. What is the final defence?', options: ['25', '25.3', '20', '22'], answer: 0, explain: '(16 + 4) × (1 + 25 / 100) = 20 × 1.25 = 25. Multiplying the percentages one by one would give 25.3.' } },
+      { type: 'text', title: 'Pickups, events and the UI', md: `A pickup in the world is a trigger collider with a reference to an ItemData asset and a count. When the player touches it, it calls \`inventory.Add(item, count)\`; if everything fit, the pickup destroys itself, and if not, it keeps the leftover count and stays. The inventory raises a \`Changed\` event after every change, and the inventory screen and the HUD listen and redraw (see [events](#/concept/cs-events)). The UI never keeps its own copy of the counts, so it can never disagree with the inventory. Shops, chests and crafting call the same Add and Remove methods.` },
+      { type: 'code', title: 'ItemData, an inventory and a pickup', lang: 'csharp', run: false, md: `Three files: ItemData.cs, Inventory.cs and ItemPickup.cs, since Unity needs each ScriptableObject and MonoBehaviour class in a file of the same name.`, code: `// ItemData.cs
+using UnityEngine;
+
+[CreateAssetMenu(menuName = "Game/Item")]
+public class ItemData : ScriptableObject
+{
+    public string id;                              // never change it once players have saves
+    public string displayName;
+    public Sprite icon;
+    public int maxStack = 1;
+}
+
+// Inventory.cs
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+[Serializable]
+public class ItemStack
+{
+    public ItemData item;
+    public int count;
+}
+
+public class Inventory : MonoBehaviour
+{
+    [SerializeField] int size = 6;
+    readonly List<ItemStack> slots = new List<ItemStack>();     // null for an empty slot
+    public event Action Changed;
+    public IReadOnlyList<ItemStack> Slots => slots;
+
+    void Awake()
+    {
+        for (int i = 0; i < size; i++) slots.Add(null);
+    }
+
+    public int Add(ItemData item, int count)                    // returns what did not fit
+    {
+        foreach (ItemStack s in slots)
+        {
+            if (s == null || s.item != item || s.count >= item.maxStack) continue;
+            int moved = Mathf.Min(count, item.maxStack - s.count);
+            s.count += moved;
+            count -= moved;
+        }
+        for (int i = 0; i < slots.Count && count > 0; i++)
+        {
+            if (slots[i] != null) continue;
+            int moved = Mathf.Min(count, item.maxStack);
+            slots[i] = new ItemStack { item = item, count = moved };
+            count -= moved;
+        }
+        Changed?.Invoke();
+        return count;
+    }
+}
+
+// ItemPickup.cs
+using UnityEngine;
+
+public class ItemPickup : MonoBehaviour
+{
+    [SerializeField] ItemData item;
+    [SerializeField] int count = 1;
+
+    void OnTriggerEnter2D(Collider2D other)                     // OnTriggerEnter(Collider) in 3D
+    {
+        if (!other.TryGetComponent(out Inventory inventory)) return;
+        count = inventory.Add(item, count);
+        if (count == 0) Destroy(gameObject);
+    }
+}` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `Real pockets are small and real gear is heavy; game inventories trade that for convenience:
+
+- **Magnet pickups**: coins and items within a short radius fly to the player, so that nobody has to walk over every one.
+- **Bottomless bags**: a hundred arrows weigh nothing, and stacks merge and sort themselves.
+- **No wasted ammunition**: reloading keeps the rounds left in the old magazine, which a real magazine would take away with it.
+- **Forgiving rules**: items rarely break, and warn before they do; shops buy anything.
+
+Games about survival keep some of the inconvenience on purpose, such as weight limits and food that spoils. Decide which inconvenience is part of the game, and remove the rest.` },
+      { type: 'text', title: 'Saving an inventory', md: `A save file cannot hold a reference to an asset, because references only mean something while the game runs. Save each stack as its item's **id** and its count, \`[{"id": "potion", "count": 7}, ...]\`, with \`JsonUtility\` as in [the saving lesson](#/concept/game-state-saving). To load, look each id up in an **item database**: one asset that lists every ItemData and builds a dictionary from id to item when the game starts. Treat a save as old data that may no longer fit: skip ids the game does not have any more (and log them), clamp counts to the current max stack, and never rename an id after release, since every save that holds it would lose the item.` }
+    ],
+    when: `- Use ScriptableObject assets for item definitions edited by hand, a table for hundreds of items balanced in a spreadsheet, and prefabs for items that act in the world.
+- Use fixed slots when space should be a choice the player makes, a weight limit in survival and simulation games, and a plain list for keys and quest items.
+- Combine modifiers in one place in the code, and show the result where players can check it.`,
+    pitfalls: `- Writing a script or a subclass for every item, so that each new item needs code.
+- Saving references or display names instead of ids, so that saves break when an asset or a name changes.
+- Letting the UI keep its own counts, which drift away from the inventory's.
+- Filling empty slots before topping up existing stacks, so that half-full stacks multiply and the inventory fills early.
+- Mixing rules for percentages between items, so that the character screen and the damage numbers disagree.`,
+    takeaways: [
+      'An item is a definition, one asset per kind of item, plus a stack in the inventory: a reference and a count.',
+      'Adding to a slot inventory tops up existing stacks first, then starts new ones, and returns what did not fit.',
+      'A common modifier rule is (base + flat) × (1 + percent / 100), with all percentages added first; pick one rule and apply it in one place.',
+      'The inventory raises an event when it changes, and a save holds ids and counts, never references.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'Where do a potion\'s icon and max stack belong?', options: ['In its ItemData asset, shared by every potion', 'In each inventory slot that holds potions', 'In the save file', 'Only in the pickup prefab'], answer: 0, explain: 'What a potion is lives once, in its definition. Slots hold a reference to it and a count.' },
+      { type: 'fill', q: 'An inventory has 3 empty slots, and arrows stack to 20. The player picks up 70 arrows. How many are left over?', answer: ['10'], explain: 'Three slots of 20 take 60 arrows, so 70 − 60 = 10 stay on the ground.' },
+      { type: 'tf', q: 'A save file should store a reference to each item\'s ScriptableObject asset.', answer: false, explain: 'References only mean something while the game runs. Save the item\'s id and look it up in an item database when loading.' },
+      { type: 'mcq', q: 'The base attack is 20, with a +5 flat bonus and percentages of +10% and +30% that are added together. What is the final attack?', options: ['35', '35.75', '28', '33'], answer: 0, explain: '(20 + 5) × (1 + 40 / 100) = 25 × 1.4 = 35. Multiplying the percentages one by one would give 35.75.' },
+      { type: 'multi', q: 'Which of these belong in an ItemData definition? Select all that apply.', options: ['The item\'s id', 'Its icon', 'Its max stack', 'How many the player holds'], answer: [0, 1, 2], explain: 'The definition holds what every item of that kind shares. How many the player holds is the count in a stack.' },
+      { type: 'order', q: 'Put the steps of adding items to a slot inventory in order.', items: ['Top up the stacks of the same item that are not full', 'Start new stacks in empty slots', 'Raise the Changed event', 'Return the count that did not fit'], explain: 'Existing stacks first, so that half-full stacks do not multiply; then empty slots; then tell the UI, and hand back the rest.' }
+    ],
+    problems: [
+      {
+        id: 'stat-modifiers',
+        title: 'Combine Stat Modifiers',
+        difficulty: 'easy',
+        prompt: `Equipment and buffs change a stat through modifiers, each a pair \`(kind, value)\`:
+
+- \`("flat", 6)\` adds 6 to the base.
+- \`("percent", 20)\` adds 20%. All the percentages are added together first, then applied once.
+- \`("mult", 1.5)\` multiplies the result by 1.5. Multipliers apply one after another, after the percentages.
+
+Write \`final_stat(base, modifiers)\` that returns (base + every flat) × (1 + every percent / 100) × every mult, as a float. The modifiers can come in any order.
+
+Example: \`final_stat(10, [("flat", 6), ("percent", 20), ("percent", 30)])\` returns \`24.0\`.`,
+        starter: `def final_stat(base, modifiers):
+    result = base + sum(v for kind, v in modifiers if kind == "flat")
+    for kind, v in modifiers:
+        if kind == "percent":
+            result *= 1 + v / 100          # each percentage multiplies on its own
+        elif kind == "mult":
+            result *= v
+    return result`,
+        solution: `def final_stat(base, modifiers):
+    flat = sum(v for kind, v in modifiers if kind == "flat")
+    percent = sum(v for kind, v in modifiers if kind == "percent")
+    result = (base + flat) * (1 + percent / 100)
+    for kind, v in modifiers:
+        if kind == "mult":
+            result *= v
+    return result`,
+        hints: ['Sum the flat values and the percentage values before you multiply anything.', 'Apply the summed percentage once, as 1 + percent / 100. Multiplying by each percentage separately is the other rule, and gives 24.96 in the example.'],
+        explain: `Summing the percentages first makes every +10% worth the same, whatever else is equipped, which keeps the numbers easy to predict; multipliers are kept for the few effects meant to scale everything. Because the sums and the products do not depend on order, the modifiers can arrive in any order and from any number of items, and one function gives the same answer everywhere the stat is shown.`,
+        tests: [
+          { call: 'final_stat(10, [("flat", 6), ("percent", 20), ("percent", 30)])', expect: '24.0' },
+          { call: 'final_stat(20, [])', expect: '20.0' },
+          { call: 'final_stat(10, [("percent", 50), ("mult", 2)])', expect: '30.0' },
+          { name: 'the order of the modifiers does not matter', call: 'final_stat(10, [("percent", 30), ("flat", 6), ("percent", 20)])', expect: '24.0', hidden: true },
+          { name: 'a negative percentage', call: 'final_stat(50, [("percent", -20)])', expect: '40.0', hidden: true },
+          { name: 'two multipliers and a flat bonus', call: 'final_stat(8, [("mult", 1.5), ("mult", 2), ("flat", 2)])', expect: '30.0', hidden: true },
+          { name: 'a curse and two percentages', call: 'final_stat(40, [("percent", 25), ("percent", 25), ("flat", -10)])', expect: '45.0', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'ScriptableObject (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/class-ScriptableObject.html' },
+      { title: 'CreateAssetMenuAttribute (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/CreateAssetMenuAttribute.html' },
+      { title: 'Type Object (Game Programming Patterns, Robert Nystrom)', url: 'https://gameprogrammingpatterns.com/type-object.html', note: 'One definition shared by many items' },
+      { title: 'JsonUtility.ToJson (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/JsonUtility.ToJson.html' }
     ]
   },
   // =====================================================================================
@@ -1142,6 +1714,14 @@ public class WeaponStats : ScriptableObject
         return (hits - 1) / shotsPerSecond;
     }
 }` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `Fair numbers are not always the ones that feel fair, so games bend their own rules in the player's favour:
+
+- **A generous last sliver**: the last part of the health bar lasts longer than it looks, through less damage at low health or a hidden extra hit, so that fights end in close escapes more often than in sudden deaths.
+- **Dynamic difficulty**: after several deaths in a row, quietly give a little more health, fewer enemies or more ammunition, and take it back as the player recovers.
+- **Rubber banding**: in races, opponents slow down when far ahead and speed up when far behind, so that the race stays close.
+- **Big, round numbers**: damage and rewards shown as 120 rather than 1.2 feel more satisfying, even when the ratios are the same.
+
+Use them with care: players who catch a game helping them can feel patronised, and rubber banding that erases a lead feels unfair to good players.` },
       { type: 'check', question: { type: 'mcq', q: 'A weapon does 50 damage per hit. How many hits does it need against 100 HP with 100 armour?', options: ['4', '2', '3', '5'], answer: 0, explain: '100 armour halves the damage to 25 per hit, and 100 / 25 = 4 hits.' } }
     ],
     when: `- Pick a curve shape first and tune its constants, rather than tuning levels one by one.
@@ -1294,6 +1874,34 @@ public class PlayerAnimation : MonoBehaviour
         if (steps.Length > 0) feet.PlayOneShot(steps[Random.Range(0, steps.Length)]);
     }
 }` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `Animation in games puts response before realism:
+
+- **Input first**: the player's actions start within a frame or two, with short or no transitions, even if the pose snaps. The end of an attack, its recovery, can often be cancelled into a dodge or a jump.
+- **Code moves, animation follows**: for the player, the controller decides where the character goes and the animation catches up, even if the feet slide a little. Root motion, where the animation moves the character (Apply Root Motion on the Animator), is kept for moments where exact steps matter more than control.
+- **Anticipation and squash**: exaggerated wind-ups, which double as an enemy's telegraph, a squash on landing and a stretch at take-off, as in cartoon animation.
+- **Hit stop**: when a heavy blow lands, the attacker and the victim freeze for a few hundredths of a second. The pause makes the hit feel solid, and nobody notices it as a pause.` },
+      { type: 'code', title: 'Hit stop', lang: 'csharp', run: false, md: `HitStop freezes the whole game for a moment with Time.timeScale, the switch that pausing uses in [the saving lesson](#/concept/game-state-saving). To freeze only the two fighters, set their Animator.speed to 0 and back instead.`, code: `using System.Collections;
+using UnityEngine;
+
+public class HitStop : MonoBehaviour
+{
+    bool stopped;
+
+    public void Stop(float seconds)                         // for example Stop(0.06f) when a heavy hit lands
+    {
+        if (!stopped) StartCoroutine(Freeze(seconds));
+    }
+
+    IEnumerator Freeze(float seconds)
+    {
+        stopped = true;
+        float before = Time.timeScale;
+        Time.timeScale = 0f;                                // everything that runs on game time stops
+        yield return new WaitForSecondsRealtime(seconds);   // real time, because game time has stopped
+        Time.timeScale = before;                            // with a pause menu, let one game manager own timeScale
+        stopped = false;
+    }
+}`, after: `WaitForSecondsRealtime counts real time, so the coroutine wakes up while game time stands still. Keep hit stops to a few frames, typically 2 to 6 at 60 frames per second (0.03 to 0.1 s), and save them for the hits that matter, or the game starts to feel sticky.` },
       { type: 'check', question: { type: 'mcq', q: 'A hurt trigger is set while the hero is already in the Hurt state, whose Any State transition cannot go to itself. What happens to the trigger?', options: ['It stays set, and sends the hero back to Hurt as soon as Hurt ends', 'It is thrown away at once', 'It restarts the Hurt clip immediately', 'It sets Speed to 0'], answer: 0, explain: 'A trigger resets only when a transition uses it. Call ResetTrigger when a stale trigger should not fire later.' } }
     ],
     when: `- Use Animation Clips for anything that moves the same way every time: doors, pickups, UI, characters.
@@ -1531,6 +2139,14 @@ public class EnemyBrain : MonoBehaviour
     }
 }` },
       { type: 'text', title: 'Beyond a few states', md: `Finite state machines grow awkward past a dozen states, because every new state needs transitions to and from many others. Larger games add structure: **hierarchical** state machines nest states, such as Combat holding Chase and Attack; **behaviour trees** compose behaviours from reusable branches; and **planners** let each enemy choose a sequence of actions to reach a goal, as the case study below describes. With [inheritance and interfaces](#/concept/cs-inheritance-interfaces), each state can also become a class with Enter, Tick and Exit methods instead of a case in a switch.` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `Real opponents would attack at once, all together, and from behind. Game enemies are built to be read and beaten:
+
+- **Telegraphs**: every attack starts with a wind-up, a pose, a flash or a sound, longer than a real fighter would need, so that the player can react. An Attack state can begin with a short Windup state for exactly this.
+- **Taking turns**: only one or two enemies attack at a time while the rest keep their distance. A simple version hands out attack tokens: an enemy needs one to enter Attack and gives it back afterwards.
+- **Reaction time**: an enemy takes a fraction of a second to notice the player and to react, and its first shots miss on purpose, close enough to warn.
+- **Fair positions**: enemies avoid attacking from off screen, and make a sound when they come from behind.
+
+Each of these is a state, a timer or a condition on a transition, so they fit the state machines of this lesson directly.` },
       { type: 'check', question: { type: 'mcq', q: 'A guard keeps switching between Chase and Attack many times a second while the player stands right at its reach. What is a common fix?', options: ['Use a larger distance to leave Attack than to enter it', 'Check the transitions less often than every frame', 'Remove the Attack state', 'Raise the view distance'], answer: 0, explain: 'Two thresholds, such as entering Attack at 1.5 m and leaving it at 2 m, keep small movements from flipping the state back and forth.' } }
     ],
     when: `- Use a finite state machine for enemies with a handful of clear behaviours, and check transitions every frame from what the enemy senses.
@@ -1830,6 +2446,339 @@ def path_cost(grid, start, goal):
       { title: 'Factorio Friday Facts #317: New pathfinding algorithm (2019)', url: 'https://factorio.com/blog/post/fff-317' },
       { title: 'Inner Workings of the Navigation System (AI Navigation manual)', url: 'https://docs.unity3d.com/Packages/com.unity.ai.navigation@2.0/manual/NavInnerWorkings.html' },
       { title: 'Python heapq: heap queue algorithm', url: 'https://docs.python.org/3/library/heapq.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'procedural-maps',
+    branch: 'play',
+    title: 'Procedural Maps: Caves, Rooms and Noise',
+    short: 'Procedural maps',
+    level: 2,
+    minutes: 40,
+    prereqs: ['randomness', 'cs-collections', 'prefabs'],
+    softPrereqs: ['sprites-tilemaps'],
+    tags: ['procedural generation', 'random map', 'random level', 'level generator', 'roguelike', 'dungeon', 'cave', 'seed', 'System.Random', 'random walk', 'drunkard walk', 'cellular automaton', 'rooms and corridors', 'BSP', 'binary space partitioning', 'Perlin noise', 'Mathf.PerlinNoise', 'terrain', 'flood fill', 'connectivity', 'breadth-first search', 'Tilemap.SetTiles', 'wave function collapse', 'room templates', 'chunks', 'daily seed'],
+    summary: 'A procedural map is built by code from a seed, so every run can bring a new map and any map can be rebuilt exactly. Random walks carve tunnels, cellular automata grow caves, rooms and corridors make dungeons, noise shapes terrain, and hand-made chunks join into new levels. A generator is only finished when it checks its own output with a flood fill: every floor cell reachable, the exit far from the start, and maps that fail replaced by the next seed.',
+    why: `Roguelikes, survival games and endless runners build a new map for every run, and many hand-made games use a generator to rough out a level before a designer polishes it. A generator gives more levels than anyone could draw, but random noise is not a level: the craft lies in the rules that turn chance into caves you can cross, rooms that connect and exits you can reach. Seeds keep it under control, because one number rebuilds a map exactly, for testing, for sharing and for bug reports.`,
+    objectives: [
+      'Generate a grid map from a seed with a random walk, a cellular automaton, rooms and corridors or noise, and choose the method that fits the game',
+      'Check a generated map with a flood fill: keep the largest region, and place the start and the exit far apart',
+      'Build the map in Unity as tiles or prefabs, from the generator\'s own seeded System.Random'
+    ],
+    sections: [
+      { type: 'text', title: 'A map from a seed', md: `A **procedural** map is built by code instead of by hand. Most generators work on a **grid**, a two-dimensional array in which each cell is wall or floor (or water, grass or rock), in three stages:
+
+1. **Generate** the grid from a **seed**, with the generator's own \`new System.Random(seed)\`, so that dice rolled by other scripts cannot change the map (see [randomness](#/concept/randomness)).
+2. **Check** it: can the player reach every floor cell, and is the exit far from the start? When a map fails, reject it and try the next seed.
+3. **Build** it in Unity: tiles on a Tilemap in 2D, prefabs or terrain heights in 3D.
+
+Keeping the grid apart from the build lets one generator serve 2D and 3D, and lets tests check thousands of seeds without opening a scene. The same seed always rebuilds the same map, which is what makes daily challenges, shared seeds and reproducible bug reports work.` },
+      { type: 'text', title: 'Five ways to make the grid', md: `- **Random walk**, also called the drunkard's walk: start in the middle and step in random directions, turning every cell walked on into floor, until a chosen share of the map is floor. Winding tunnels that are always connected, since the walker never jumps.
+- **Cellular automaton**: fill the grid with random walls, about 45% of the cells, then smooth it a few times. A cell becomes wall when more than 4 of its 8 neighbours are walls, and floor when fewer than 4 are. The noise settles into natural caves, sometimes with separate pockets.
+- **Rooms and corridors**: place random rectangles that do not overlap and join each room to the next with an L-shaped corridor. Splitting the map in two again and again (binary space partitioning) and putting one room in each part spreads the rooms evenly. Clear dungeons, with rooms to fill with enemies and loot.
+- **Noise**: \`Mathf.PerlinNoise(x, y)\` gives smooth values from 0 to 1 that rise and fall gently across the plane. Thresholds turn them into water, sand, grass and rock, or they become the heights of a 3D terrain. Perlin noise has no seed, so use the seed to choose an offset added to x and y.
+- **Hand-made chunks**: designers build rooms or level pieces by hand, and the generator picks and joins them, so every piece is designed while the order is new on each run. **Wave function collapse** takes the idea down to single tiles that must match their neighbours.` },
+      { type: 'code', title: 'A cave from a cellular automaton', md: `Seed 3, a fill of 45% walls and four smoothing steps on a 40 by 16 grid. A \`#\` is wall and a \`.\` is floor.`, code: `import random
+
+W, H = 40, 16                                    # the map, in cells
+
+def random_fill(seed, fill):
+    rng = random.Random(seed)                    # C#: new System.Random(seed)
+    grid = []
+    for y in range(H):
+        row = []
+        for x in range(W):
+            border = x == 0 or y == 0 or x == W - 1 or y == H - 1
+            row.append(1 if border or rng.random() < fill else 0)   # 1 is wall, 0 is floor
+        grid.append(row)
+    return grid
+
+def smooth(grid):
+    new = []                                     # a new grid: every count reads the old one
+    for y in range(H):
+        row = []
+        for x in range(W):
+            walls = 0
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == 0 and dy == 0:
+                        continue
+                    nx, ny = x + dx, y + dy
+                    if nx < 0 or ny < 0 or nx >= W or ny >= H or grid[ny][nx] == 1:
+                        walls += 1               # outside the map counts as wall
+            if walls > 4:
+                row.append(1)
+            elif walls < 4:
+                row.append(0)
+            else:
+                row.append(grid[y][x])           # exactly 4: keep what was there
+        new.append(row)
+    return new
+
+def floor_share(grid):
+    return sum(row.count(0) for row in grid) / (W * H)
+
+grid = random_fill(seed=3, fill=0.45)
+print(f"random fill:  {floor_share(grid):.0%} floor")
+for step in range(4):
+    grid = smooth(grid)
+    print(f"after step {step + 1}: {floor_share(grid):.0%} floor")
+print()
+for row in grid:
+    print("".join("#" if cell else "." for cell in row))`, after: `The share of floor hardly moves, from 46% to 43%, yet the noise has become one large cave and two small pockets. Smoothing does not so much add or remove floor as move it: a lone wall in open floor disappears, and a lone floor cell among walls fills in. The new grid is built separately on purpose; if a step wrote into the grid it was reading, the cells early in the loop would change the counts of the later ones.`, predict: { type: 'mcq', q: 'The random fill leaves 46% of the cells as floor. After four smoothing steps, how much is floor?', options: ['About the same: 43%', 'Much less: about 20%', 'Much more: about 70%', 'None: it all turns to wall'], answer: 0, explain: 'Each step turns a cell into what most of its neighbours are, so walls and floor gather into clumps while their shares barely change.', expect: ['after step 4: 43% floor'] } },
+      { type: 'demo', title: 'Grow a cave', md: `Change the seed, the fill and the number of smoothing steps. Amber cells are floor that the largest region cannot reach.`, demo: 'cave-gen' },
+      { type: 'text', title: 'Checking the map', md: `A generator is only done when it checks its own output. Most checks rest on a **flood fill**: start from one floor cell and spread to its four neighbours, then to theirs, until nothing new is reached. Every cell reached belongs to one **region**, and flood-filling from each floor cell not yet visited finds all the regions of the map.
+
+- **Connectivity**: keep the largest region and fill the others with wall, or carve a corridor from each pocket to the main cave.
+- **Start and exit**: a flood fill that counts its steps, the breadth-first search of [the A* lesson](#/concept/pathfinding-astar), gives every cell's distance from the start. Put the exit on the farthest cell, or anywhere at least a chosen distance away.
+- **Rules**: reject a map whose main region is too small, and try seed + 1. The next seed is just as reproducible, so the game stays deterministic.
+- **Fairness over chance**: no enemy in sight of the start, a health pickup before the hardest room, and early rooms easier than late ones. Pure chance would now and then deal a start that cannot be won; the generator rules it out.` },
+      { type: 'code', title: 'Regions, start and exit', md: `The cave from the sample above, pasted in as text: its regions found, its pockets filled, and a start and an exit placed.`, code: `from collections import deque
+
+CAVE = """
+########################################
+############...........######..#########
+#####...###.....................########
+####............................####.###
+####...................#.......####...##
+###.......###.........############...###
+##......#####.........###########...####
+##......####......#....#######.###.#####
+##......##.......###....#####...########
+###...............###...####.....#######
+###...............###...####.....#######
+###...............###...####.....#######
+###..............####...####.....#######
+####..####.....#######.#####....########
+############..##########################
+########################################
+""".strip()                                      # the cave from the sample above, as text
+grid = [[1 if ch == "#" else 0 for ch in line] for line in CAVE.splitlines()]
+H, W = len(grid), len(grid[0])
+
+def flood(grid, start):
+    """Every floor cell reachable from start, with its distance in steps."""
+    dist = {start: 0}
+    queue = deque([start])
+    while queue:
+        x, y = queue.popleft()
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < W and 0 <= ny < H and grid[ny][nx] == 0 and (nx, ny) not in dist:
+                dist[(nx, ny)] = dist[(x, y)] + 1
+                queue.append((nx, ny))
+    return dist
+
+regions, seen = [], set()
+for y in range(H):
+    for x in range(W):
+        if grid[y][x] == 0 and (x, y) not in seen:
+            region = flood(grid, (x, y))
+            seen.update(region)
+            regions.append(region)
+regions.sort(key=len, reverse=True)
+print("regions:", [len(r) for r in regions])
+
+main = regions[0]
+for region in regions[1:]:                       # fill the pockets the player could never reach
+    for x, y in region:
+        grid[y][x] = 1
+print(f"kept {len(main)} floor cells, filled {sum(len(r) for r in regions[1:])}")
+
+start = min(main, key=lambda cell: (cell[0], cell[1]))   # the floor cell furthest to the left
+dist = flood(grid, start)
+goal = max(dist, key=lambda cell: (dist[cell], cell))    # the reachable cell furthest from the start
+print("start", start, "exit", goal, "->", dist[goal], "steps apart")
+for y in range(H):
+    print("".join("S" if (x, y) == start else "E" if (x, y) == goal else "#" if grid[y][x] else "." for x in range(W)))`, after: `The flood fill finds the main cave of 236 cells and two pockets of 28 and 11, and filling the pockets removes 39 cells the player could never have reached. The start goes on the leftmost floor cell, and the exit on the reachable cell farthest from it, 33 steps away. The same few lines check any map, however it was made.`, predict: { type: 'mcq', q: 'Look at the cave the previous sample printed. How many separate regions of floor does it have?', options: ['3', '1', '2', '5'], answer: 0, explain: 'The large cave, a pocket on the right below the middle and a small one at the top right: walls cut both pockets off from the main cave.', expect: ['regions: [236, 28, 11]'] } },
+      { type: 'check', question: { type: 'mcq', q: 'Why does a level generator get its own System.Random instead of rolling with Random.Range?', options: ['So that rolls made by other scripts cannot change the map a seed gives', 'Because System.Random is much faster', 'Because Random.Range cannot be seeded', 'Because Random.Range only returns whole numbers'], answer: 0, explain: 'Random.Range draws from Unity\'s one shared generator: any other script that rolls in between shifts the sequence, and the same seed no longer gives the same map. Random.InitState can seed it, but cannot keep other scripts out.' } },
+      { type: 'code', title: 'A cave generator in Unity', lang: 'csharp', run: false, md: `CaveGenerator grows the cave on a grid with its own seeded generator, fills the pockets and builds the walls as tiles. Right-click the component's header and choose Generate to run it in the Editor without pressing Play.`, code: `using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+public class CaveGenerator : MonoBehaviour
+{
+    [SerializeField] int width = 60, height = 34, seed = 3, steps = 4;
+    [SerializeField, Range(0f, 1f)] float fill = 0.45f;
+    [SerializeField] Tilemap tilemap;
+    [SerializeField] TileBase wallTile;
+
+    bool[,] wall;
+
+    [ContextMenu("Generate")]
+    public void Generate()
+    {
+        var rng = new System.Random(seed);                        // this map's own generator
+        wall = new bool[width, height];
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+                wall[x, y] = x == 0 || y == 0 || x == width - 1 || y == height - 1 || rng.NextDouble() < fill;
+        for (int i = 0; i < steps; i++) wall = Smooth(wall);
+        FillPockets();
+        Build();
+    }
+
+    bool[,] Smooth(bool[,] old)
+    {
+        var next = new bool[width, height];                        // read old, write next
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+            {
+                int walls = 0;
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        int nx = x + dx, ny = y + dy;
+                        if (nx < 0 || ny < 0 || nx >= width || ny >= height || old[nx, ny]) walls++;
+                    }
+                next[x, y] = walls > 4 || (walls == 4 && old[x, y]);
+            }
+        return next;
+    }
+
+    void FillPockets()                                             // keep only the largest region
+    {
+        var region = new int[width, height];                       // 0: wall or not visited yet
+        var sizes = new List<int> { 0 };                           // region numbers start at 1
+        Vector2Int[] steps4 = { Vector2Int.right, Vector2Int.left, Vector2Int.up, Vector2Int.down };
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+            {
+                if (wall[x, y] || region[x, y] != 0) continue;
+                int id = sizes.Count, size = 0;
+                var queue = new Queue<Vector2Int>();
+                queue.Enqueue(new Vector2Int(x, y));
+                region[x, y] = id;
+                while (queue.Count > 0)
+                {
+                    Vector2Int cell = queue.Dequeue();
+                    size++;
+                    foreach (Vector2Int d in steps4)
+                    {
+                        Vector2Int n = cell + d;
+                        if (n.x < 0 || n.y < 0 || n.x >= width || n.y >= height) continue;
+                        if (wall[n.x, n.y] || region[n.x, n.y] != 0) continue;
+                        region[n.x, n.y] = id;
+                        queue.Enqueue(n);
+                    }
+                }
+                sizes.Add(size);
+            }
+        int main = sizes.IndexOf(Mathf.Max(sizes.ToArray()));
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+                if (!wall[x, y] && region[x, y] != main) wall[x, y] = true;
+    }
+
+    void Build()
+    {
+        tilemap.ClearAllTiles();
+        var cells = new List<Vector3Int>();
+        var tiles = new List<TileBase>();
+        for (int x = 0; x < width; x++)
+            for (int y = 0; y < height; y++)
+                if (wall[x, y]) { cells.Add(new Vector3Int(x, y, 0)); tiles.Add(wallTile); }
+        tilemap.SetTiles(cells.ToArray(), tiles.ToArray());        // the whole map in one call
+    }
+}`, after: `For 3D, swap Build for a loop that instantiates a wall prefab at (x, 0, y) for every wall cell, or turn a noise grid into heights for a Terrain with TerrainData.SetHeights. In 2D, give the Tilemap a Tilemap Collider 2D with its Composite Operation set to Merge, plus a Composite Collider 2D (it adds a Rigidbody 2D; make it Static), so the walls become a few smooth outlines instead of thousands of squares. If 3D enemies must walk the map, bake a NavMesh after building, with NavMeshSurface.BuildNavMesh (see [NavMesh](#/concept/navmesh)).` },
+      { type: 'text', title: 'Seeds, loading and tests', md: `- **Show the seed** in the pause menu, so that players can share a map they liked and testers can report one that broke.
+- **A daily seed**, such as the date written as a number (20261204), gives every player the same map for a day.
+- **Generate before play.** A 60 by 34 cave is quick, but a large world can take seconds: generate it behind a loading screen, or spread the work over several frames with a coroutine.
+- **Test many seeds.** An Edit Mode test (see [testing](#/concept/unity-tests)) can generate a thousand seeds and check each one: the main region is big enough, the exit is reachable, nothing spawns inside a wall. A rule that breaks for one seed in a thousand will otherwise reach a player on the first day.` }
+    ],
+    when: `- Use a random walk for tunnels that must always connect, a cellular automaton for natural caves, rooms and corridors for dungeons, noise for open terrain, and hand-made chunks when every room must be designed.
+- Generate from a seed, with the generator's own System.Random, whenever a map must be shared, replayed or reported.
+- Run a flood fill on every generated map, and reject or repair the maps that fail.`,
+    pitfalls: `- Rolling the map with UnityEngine.Random while other scripts roll too, so that the same seed gives a different map.
+- Smoothing in place, reading neighbours from the grid being written, so that early cells change the rule for later ones.
+- Shipping without a connectivity check, so that some seeds wall the player in or hide the exit.
+- Setting thousands of tiles one SetTile call at a time; SetTiles places them all in one call.
+- Generating a large map in one frame during play, which shows as a freeze.`,
+    takeaways: [
+      'Generate a grid from a seed with its own System.Random, check it, then build it as tiles, prefabs or terrain.',
+      'Random walks, cellular automata, rooms and corridors, noise and hand-made chunks each give a different kind of map.',
+      'A cellular automaton smooths random noise into caves: a cell becomes wall with more than 4 wall neighbours and floor with fewer than 4.',
+      'A flood fill finds regions and distances: keep the largest region, and put the exit far from the start.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'In a cave smoothing step, a floor cell has 6 walls among its 8 neighbours. What does it become?', options: ['Wall', 'Floor', 'It keeps its value', 'It depends on the seed'], answer: 0, explain: 'More than 4 wall neighbours make a cell a wall, whatever it was before.' },
+      { type: 'tf', q: 'Mathf.PerlinNoise takes a seed as one of its arguments.', answer: false, explain: 'It takes only x and y. To get a different map for each seed, add an offset chosen from the seed to the coordinates.' },
+      { type: 'mcq', q: 'Which method always gives floor that is all connected, with no check needed?', options: ['A random walk', 'A cellular automaton', 'Random rooms without corridors', 'Perlin noise with a threshold'], answer: 0, explain: 'The walker carves each floor cell by stepping from the previous one, so all of them join up. The other methods can leave separate pockets.' },
+      { type: 'fill', q: 'A flood fill from the start reaches 312 floor cells, and the map has 400 floor cells in all. How many floor cells can the player never reach?', answer: ['88'], explain: '400 − 312 = 88 cells lie in pockets the flood fill cannot reach.' },
+      { type: 'multi', q: 'Which of these keep a seed giving the same map every time? Select all that apply.', options: ['Giving the generator its own System.Random made from the seed', 'Storing the seed with the save or the bug report', 'Rolling with Random.Range while enemies roll too', 'Using the time of day as the seed'], answer: [0, 1], explain: 'A private generator cannot be disturbed by other scripts, and a stored seed rebuilds the map. A shared generator and a clock seed both change the result.' },
+      { type: 'match', q: 'Match each method to the kind of map it gives.', pairs: [['Cellular automaton', 'Natural caves'], ['Rooms and corridors', 'Dungeons of separate rooms'], ['Perlin noise', 'Smooth terrain and biomes'], ['Hand-made chunks', 'Designed rooms in a new order']], explain: 'Smoothing gives caves, rectangles and corridors give dungeons, noise gives gentle terrain, and chunks keep each room designed while the layout changes.' }
+    ],
+    problems: [
+      {
+        id: 'cave-step',
+        title: 'One Step of the Cave Rule',
+        difficulty: 'medium',
+        prompt: `A cave map is a list of rows, each a list of \`1\` (wall) and \`0\` (floor). Write \`smooth(grid)\` that returns a **new** grid after one smoothing step:
+
+- Count the walls among each cell's 8 neighbours, counting cells outside the grid as walls.
+- More than 4 walls: the cell becomes wall. Fewer than 4: it becomes floor. Exactly 4: it keeps its value.
+- Every count must read the old grid. Build the new rows separately, and leave the grid you were given unchanged.
+
+Example: in an all-floor 3 by 3 grid each corner has 5 neighbours outside the grid, so \`smooth([[0, 0, 0], [0, 0, 0], [0, 0, 0]])\` returns \`[[1, 0, 1], [0, 0, 0], [1, 0, 1]]\`.`,
+        starter: `def smooth(grid):
+    h, w = len(grid), len(grid[0])
+    new = grid                         # the same rows, not a copy
+    for y in range(h):
+        for x in range(w):
+            walls = 0
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == 0 and dy == 0:
+                        continue
+                    nx, ny = x + dx, y + dy
+                    if nx < 0 or ny < 0 or nx >= w or ny >= h or grid[ny][nx] == 1:
+                        walls += 1
+            if walls > 4:
+                new[y][x] = 1
+            elif walls < 4:
+                new[y][x] = 0
+    return new`,
+        solution: `def smooth(grid):
+    h, w = len(grid), len(grid[0])
+    new = []
+    for y in range(h):
+        row = []
+        for x in range(w):
+            walls = 0
+            for dy in (-1, 0, 1):
+                for dx in (-1, 0, 1):
+                    if dx == 0 and dy == 0:
+                        continue
+                    nx, ny = x + dx, y + dy
+                    if nx < 0 or ny < 0 or nx >= w or ny >= h or grid[ny][nx] == 1:
+                        walls += 1
+            if walls > 4:
+                row.append(1)
+            elif walls < 4:
+                row.append(0)
+            else:
+                row.append(grid[y][x])
+        new.append(row)
+    return new`,
+        hints: ['Write the neighbour count first: two loops over dy and dx from -1 to 1, skipping (0, 0), with anything outside the grid counted as a wall.', 'Writing into the grid you are reading changes the counts of the cells that come after. Append each result to a new row, and each row to a new list.'],
+        explain: `All the cells of one step must change together, as if at the same moment, so every count has to come from the old grid. Writing in place lets the cells early in the loop count twice, once as they were and once as they have become, and the cave drifts towards wall from the top left. Counting the outside as wall closes the border of the map and keeps the caves inside it.`,
+        tests: [
+          { call: 'smooth([[0, 0, 0], [0, 0, 0], [0, 0, 0]])', expect: '[[1, 0, 1], [0, 0, 0], [1, 0, 1]]' },
+          { call: 'smooth([[1, 1, 1], [1, 0, 1], [1, 1, 1]])', expect: '[[1, 1, 1], [1, 1, 1], [1, 1, 1]]' },
+          { call: 'smooth([[1, 1, 0, 0, 1], [1, 0, 0, 1, 1], [0, 0, 1, 0, 0], [1, 1, 0, 0, 1]])', expect: '[[1, 1, 1, 1, 1], [1, 0, 0, 0, 1], [1, 0, 0, 0, 1], [1, 1, 1, 1, 1]]' },
+          { name: 'a lone wall in open floor disappears', call: 'smooth([[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]])', expect: '[[1, 0, 0, 0, 1], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [1, 0, 0, 0, 1]]', hidden: true },
+          { name: 'a 4 by 4 grid that fills in', call: 'smooth([[1, 0, 0, 1], [0, 1, 1, 0], [0, 1, 1, 0], [1, 0, 0, 1]])', expect: '[[1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1], [1, 1, 1, 1]]', hidden: true },
+          { name: 'the grid passed in is left unchanged', call: '(lambda g: (smooth(g), g)[1])([[0, 1, 0], [1, 0, 1], [0, 1, 0]])', expect: '[[0, 1, 0], [1, 0, 1], [0, 1, 0]]', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Tilemap.SetTiles (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Tilemaps.Tilemap.SetTiles.html' },
+      { title: 'Mathf.PerlinNoise (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Mathf.PerlinNoise.html', note: 'Values from 0 to 1, and no seed' },
+      { title: 'Making maps with noise functions (Red Blob Games)', url: 'https://www.redblobgames.com/maps/terrain-from-noise/' },
+      { title: 'Procedural Content Generation in Games (Shaker, Togelius and Nelson)', url: 'https://www.pcgbook.com/', note: 'A free textbook' },
+      { title: 'WaveFunctionCollapse (Maxim Gumin, GitHub)', url: 'https://github.com/mxgmn/WaveFunctionCollapse' }
     ]
   },
   // =====================================================================================

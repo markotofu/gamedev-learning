@@ -407,6 +407,12 @@ public class TorchLight : MonoBehaviour
         torch.shadows = distanceSqr < shadowDistance * shadowDistance ? LightShadows.Soft : LightShadows.None;
     }
 }` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `Lighting in games guides the eye first and copies the world second:
+
+- **A shadow straight down**: 3D platformers often draw a dark circle directly under the character, whatever the angle of the sun, so that the player can see where a jump will land. A raycast down finds the ground for a small dark quad, or a URP Decal Projector, with the Decal renderer feature, projects the circle.
+- **Lights that lead**: a lit doorway, a warm lamp at the exit, a colour that marks what can be climbed; players walk towards light.
+- **Rim and fill lights**: extra lights that exist only to pick the hero out from the background or to lift dark corners, often with no shadows.
+- **Lights without shadows**: most small lights cast none, like the torch above, because their shadows cost more than they add.` },
       { type: 'check', question: { type: 'mcq', q: 'Which of these lights costs the most shadow rendering each frame?', options: ['A point light with soft shadows', 'A spot light with soft shadows', 'A directional light with one cascade', 'A point light with No Shadows'], answer: 0, explain: 'A shadow-casting point light renders six shadow maps; a spot light renders one, and a directional light one per cascade.' } }
     ],
     when: `- Directional lights for the sun and the moon, point lights for lamps and torches, spot lights for beams and stage lights, and baked area lights for windows and ceiling panels.
@@ -722,6 +728,12 @@ public class ImpactSparks : MonoBehaviour
         sparks.Emit(count);                      // a burst at the contact, aimed out of the surface
     }
 }` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `Effects are made to be read in a fraction of a second, not to copy the world:
+
+- Sparks, blood and dust are bigger, brighter and fewer than the real thing, and last just long enough to be seen.
+- A puff of dust on every landing and a trail behind every dash, which real feet and dashes do not leave.
+- Sparks that fly back towards the attacker or the camera, where they are seen, rather than wherever physics would send them.
+- A white flash on the target's material on the frame of the hit, as in [materials and shaders](#/concept/materials-shaders).` },
       { type: 'text', title: 'Keeping particles cheap', md: `- **Overdraw** is the usual cost. Particles are mostly transparent, so a pixel covered by ten particles is shaded ten times. A screen full of large smoke particles can cost more than the rest of the scene; fewer, smaller particles that fade quickly are cheaper.
 - **Max Particles** caps the count. Size it from the rate times the lifetime, plus any bursts that overlap.
 - With the default **Culling Mode**, Automatic, looping systems pause while they are off screen, so distant torches cost little.
