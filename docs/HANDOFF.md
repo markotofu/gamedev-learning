@@ -40,6 +40,13 @@ Committed on top of `a8c47bf`, and both commits pushed to GitHub on 4 December.
   because no 6.4 manual page for it was found; the lesson uses snapshots, which are documented.
 - **Checks:** `npm test` passes (9 suites), `npm run test:e2e` passes 16 of 16, and `node tools/check-links.js`
   finds all 313 links working.
+- **The first CI run after the push** passed Tests but failed Browser tests on GitHub's Linux runners, so Deploy was
+  skipped (GitHub's own Pages build from the branch still published the site). Linux's fonts are wider than
+  Windows', and two lessons came out wider than a 375 px phone: a walkthrough dropdown in `coroutines` (11 px; the
+  lesson is older, so this probably also failed the earlier run, rather than the diagram labels) and a long API name
+  in a reference of `industry-practices` (2 px). Fixed in `css/app.css`: long words wrap (`overflow-wrap:
+  break-word` on the body) and walkthrough dropdowns can shrink. With Verdana and Courier New standing in for
+  Linux's DejaVu fonts, all 63 lessons fit.
 - **The two sessions started on 3 December** both stopped at the account's usage limit. "Write lessons on melee,
   knockback and dialogue" (branch `claude/funny-wright-2b9dd8`) had changed nothing. "Make the densest lessons easier
   to read" (branch `claude/inspiring-easley-9169e6`) had uncommitted edits in `concepts-gfx.js`, `concepts-play.js`,

@@ -125,6 +125,7 @@
 :root[data-style="classic"] .logo-baroque, :root:not([data-style="classic"]) .logo-classic { display: none; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 15px; line-height: 1.6; -webkit-text-size-adjust: 100%; }
+body { overflow-wrap: break-word; } /* a word or API name longer than the line wraps instead of widening the page (wider fonts on Linux) */
 a { color: var(--accent2); cursor: pointer; }
 h1, h2, h3, h4, h5 { margin: 0 0 0.5em; line-height: 1.25; font-weight: 650; letter-spacing: -0.01em; }
 h2 { font-size: 1.4rem; } h3 { font-size: 1.12rem; } h4 { font-size: 1rem; } h5 { font-size: 0.95rem; }
@@ -980,7 +981,8 @@ pre.hl { margin: 0; border: 0; border-radius: 0; background: transparent; paddin
 .walk-code code { font-family: var(--mono, ui-monospace, Consolas, monospace); background: none; padding: 0; }
 .walk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
 .walk-controls select { width: auto; padding: 4px 6px; font-size: 0.82rem; }
-.walk-param { display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; color: var(--muted); }
+.walk-param { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 0.82rem; color: var(--muted); }
+.walk-param select { min-width: 0; } /* a long option shrinks the dropdown to the screen instead of widening the page */
 @media (prefers-reduced-motion: reduce) {
   .walk-edge.on, .walk-node.on rect { animation: none; }
   .walk-plot circle, .walk-plot rect, .walk-plot path, .walk-node rect, .walk-code li { transition: none; }
