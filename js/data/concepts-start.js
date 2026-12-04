@@ -13,15 +13,25 @@
     minutes: 20,
     prereqs: [],
     tags: ['game engine', 'engine', 'unity', 'editor', 'runtime', 'systems', 'input', 'physics', 'audio', 'rendering', 'play mode'],
-    summary: 'A game engine runs the systems every game needs, such as input, physics, sound and drawing, frame after frame. Your scripts add the rules that make your game different, and the editor is where you build scenes and press Play to test them.',
-    why: `Before you write a line of game code, it helps to know what the engine does for you and what it leaves to you. Unity reads the controller, simulates physics, plays sound and draws the picture; your scripts supply the rules of your game. Knowing where that line runs tells you which problems are already solved, and where to look when something goes wrong.`,
+    summary: 'Find out what a game engine such as Unity does for you, what is left for you to write, and what the Unity Editor adds on top.',
+    why: `Before you write a line of game code, it helps to know what the engine does for you and what it leaves to you. Unity reads the controller, simulates physics, plays sound and draws the picture. Your scripts supply the rules of your game.
+
+Knowing where that line runs tells you which problems are already solved, and where to look when something goes wrong.`,
     objectives: [
       'Name the systems an engine runs every frame: input, physics, scripts, animation, audio and rendering',
       "Separate the engine's work from your game's rules for a concrete feature, such as a jump",
       'Describe what the Unity Editor adds on top of the engine: scenes, the Inspector, assets and Play mode'
     ],
     sections: [
-      { type: 'text', title: 'An engine runs the game for you', md: `A game repeats the same chores sixty or more times a second: read the controller, move everything that moves, check what touches what, mix the sounds and draw a new picture. A **game engine** is a program that does these chores for you, so that you can spend your time on what makes your game different.
+      { type: 'text', title: 'An engine runs the game for you', md: `A game repeats the same chores sixty or more times a second:
+
+- read the controller;
+- move everything that moves;
+- check what touches what;
+- mix the sounds;
+- draw a new picture.
+
+Each pass through the chores, ending with a new picture, is a **frame**. A **game engine** is a program that does these chores for you, so that you can spend your time on what makes your game different.
 
 Take a jump in a platformer. Pressing the button, rising, slowing down, falling and landing on a platform looks like one action, but several systems share the work:
 
@@ -68,7 +78,13 @@ for frame in range(1, 9):              # the engine's loop
     read_input(frame)
     step_physics()
     jump_rule()
-    render(frame)`, after: `The rule set the speed once, in frame 1. From frame 2 on, the physics system did all the moving: gravity took 2 units per second off the speed in every frame (16 × 0.125), the height rose to 1.125 and came back down, and the floor check stopped the fall in frame 7. A real engine works the same way, with many more systems and many more frames.`, predict: { type: 'mcq', q: "The game's rule sets an upward speed of 7 once, in frame 1, and never changes the height. What happens to the height after that?", options: ['It rises, slows down and falls back to the floor', 'It stays at 0, because the rule never sets the height', 'It jumps to 7 at once and stays there', 'It keeps rising for as long as the program runs'], answer: 0, explain: 'In every frame the physics system changes the speed by gravity and moves the body by its speed: up to 1.125, then back down until the floor stops it in frame 7. The rule only had to set the speed.', expect: ['frame 4: speed  +1.0  height 1.125', 'frame 7: speed  +0.0  height 0.000'] } },
+    render(frame)`, after: `The rule set the speed once, in frame 1. From frame 2 on, the physics system did all the moving:
+
+- gravity took 2 units per second off the speed in every frame (16 × 0.125);
+- the height rose to 1.125 and came back down;
+- the floor check stopped the fall in frame 7.
+
+A real engine works the same way, with many more systems and many more frames.`, predict: { type: 'mcq', q: "The game's rule sets an upward speed of 7 once, in frame 1, and never changes the height. What happens to the height after that?", options: ['It rises, slows down and falls back to the floor', 'It stays at 0, because the rule never sets the height', 'It jumps to 7 at once and stays there', 'It keeps rising for as long as the program runs'], answer: 0, explain: 'In every frame the physics system changes the speed by gravity and moves the body by its speed: up to 1.125, then back down until the floor stops it in frame 7. The rule only had to set the speed.', expect: ['frame 4: speed  +1.0  height 1.125', 'frame 7: speed  +0.0  height 0.000'] } },
       { type: 'check', question: { type: 'mcq', q: "Your platformer's player should jump higher. What do you change?", options: ['The jump speed in your own script', 'The renderer, so that it draws the player higher', "The physics engine's source code", 'The frame rate'], answer: 0, explain: 'How high the player jumps is a rule of your game, so it lives in your script. The engine applies whatever speed you set.' } },
       { type: 'text', title: 'What the editor adds', md: `Unity is two things in one. The **runtime** is the engine itself: the part that ships inside your finished game and runs the systems above. The **editor** is the application you build the game in, and it never ships to players. In the editor you:
 
@@ -81,7 +97,9 @@ for frame in range(1, 9):              # the engine's loop
 :::note
 Other engines, such as Godot and Unreal Engine, split the work the same way: built-in systems, an editor, and your code for the rules. What you learn here carries over to them.
 :::` },
-      { type: 'code', title: 'The same split in Unity', lang: 'csharp', run: false, md: `In Unity the rule becomes a script attached to the player. It reads the key through the Input System package, which new Unity 6 projects include, and hands the jump to the physics engine by setting the body's speed. Any touch counts as standing here, even a wall; the Character Controllers lesson checks the ground properly. \`Update\` and \`FixedUpdate\` are the subject of [the next lesson](#/concept/game-loop).`, code: `using UnityEngine;
+      { type: 'code', title: 'The same split in Unity', lang: 'csharp', run: false, md: `In Unity, the rule becomes a script attached to the player. It reads the key through the Input System package, which new Unity 6 projects include. Then it hands the jump to the physics engine by setting the body's speed.
+
+Any touch counts as standing here, even a wall; [the Character Controllers lesson](#/concept/character-controller) checks the ground properly. \`Update\` and \`FixedUpdate\` are the subject of [the next lesson](#/concept/game-loop).`, code: `using UnityEngine;
 using UnityEngine.InputSystem;    // the Input System package, included in new Unity 6 projects
 
 [RequireComponent(typeof(Rigidbody))]
@@ -211,8 +229,10 @@ Example: on the floor, a press jumps (1 jump used). In the air with 1 jump used,
     minutes: 30,
     prereqs: ['what-is-engine'],
     tags: ['game loop', 'frame', 'frame rate', 'fps', 'delta time', 'update', 'fixedupdate', 'fixed time step', 'accumulator', 'unity'],
-    summary: 'Every game repeats one short cycle many times a second: read the input, update the world, draw it. Scaling movement by the time each frame took keeps the game running at the same speed on fast and slow machines, and physics advances in fixed steps of its own.',
-    why: `A game is a program that never waits for you. Even when you press nothing, it keeps redrawing the world dozens of times a second, and everything that moves, from the player to a falling leaf, moves a little in each of those frames. Getting this loop right is the difference between a game that plays the same everywhere and one that runs twice as fast on a gaming PC as on a laptop.`,
+    summary: 'Every game repeats one short cycle many times a second: read the input, update the world, draw it. You will make things move at the same speed on fast and slow computers, and see why physics moves in steps of its own.',
+    why: `A game is a program that never waits for you. Even when you press nothing, it keeps redrawing the world dozens of times a second. Everything that moves, from the player to a falling leaf, moves a little in each of those pictures.
+
+Getting this loop right is the difference between a game that plays the same everywhere, and one that runs twice as fast on a gaming PC as on a laptop.`,
     objectives: [
       'Describe the three steps of a frame: input, update, render',
       'Explain why movement must be scaled by delta time, and compute a position after one frame',
@@ -225,11 +245,19 @@ Example: on the floor, a press jumps (1 jump used). In the air with 1 jump used,
 2. **Update**: move characters, run the AI, check collisions, count down timers.
 3. **Render**: draw the new state of the world on the screen.
 
-One pass through the loop is a **frame**. The number of frames per second (**fps**) is the frame rate: 30 fps feels acceptable, 60 fps feels smooth, and fast monitors show 144 or more. The frame rate is not fixed: it drops when the scene gets busy and rises on faster hardware.
+One pass through the loop is a **frame**. The number of frames per second (**fps**) is the frame rate:
+
+- 30 fps feels acceptable;
+- 60 fps feels smooth;
+- fast monitors show 144 or more.
+
+The frame rate is not fixed: it drops when the scene gets busy, and rises on faster hardware.
 
 In Unity you never write this loop yourself. The engine runs it, as [the first lesson](#/concept/what-is-engine) showed, and calls your scripts at the right moments: \`Update()\` once per frame, before the frame is drawn.` },
       { type: 'image', title: 'The loop as a picture', src: 'assets/images/game-loop.svg', alt: 'A cycle of three boxes: Input (keys, mouse, pad), then Update (move, collide, AI), then Render (draw the frame), with an arrow from Render back to Input.', after: `One trip around the loop is one frame. At 60 frames per second the whole cycle has about 16.7 milliseconds, so slow work in Update delays the next picture.` },
-      { type: 'text', title: 'Why delta time matters', md: `Suppose a character moves 0.1 units every frame. At 30 fps it covers 3 units per second, at 60 fps 6 units, at 144 fps 14.4 units: the faster the computer, the faster the game. The fix is to give speeds **per second** and multiply by the time the last frame took:
+      { type: 'text', title: 'Why delta time matters', md: `Suppose a character moves 0.1 units every frame. At 30 fps it covers 3 units per second, at 60 fps 6 units, and at 144 fps 14.4 units. The faster the computer, the faster the game.
+
+The fix is to give speeds **per second**, and multiply them by the time the last frame took:
 
 $$ x_new = x + v · Δt $$
 :::where
@@ -268,9 +296,20 @@ public class Mover : MonoBehaviour
     }
 }` },
       { type: 'check', question: { type: 'tf', q: 'Multiplying a speed in units per second by the frame time makes movement independent of the frame rate.', answer: true, explain: 'Over one second the frame times add up to one second, so the steps add up to the speed, at any frame rate.' } },
-      { type: 'text', title: 'Fixed time steps for physics', md: `Physics simulations misbehave when Δt jumps around: a long frame can push one object deep into another before any collision check runs, and the same throw can land in different places on different machines. So physics engines advance in **fixed** steps instead. Unity calls \`FixedUpdate()\` and moves its physics objects every 0.02 seconds of game time by default (50 times a second), however fast or slow the frames are.
+      { type: 'text', title: 'Fixed time steps for physics', md: `Physics simulations misbehave when Δt jumps around:
 
-At the start of each frame, Unity adds the time the last frame took to the time it owes the physics system, runs as many fixed steps as that time covers, and keeps the leftover for later. Only then does it call \`Update()\`. A running total like this is called an **accumulator**:
+- a long frame can push one object deep into another before any collision check runs;
+- the same throw can land in different places on different machines.
+
+So physics engines advance in **fixed** steps instead. Unity calls \`FixedUpdate()\` and moves its physics objects every 0.02 seconds of game time by default (50 times a second), however fast or slow the frames are.
+
+At the start of each frame, Unity:
+
+1. adds the time the last frame took to the time it owes the physics system;
+2. runs as many fixed steps as that time covers;
+3. keeps the leftover for later.
+
+Only then does it call \`Update()\`. A running total like this is called an **accumulator**:
 
 | Frame time | Owed before the frame | Fixed steps run | Left over |
 | --- | --- | --- | --- |
@@ -280,7 +319,9 @@ At the start of each frame, Unity adds the time the last frame took to the time 
 
 Put movement driven by forces and rigidbodies in \`FixedUpdate\`, and input reading, animation and camera work in \`Update\`.` },
       { type: 'demo', title: 'Step through the fixed-step loop', md: `Follow the loop frame by frame. Pick a pattern of frames and a step length, then play it or step through it. The plot shows the time owed: it rises while a frame runs and drops by one step every time physics runs.`, demo: 'walk-fixed-step' },
-      { type: 'text', title: 'When frames are very slow', md: `A frame that takes half a second would owe 25 physics steps at once. Running them all makes that frame slower still, which can make the next frame owe even more. To stop this spiral, Unity caps how much game time one frame can add: the **Maximum Allowed Timestep** in *Edit > Project Settings > Time* (\`Time.maximumDeltaTime\` in code). After a very long frame the game simply runs a little behind the clock.
+      { type: 'text', title: 'When frames are very slow', md: `A frame that takes half a second would owe 25 physics steps at once. Running them all makes that frame slower still, which can make the next frame owe even more.
+
+To stop this spiral, Unity caps how much game time one frame can add: the **Maximum Allowed Timestep** in *Edit > Project Settings > Time* (\`Time.maximumDeltaTime\` in code). After a very long frame, the game simply runs a little behind the clock.
 
 :::key
 Update runs once per frame and follows the frame rate. FixedUpdate runs in equal steps of game time, zero, one or several times per frame, so physics gives the same result on every machine.
@@ -361,15 +402,20 @@ Example: \`physics_steps([16, 16, 16, 50])\` returns \`[0, 1, 1, 2]\`. After the
     minutes: 25,
     prereqs: ['what-is-engine'],
     tags: ['unity hub', 'install', 'editor version', 'modules', 'build support', 'licence', 'template', 'new project', 'lts', 'version number'],
-    summary: 'Unity Hub installs editor versions, keeps your list of projects and opens each project with the editor version it was made with. Install the Hub, then Unity 6.4 with the modules you need, and create a project from a template.',
-    why: `Before anything else you need the tools. Unity Hub installs and manages editor versions and your projects, and the choices you make here, which version and which modules, decide what your projects can do. A project made with one editor version should be opened with that version, or upgraded on purpose, so understanding versions now saves lost work later.`,
+    summary: 'Get Unity running on your computer: install Unity Hub, then the Unity 6.4 editor with the parts you need, and create your first project from a template. You will also learn to read a version number, so that you open each project with the right editor.',
+    why: `Before anything else, you need the tools. The choices you make here, which version of Unity and which optional parts, decide what your projects can do.
+
+A project made with one version of the editor should be opened with that version, or upgraded on purpose. Understanding versions now saves lost work later.`,
     objectives: [
       'Install Unity Hub and the Unity 6.4 editor, with the modules you need',
       'Read a version number such as 6000.4.11f1, and tell which of two versions is newer',
       'Create a project from a template and explain why its editor version matters'
     ],
     sections: [
-      { type: 'text', title: 'Two programs: the Hub and the editor', md: `Unity comes as two programs. **Unity Hub** is a small launcher: it installs editor versions, keeps a list of your projects, opens each project with the editor version it belongs to, and holds your licence. The **Unity Editor** is the program you build games in. You can keep several editor versions side by side, one per project if you need to.
+      { type: 'text', title: 'Two programs: the Hub and the editor', md: `Unity comes as two programs:
+
+- **Unity Hub** is a small launcher. It installs editor versions, keeps a list of your projects, opens each project with the editor version it belongs to, and holds your licence.
+- The **Unity Editor** is the program you build games in. You can keep several editor versions side by side, one per project if you need to.
 
 To install the Hub on Windows or macOS:
 
@@ -379,11 +425,11 @@ To install the Hub on Windows or macOS:
 
 Unity's guide [Install the Hub on Windows or macOS](https://docs.unity.com/en-us/hub/install-hub-win-mac) covers the details and the system requirements.
 
-The free **Unity Personal** licence is enough for this course; it covers individuals and small companies below a revenue limit, so check Unity's current terms if you earn money from games. The Hub asks for a licence before you create your first project.` },
+The free **Unity Personal** licence is enough for this course. It covers individuals and small companies below a revenue limit, so check Unity's current terms if you earn money from games. The Hub asks for a licence before you create your first project.` },
       { type: 'demo', title: 'What the Hub keeps track of', md: `The Hub sits between your projects and the editors installed on your computer.`, demo: 'dg-hub' },
       { type: 'text', title: 'Installing the editor and modules', md: `In the Hub, select **Installs** in the left sidebar, then **Install Editor**. The window lists **Official releases**, **Pre-releases** (alpha and beta versions) and an **Archive** of older versions. This course uses **6000.4.11f1**, Unity 6.4; a later 6.4 patch works the same way.
 
-After you pick a version, the Hub offers **modules**: optional parts that you can also add later, with **Manage**, then **Add modules**, next to an installed editor. The editor can always build for the system it runs on, so modules are only needed for other platforms and for tools:
+After you pick a version, the Hub offers **modules**: optional parts, which you can also add later with **Manage**, then **Add modules**, next to an installed editor. The editor can always build for the system it runs on, so modules are only needed for other platforms and for tools:
 
 | Module | What it adds | Add it when |
 | --- | --- | --- |
@@ -395,7 +441,9 @@ After you pick a version, the Hub offers **modules**: optional parts that you ca
 
 Modules can take several gigabytes each, so install only what you need now.` },
       { type: 'image', title: 'The Installs page of the Hub', src: 'assets/images/unity/install-unity-installs.png', alt: 'The Installs page of Unity Hub, listing Unity 6.4 (6000.4.11f1) with its iOS, Web and Windows modules and a Manage button, and an Install Editor button at the top right', after: `Each installed editor gets a row with its version number, the modules it has and the number of projects that use it. **Install Editor** at the top right adds another version; **Manage** next to a version adds modules to it or uninstalls it.` },
-      { type: 'image', title: 'Adding modules to an installed editor', src: 'assets/images/unity/install-unity-modules.png', alt: 'The Add modules window of Unity Hub for Unity 6.4 (6000.4.11f1), with Microsoft Visual Studio Community 2026 ticked, Android Build Support and its two parts unticked, and iOS Build Support marked as installed', after: `**Manage**, then **Add modules**, opens this list. Each module shows its download size and its size on disk, and a module you already have says *Installed*. The Hub ticks Visual Studio Community for you, so untick it if you already have a code editor. Web Build Support and Documentation are further down the list. **Continue** leads on to installing the ticked modules, so close the window with the cross when you only want to look.` },
+      { type: 'image', title: 'Adding modules to an installed editor', src: 'assets/images/unity/install-unity-modules.png', alt: 'The Add modules window of Unity Hub for Unity 6.4 (6000.4.11f1), with Microsoft Visual Studio Community 2026 ticked, Android Build Support and its two parts unticked, and iOS Build Support marked as installed', after: `**Manage**, then **Add modules**, opens this list. Each module shows its download size and its size on disk, and a module you already have says *Installed*.
+
+The Hub ticks Visual Studio Community for you, so untick it if you already have a code editor. Web Build Support and Documentation are further down the list. **Continue** leads on to installing the ticked modules, so close the window with the cross when you only want to look.` },
       { type: 'text', title: 'Reading a version number', md: `A Unity version such as **6000.4.11f1** reads from left to right:
 
 | Part | Meaning |
@@ -424,17 +472,21 @@ print("newest final:     ", max((v for v in versions if "f" in v), key=version_k
       { type: 'text', title: 'Creating a project', md: `In the Hub, select **Projects**, then **New project**:
 
 1. Pick the **Editor version**: 6000.4.11f1.
-2. Choose a **template**. Templates come in three groups, Core, Sample and Learning. This course uses two core templates: **Universal 3D** for 3D lessons and **Universal 2D** for 2D lessons. Both use the Universal Render Pipeline; **View details** shows what a template installs.
+2. Choose a **template**. Templates come in three groups, Core, Sample and Learning. This course uses two core templates: **Universal 3D** for 3D lessons and **Universal 2D** for 2D lessons. Both use the Universal Render Pipeline, Unity's standard system for drawing the picture; **View details** shows what a template installs.
 3. If the template shows **Download template**, select it and wait.
 4. Enter a **Project name** and a **Location**.
 5. Select **Create project**. The Hub creates the folder and opens the project in the editor.
 
-A new Universal 3D project opens a scene called *SampleScene* with three objects: a Main Camera, a Directional Light and a Global Volume, which holds post-processing settings. It also reads the keyboard, mouse and gamepad through the **Input System package** only, which is why this course's scripts start with \`using UnityEngine.InputSystem;\`. Code from older tutorials that calls \`Input.GetKey\` stops with an error in such a project.
+A new Universal 3D project opens a scene called *SampleScene* with three objects: a Main Camera, a Directional Light and a Global Volume, which holds post-processing settings (effects applied to the finished picture).
+
+It also reads the keyboard, mouse and gamepad through the **Input System package** only. That is why this course's scripts start with \`using UnityEngine.InputSystem;\`. Code from older tutorials that calls \`Input.GetKey\` stops with an error in such a project.
 
 :::warn
 Keep projects out of folders that a cloud service syncs, such as OneDrive, iCloud Drive or Dropbox. Unity's manual calls this an unsupported workflow that can corrupt projects. Use version control instead, the subject of a later lesson.
 :::` },
-      { type: 'image', title: 'The New project page', src: 'assets/images/unity/install-unity-new-project.png', alt: 'The New project page of Unity Hub with editor version 6000.4.11f1 chosen and four template cards: Universal 2D, Universal 3D (selected), High Definition 3D and Get Started With Unity', after: `**Universal 3D**, selected here, is the template for this course's 3D lessons, and **Universal 2D** beside it is the one for 2D lessons. An arrow on a card means the Hub can download that template, or a newer version of it. The Project name and Location fields and the **Create project** button sit in a panel to the right of the cards, left out of this picture.` },
+      { type: 'image', title: 'The New project page', src: 'assets/images/unity/install-unity-new-project.png', alt: 'The New project page of Unity Hub with editor version 6000.4.11f1 chosen and four template cards: Universal 2D, Universal 3D (selected), High Definition 3D and Get Started With Unity', after: `**Universal 3D**, selected here, is the template for this course's 3D lessons, and **Universal 2D** beside it is the one for 2D lessons. An arrow on a card means the Hub can download that template, or a newer version of it.
+
+The Project name and Location fields and the **Create project** button sit in a panel to the right of the cards, left out of this picture.` },
       { type: 'code', title: 'Which version is running?', lang: 'csharp', run: false, md: `A one-line check that you can drop into any project: it prints the running version to the Console.`, code: `using UnityEngine;
 
 public class VersionCheck : MonoBehaviour
@@ -519,8 +571,10 @@ def newest(versions, allow_pre=False):
     minutes: 30,
     prereqs: ['install-unity'],
     tags: ['editor', 'scene view', 'game view', 'hierarchy', 'inspector', 'project window', 'console', 'toolbar', 'play mode', 'frame selected', 'transform tools', 'layout'],
-    summary: 'The editor has six main windows: the Scene view, the Game view, the Hierarchy, the Inspector, the Project window and the Console. Learn what each one is for, how to move around a scene, the transform tools, and Play mode.',
-    why: `The editor is where you will spend most of your time, and it is crowded: half a dozen windows, a toolbar and many menus. Knowing what each window is for, and the handful of controls that move you around a scene, makes every later lesson faster, because each one assumes that you can find the Inspector or frame an object without thinking.`,
+    summary: 'Find your way around the Unity Editor: what each of its six main windows is for, how to move around a scene, how to move, turn and resize objects, and how to test the game in Play mode.',
+    why: `The editor is where you will spend most of your time, and it is crowded: half a dozen windows, a toolbar and many menus.
+
+Every later lesson assumes that you can find a window, or bring an object into view, without thinking. Knowing what each window is for, and the handful of controls that move you around a scene, makes all of them faster.`,
     objectives: [
       'Name the main windows of the default layout and say what each one shows',
       'Move around the Scene view with the mouse and keyboard, and frame a selected object',
@@ -541,7 +595,13 @@ def newest(versions, allow_pre=False):
 Above them, the **toolbar** holds the Play, Pause and Step buttons in the middle. You can move any window by dragging its tab, and *Window > Layouts > Default* puts everything back.` },
       { type: 'demo', title: 'The default layout', md: `Where the windows sit when you open a project for the first time.`, demo: 'dg-editor-layout' },
       { type: 'image', title: 'The editor in the Default layout', src: 'assets/images/unity/editor-tour-default-layout.png', alt: 'The Unity 6.4 editor in the Default layout with SampleScene open and a cube selected: the Hierarchy on the left, the Scene view in the middle, the Inspector on the right, the Project window at the bottom, and the toolbar with Play, Pause and Step at the top', after: `The same windows as in the diagram, in a real project. The Game view and the Console are tabs behind the Scene view and the Project window: click a tab to bring its window to the front.` },
-      { type: 'text', title: 'One object, four windows', md: `Select a cube and it shows up in several places at once. The **Hierarchy** highlights its name, the **Scene** view outlines it and shows handles for moving it, and the **Inspector** lists its components: a **Transform** (position, rotation and scale), a **Mesh Filter** (its shape), a **Mesh Renderer** (how it is drawn) and a **Box Collider** (its shape for physics). The **Project** window does not list it at all, because the cube is not a file of its own: it lives inside the scene file, *SampleScene*, which the Project window does list.
+      { type: 'text', title: 'One object, four windows', md: `Select a cube and it shows up in several places at once:
+
+- the **Hierarchy** highlights its name;
+- the **Scene** view outlines it and shows handles for moving it;
+- the **Inspector** lists its components, the parts that make up the object: a **Transform** (position, rotation and scale), a **Mesh Filter** (its shape), a **Mesh Renderer** (how it is drawn) and a **Box Collider** (its shape for physics).
+
+The **Project** window does not list it at all, because the cube is not a file of its own. It lives inside the scene file, *SampleScene*, which the Project window does list.
 
 :::key
 The Hierarchy shows what is in the open scene; the Project window shows the files of the project. An object placed in a level lives in the Hierarchy. A model, a texture, a sound or a script lives in the Project.
@@ -589,12 +649,21 @@ for name, size in [("crate", (1, 1, 1)), ("crate x2", (2, 2, 2)), ("car", (2, 1.
 
 Hold **Ctrl** (Command on macOS) while dragging to move in fixed steps. Every change appears in the Transform component in the Inspector, where you can also type exact numbers.` },
       { type: 'image', title: 'The Move tool on a cube', src: 'assets/images/unity/editor-tour-move-tool.png', alt: 'The Scene view with the Move tool selected in the Tools overlay on the left, red, green and blue arrows on the selected cube, and the Orientation overlay in the top right corner', after: `Each arrow moves the cube along one axis: red for x, green for y and blue for z. The small squares where the arrows meet move it along a plane. The Orientation overlay in the corner uses the same colours.` },
-      { type: 'text', title: 'Play mode', md: `Press **Play** (Ctrl+P) to run the game inside the editor; the Game view then takes the keyboard and mouse. **Pause** (Ctrl+Shift+P) freezes the game, and **Step** (Ctrl+Alt+P) moves it on by one frame at a time, which helps when something happens too fast to see. While the game runs, the editor tints its windows, so that you notice you are in Play mode.
+      { type: 'text', title: 'Play mode', md: `Press **Play** (Ctrl+P) to run the game inside the editor. The Game view then takes the keyboard and mouse.
+
+- **Pause** (Ctrl+Shift+P) freezes the game.
+- **Step** (Ctrl+Alt+P) moves it on by one frame at a time, which helps when something happens too fast to see.
+
+While the game runs, the editor tints its windows, so that you notice you are in Play mode.
 
 :::warn
 Changes made during Play mode are undone when you stop. Experiment freely while the game runs, but note down the values you like, then stop and set them again.
 :::` },
-      { type: 'code', title: 'Messages in the Console', lang: 'csharp', run: false, md: `Scripts write to the Console with \`Debug.Log\` and its two siblings. Double-click a message to open the line of code that wrote it. **Clear** empties the list, **Collapse** merges repeated messages, and **Error Pause** pauses Play mode at the first error.`, code: `using UnityEngine;
+      { type: 'code', title: 'Messages in the Console', lang: 'csharp', run: false, md: `Scripts write to the Console with \`Debug.Log\` and its two siblings. Double-click a message to open the line of code that wrote it. In the Console's toolbar:
+
+- **Clear** empties the list;
+- **Collapse** merges repeated messages;
+- **Error Pause** pauses Play mode at the first error.`, code: `using UnityEngine;
 
 public class ConsoleDemo : MonoBehaviour
 {
@@ -686,22 +755,30 @@ def frame_distance(size, fov_degrees=60.0, margin=1.1):
     minutes: 40,
     prereqs: ['editor-tour', 'game-loop'],
     tags: ['scene', 'gameobject', 'primitive', 'cube', 'plane', 'sphere', 'material', 'script', 'monobehaviour', 'spinner', 'play mode', 'save scene', 'time.time'],
-    summary: 'Build a small scene from primitives, colour it with a material, and write a first script that makes a pickup spin and bob at the same speed on any machine. Press Play, tune the values in the Inspector, and save.',
-    why: `Building a small scene end to end, from an empty project to something that moves when you press Play, connects every idea so far: the engine runs the loop, the editor arranges objects, and a short script supplies a rule. Once this works, every later lesson is a variation on the same few steps.`,
+    summary: 'Build your first small scene: a floor, some blocks and a yellow pickup, with a first script that makes the pickup spin and float at the same speed on any computer. Then press Play, tune the values, and save.',
+    why: `This lesson takes you from an empty project to something that moves when you press Play. Along the way it connects every idea so far:
+
+- the engine runs the loop;
+- the editor arranges objects;
+- a short script supplies a rule.
+
+Once this works, every later lesson is a variation on the same few steps.`,
     objectives: [
       'Create GameObjects from primitives, place them with the transform tools, and give them a material',
       'Write a first script that turns and moves an object independently of the frame rate, and attach it',
       'Press Play, adjust exposed values in the Inspector, and save the scene'
     ],
     sections: [
-      { type: 'text', title: 'What you will build', md: `This lesson builds a small scene in a new **Universal 3D** project: a floor, a few blocks, and a pickup that spins and bobs, driven by your first script. Each step uses the windows from [the editor tour](#/concept/editor-tour).
+      { type: 'text', title: 'What you will build', md: `This lesson builds a small scene in a new **Universal 3D** project: a floor, a few blocks, and a pickup that spins and bobs. Your first script drives the pickup. Each step uses the windows from [the editor tour](#/concept/editor-tour).
 
 A new Universal 3D project opens *SampleScene* with a **Main Camera**, a **Directional Light** (the sun) and a **Global Volume** (post-processing settings, covered in the Graphics lessons). Everything else you add yourself.` },
-      { type: 'text', title: 'Adding and placing objects', md: `1. Choose *GameObject > 3D Object > Plane* to add a floor. In the Inspector, set its Position to (0, 0, 0) and its Scale to (2, 1, 2): a plane is 10 by 10 units, so the floor becomes 20 by 20.
+      { type: 'text', title: 'Adding and placing objects', md: `Every object in a scene, from the floor to the camera, is a **GameObject**. Simple shapes, called primitives, come from the GameObject menu:
+
+1. Choose *GameObject > 3D Object > Plane* to add a floor. In the Inspector, set its Position to (0, 0, 0) and its Scale to (2, 1, 2). A plane is 10 by 10 units, so the floor becomes 20 by 20.
 2. Choose *GameObject > 3D Object > Cube* a few times, and move the cubes with the Move tool (**W**) to build walls or steps. Hold **Ctrl** while dragging to move in fixed steps.
 3. Choose *GameObject > 3D Object > Sphere* for the pickup, and set its Position to (0, 1, 0).
 4. Rename the objects in the Hierarchy (select one and press **F2**): *Floor*, *Wall*, *Pickup*. Names keep a scene readable.
-5. Give the pickup a colour: choose *Assets > Create > Material*, name the new material *PickupYellow*, pick a colour for its **Base Map** in the Inspector, then drag the material onto the sphere in the Scene view.
+5. Give the pickup a colour with a **material**, the asset that says how a surface looks. Choose *Assets > Create > Material* and name the new material *PickupYellow*. Pick a colour for its **Base Map** in the Inspector, then drag the material onto the sphere in the Scene view.
 6. Save with **Ctrl+S** (*File > Save*). An unsaved scene shows an asterisk after its name at the top of the Hierarchy.` },
       { type: 'image', title: 'The finished scene', src: 'assets/images/unity/first-scene-scene-view.png', alt: 'The Scene view of the finished scene: a large grey floor, a wall made of a row of cubes, a step made of three cubes, and the yellow pickup in front of them with its shadow', after: `Cubes placed side by side look like one long block. The sun icon above them is the Directional Light: icons like it help you find objects in the Scene view and do not show in the game.` },
       { type: 'code', title: 'Spinning and bobbing in numbers', md: `The pickup will turn at a steady speed and float up and down. Before the C# script, here are its angle and height every half second. The height follows a sine wave:
@@ -724,13 +801,18 @@ for step in range(1, 7):
     t = step * 0.5                                    # look every half second
     angle = (spin_speed * t) % 360                    # the direction it faces, 0 to 360
     height = base + bob_height * math.sin(2 * math.pi * bob_speed * t)
-    print(f"t = {t:.1f} s   angle {angle:5.1f} degrees   height {height:.3f}")`, after: `The angle grows by 45 degrees every half second, and % 360 keeps it between 0 and 360. The height rises to 1.25 at 0.5 s, is back at 1 at 1 s, sinks to 0.75 at 1.5 s, and repeats every 2 seconds.`, predict: { type: 'mcq', q: 'The pickup turns at 90 degrees per second. Which way does it face after 2.5 seconds?', options: ['225 degrees', '90 degrees', '45 degrees', '360 degrees'], answer: 0, explain: '90 × 2.5 = 225 degrees. After 4 seconds it would have turned all the way round, to 360 degrees, which is the same as 0.', expect: ['t = 2.5 s   angle 225.0 degrees   height 1.250'] } },
-      { type: 'text', title: 'Your first script', md: `1. Choose *Assets > Create > Scripting > MonoBehaviour Script* and name it **Spinner**. Unity names the class inside the file after the file; keep the two names the same.
-2. Double-click the script to open it in your code editor (Unity uses the one chosen in *Edit > Preferences > External Tools*), replace its contents with the code below, and save.
-3. Back in Unity, wait a moment while it compiles, then drag *Spinner* from the Project window onto *Pickup* in the Hierarchy. The Inspector now shows a **Spinner** component below the sphere's other components.
+    print(f"t = {t:.1f} s   angle {angle:5.1f} degrees   height {height:.3f}")`, after: `The angle grows by 45 degrees every half second, and % 360 (the remainder after dividing by 360) keeps it between 0 and 360. The height:
+
+- rises to 1.25 at 0.5 s;
+- is back at 1 at 1 s;
+- sinks to 0.75 at 1.5 s;
+- repeats every 2 seconds.`, predict: { type: 'mcq', q: 'The pickup turns at 90 degrees per second. Which way does it face after 2.5 seconds?', options: ['225 degrees', '90 degrees', '45 degrees', '360 degrees'], answer: 0, explain: '90 × 2.5 = 225 degrees. After 4 seconds it would have turned all the way round, to 360 degrees, which is the same as 0.', expect: ['t = 2.5 s   angle 225.0 degrees   height 1.250'] } },
+      { type: 'text', title: 'Your first script', md: `1. Choose *Assets > Create > Scripting > MonoBehaviour Script* and name it **Spinner**. Unity names the [class](#/concept/cs-classes) inside the file, the code's own name for the script, after the file; keep the two names the same.
+2. Double-click the script to open it in your code editor; Unity uses the one chosen in *Edit > Preferences > External Tools*. Replace its contents with the code below, and save.
+3. Back in Unity, wait a moment while it compiles the script (turns it into code it can run). Then drag *Spinner* from the Project window onto *Pickup* in the Hierarchy. The Inspector now shows a **Spinner** component below the sphere's other components.
 4. Press **Play**. The pickup turns and floats. Change **Spin Speed** in the Inspector while it runs and watch the effect; the change is undone when you stop.` },
-      { type: 'image', title: 'The Spinner component on the pickup', src: 'assets/images/unity/first-scene-spinner.png', alt: 'The Inspector of Pickup with its Transform at position (0, 1, 0), folded Sphere Collider and Mesh Renderer components, and the Spinner script component with Spin Speed 90, Bob Height 0.25 and Bob Speed 0.5', after: `The Sphere Collider and the Mesh Renderer are folded here to keep the picture short. The three numbers are the defaults written in the script below; a value you type here outside Play mode is saved with the scene and replaces the default.` },
-      { type: 'code', title: 'The Spinner script', lang: 'csharp', run: false, md: `Each \`[SerializeField]\` field appears in the Inspector with a readable name: \`spinSpeed\` becomes *Spin Speed*.`, code: `using UnityEngine;
+      { type: 'image', title: 'The Spinner component on the pickup', src: 'assets/images/unity/first-scene-spinner.png', alt: 'The Inspector of Pickup with its Transform at position (0, 1, 0), folded Sphere Collider and Mesh Renderer components, and the Spinner script component with Spin Speed 90, Bob Height 0.25 and Bob Speed 0.5', after: `The Sphere Collider and the Mesh Renderer are folded here to keep the picture short. The three numbers are the defaults written in the script below. A value you type here outside Play mode is saved with the scene, and replaces the default.` },
+      { type: 'code', title: 'The Spinner script', lang: 'csharp', run: false, md: `A field is a value that the script keeps. Each \`[SerializeField]\` field appears in the Inspector with a readable name: \`spinSpeed\` becomes *Spin Speed*. [The Inspector lesson](#/concept/inspector-serialization) explains this marking in full.`, code: `using UnityEngine;
 
 public class Spinner : MonoBehaviour
 {
@@ -766,7 +848,7 @@ Both stay the same at 30 and at 144 frames per second.
 :::tip
 Use \`Time.time\` for motion that repeats on a schedule, such as bobbing, blinking or pulsing, and \`Time.deltaTime\` for change that adds up from frame to frame, such as moving and turning.
 :::` },
-      { type: 'image', title: 'The pickup in Play mode', src: 'assets/images/unity/first-scene-play-mode.png', alt: 'The Game view in Play mode, seen through the Main Camera: the yellow pickup floats above its shadow in front of the wall and the step', after: `The Game view shows what the Main Camera sees; for this picture the camera was moved closer and a little higher than where a new scene puts it. As the pickup bobs, the gap between it and its shadow grows and shrinks.` },
+      { type: 'image', title: 'The pickup in Play mode', src: 'assets/images/unity/first-scene-play-mode.png', alt: 'The Game view in Play mode, seen through the Main Camera: the yellow pickup floats above its shadow in front of the wall and the step', after: `The Game view shows what the Main Camera sees. For this picture, the camera was moved closer and a little higher than where a new scene puts it. As the pickup bobs, the gap between it and its shadow grows and shrinks.` },
       { type: 'check', question: { type: 'tf', q: 'The pickup bobs at the same speed at 30 and at 144 frames per second.', answer: true, explain: 'The height is computed from Time.time, the real game time, not from the number of frames.' } }
     ],
     when: `- Build a scene like this whenever you try out an idea: primitives first, art later.

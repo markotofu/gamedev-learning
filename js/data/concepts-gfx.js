@@ -140,20 +140,25 @@ Example: \`largest_scale(6, 16, 16.67)\` returns 0.8: 6 + 16 × 0.64 = 16.24 ms 
     minutes: 40,
     prereqs: ['urp-basics'],
     tags: ['material', 'shader', 'texture', 'URP Lit', 'Base Map', 'Metallic', 'Smoothness', 'Normal Map', 'Emission', 'diffuse', 'Lambert', 'specular', 'Blinn-Phong', 'Shader Graph', 'MaterialPropertyBlock', 'SRP Batcher', 'Renderer.material'],
-    summary: 'A shader is a small program that runs on the graphics card and works out the colour of each pixel; a material is an asset that picks a shader and sets its inputs, such as colours, textures and sliders. URP\'s Lit shader is physically based: its Base Map, Metallic, Smoothness and Normal Map inputs describe a surface, and light shades it with a diffuse part that follows the angle to the light and a specular highlight that tightens as the surface gets smoother. Shader Graph builds new shaders from nodes.',
-    why: `Most of how a scene looks comes from its materials: the same mesh is rusty iron, polished gold or soft cloth depending on a few inputs. Knowing what those inputs do, and the simple maths of diffuse and specular light behind them, makes materials quick to set up and easy to fix, and it is the first step towards effects of your own, such as a hit flash, a dissolve or a force field.`,
+    summary: 'Make surfaces look like metal, wood, cloth or glowing lava, and change their look from a script. You will set up materials, see how light shades a surface, and build a first effect of your own in Shader Graph.',
+    why: `Most of how a scene looks comes from its materials. The same mesh can be rusty iron, polished gold or soft cloth, depending on a few inputs.
+
+Knowing what those inputs do, and the simple maths of diffuse and specular light behind them, makes materials quick to set up and easy to fix. It is also the first step towards effects of your own, such as a hit flash, a dissolve or a force field.`,
     objectives: [
       'Set up a URP Lit material with a base map, metallic, smoothness, a normal map and emission',
       'Compute diffuse and specular lighting, and explain how smoothness changes the highlight',
       'Change a material from a script without surprises, and build a first Shader Graph'
     ],
     sections: [
-      { type: 'text', title: 'Materials, shaders and textures', md: `- A **shader** is a program that runs on the graphics card for every vertex and every pixel of a mesh, and returns its position and colour.
+      { type: 'text', title: 'Materials, shaders and textures', md: `- A **shader** is a program that runs on the graphics card for every vertex (corner point) and every pixel of a mesh, and returns its position and colour.
 - A **material** is an asset that chooses a shader and sets its inputs: colours, numbers and **textures**, images that the shader reads at each point of the surface.
 - A Renderer's **Materials** list says which materials draw the mesh, one per submesh.
 
-Every object that uses a material asset shares it, so changing the asset changes all of them. In a script, \`renderer.sharedMaterial\` is that shared asset, while \`renderer.material\` makes a copy for this renderer the first time it is used, so that changes stay on this object.` },
-      { type: 'text', title: 'The Lit shader', md: `URP's **Lit** shader describes a surface with physically based inputs:
+Every object that uses a material asset shares it, so changing the asset changes all of them. In a script:
+
+- \`renderer.sharedMaterial\` is that shared asset;
+- \`renderer.material\` makes a copy for this renderer the first time it is used, so that changes stay on this object.` },
+      { type: 'text', title: 'The Lit shader', md: `URP's **Lit** shader describes a surface with physically based inputs: they say what the surface is made of, so that it looks right under any light.
 
 | Input | What it describes |
 | --- | --- |
@@ -164,9 +169,14 @@ Every object that uses a material asset shares it, so changing the asset changes
 | Occlusion Map | darkening in creases that ambient light reaches less |
 | Emission | light that the surface gives off itself, such as a screen or lava |
 
-**Surface Type** chooses Opaque or Transparent, and **Workflow Mode** Metallic or Specular. One RGBA texture can hold the metallic, smoothness and occlusion values together, which saves memory.` },
-      { type: 'image', title: 'A brass material', src: 'assets/images/unity/materials-shaders-lit.png', alt: "The Inspector of a material called Brass that uses the Universal Render Pipeline/Lit shader: Workflow Mode Metallic, Surface Type Opaque, a golden Base Map colour, Metallic 1, Smoothness 0.75, empty slots for the Normal, Height and Occlusion maps, Emission unticked, and a preview of a shiny golden sphere at the bottom.", after: `A material made with the Lit shader: a golden base colour, Metallic at 1 because brass is a metal, and Smoothness at 0.75 for a polished finish. Every map slot is empty, so the inputs are plain values; dragging a texture onto the small square beside Base Map would paint the surface with it. The preview sphere shows the result under a default light.` },
-      { type: 'text', title: 'Light on a surface', md: `Two parts make most of a surface's shading. The **diffuse** part depends only on the angle between the surface and the light, as Lambert described; the **specular** part is the highlight, strongest where the surface reflects the light towards the viewer:
+**Surface Type** chooses Opaque or Transparent, and **Workflow Mode** Metallic or Specular. One RGBA texture, with its four channels of red, green, blue and alpha, can hold the metallic, smoothness and occlusion values together, which saves memory.` },
+      { type: 'image', title: 'A brass material', src: 'assets/images/unity/materials-shaders-lit.png', alt: "The Inspector of a material called Brass that uses the Universal Render Pipeline/Lit shader: Workflow Mode Metallic, Surface Type Opaque, a golden Base Map colour, Metallic 1, Smoothness 0.75, empty slots for the Normal, Height and Occlusion maps, Emission unticked, and a preview of a shiny golden sphere at the bottom.", after: `A material made with the Lit shader: a golden base colour, Metallic at 1 because brass is a metal, and Smoothness at 0.75 for a polished finish.
+
+Every map slot is empty, so the inputs are plain values. Dragging a texture onto the small square beside Base Map would paint the surface with it. The preview sphere shows the result under a default light.` },
+      { type: 'text', title: 'Light on a surface', md: `Two parts make most of a surface's shading:
+
+- the **diffuse** part depends only on the angle between the surface and the light, as Lambert described;
+- the **specular** part is the highlight, strongest where the surface reflects the light towards the viewer.
 
 $$ diffuse = max(0, N · L)    specular = max(0, N · H)^p $$
 :::where
@@ -176,7 +186,9 @@ H — the half vector, halfway between L and the direction to the viewer
 p — the shininess: higher for smoother surfaces
 :::
 
-A surface facing the light gets full diffuse light; one at 60 degrees gets half; one edge-on gets none. A high shininess makes a small, sharp highlight, and a low one a broad, soft glow. URP's Lit shader uses a more careful, physically based formula, but it behaves the same way: Smoothness plays the part of the shininess.` },
+A surface facing the light gets full diffuse light; one at 60 degrees gets half; one edge-on gets none. A high shininess makes a small, sharp highlight, and a low one a broad, soft glow.
+
+URP's Lit shader uses a more careful, physically based formula, but it behaves the same way: Smoothness plays the part of the shininess.` },
       { type: 'code', title: 'Diffuse and specular in numbers', md: `Diffuse light at five angles to the light, and the highlight for three shininess values when the half vector is 0, 5, 10 and 20 degrees from the normal.`, code: `import math
 
 for angle in [0, 30, 60, 80, 90]:
@@ -185,8 +197,16 @@ for shininess in [8, 32, 128]:
     spots = [math.cos(math.radians(a)) ** shininess for a in [0, 5, 10, 20]]
     print(f"shininess {shininess:3}: highlight at 0, 5, 10, 20 degrees: " + ", ".join(f"{s:.3f}" for s in spots))`, after: `Diffuse light falls slowly at first and quickly near the edge: 87% at 30 degrees, 50% at 60, 17% at 80. The highlight's width depends on the shininess: at 10 degrees off, a shininess of 8 still gives 89%, while 128 gives 14%. That is the difference between a rubber ball and a polished one.`, predict: { type: 'mcq', q: 'A matte surface faces 60 degrees away from the light. What fraction of full diffuse light does it get?', options: ['0.5', '0.87', '0.25', '0.0'], answer: 0, explain: 'cos(60°) = 0.5.', expect: ['light 60 degrees from the normal: diffuse 0.500'] } },
       { type: 'demo', title: 'Light a sphere', md: `Move the light and change the shininess, and watch the diffuse shading and the highlight.`, demo: 'shading' },
-      { type: 'text', title: 'Shader Graph', md: `**Shader Graph** builds shaders from nodes instead of code. In the Project window, **Create > Shader Graph > URP > Lit Shader Graph** makes a graph, and double-clicking it opens the Shader Graph window: nodes such as Color, Texture, Lerp and Time connect into the **Master Stack**, whose **Vertex** block shapes the mesh and whose **Fragment** block takes the Base Color, Normal, Metallic, Smoothness, Emission and Alpha. Properties added on the **Blackboard** appear on every material made from the graph, so a designer can tune them. A hit flash, for instance, is a Lerp from the base colour to white driven by a Flash property between 0 and 1.` },
-      { type: 'image', title: 'A hit flash in Shader Graph', src: 'assets/images/unity/materials-shaders-graph.png', alt: "The Shader Graph window for a Lit graph called HitFlash: a Blackboard with two properties, Base Color, a Color, and Flash, a Float; Base Color wired into input A of a Lerp node and Flash into input T, while B keeps its default of 1, 1, 1, 1; the Lerp output wired into Base Color in the Fragment block of the Master Stack; and the Graph Inspector showing Flash with Mode Slider, Default Value 0, Min 0 and Max 1.", after: `The hit flash from the text, built in Unity 6.4. Lerp returns A when T is 0 and B when T is 1, so with B left at white, raising Flash from 0 to 1 fades the surface from its base colour to white; the orange preview under the Lerp node shows Flash at 0. Both are Blackboard properties, so every material made from the graph gets a Base Color picker and a Flash slider, and a script can set the slider with \`material.SetFloat("_Flash", value)\`, using the Reference name in the Graph Inspector.` },
+      { type: 'text', title: 'Shader Graph', md: `**Shader Graph** builds shaders from nodes, boxes wired together, instead of code. In the Project window, **Create > Shader Graph > URP > Lit Shader Graph** makes a graph. Double-clicking it opens the Shader Graph window:
+
+- nodes such as Color, Texture, Lerp and Time connect into the **Master Stack**;
+- the Master Stack's **Vertex** block shapes the mesh;
+- its **Fragment** block takes the Base Color, Normal, Metallic, Smoothness, Emission and Alpha.
+
+Properties added on the **Blackboard** appear on every material made from the graph, so a designer can tune them. A hit flash, for instance, is a Lerp from the base colour to white, driven by a Flash property between 0 and 1.` },
+      { type: 'image', title: 'A hit flash in Shader Graph', src: 'assets/images/unity/materials-shaders-graph.png', alt: "The Shader Graph window for a Lit graph called HitFlash: a Blackboard with two properties, Base Color, a Color, and Flash, a Float; Base Color wired into input A of a Lerp node and Flash into input T, while B keeps its default of 1, 1, 1, 1; the Lerp output wired into Base Color in the Fragment block of the Master Stack; and the Graph Inspector showing Flash with Mode Slider, Default Value 0, Min 0 and Max 1.", after: `The hit flash from the text, built in Unity 6.4. Lerp returns A when T is 0 and B when T is 1. So with B left at white, raising Flash from 0 to 1 fades the surface from its base colour to white. The orange preview under the Lerp node shows Flash at 0.
+
+Base Color and Flash are both Blackboard properties, so every material made from the graph gets a Base Color picker and a Flash slider. A script can set the slider with \`material.SetFloat("_Flash", value)\`, using the Reference name in the Graph Inspector.` },
       { type: 'code', title: 'A hit flash from a script', lang: 'csharp', run: false, md: `HitFlash fades an enemy's colour from white back to normal after a hit. It works on this renderer's own copy of the material, so other enemies do not flash, and destroys the copy when it is done with it. It reads no input; call Flash from the code that deals damage.`, code: `using System.Collections;
 using UnityEngine;
 
@@ -226,7 +246,7 @@ public class HitFlash : MonoBehaviour
 
 - \`renderer.material\` gives that renderer its own copy. Simple, and each copy is a separate material, so many copies mean more memory; destroy them when you are done.
 - \`renderer.sharedMaterial\` changes the shared asset, so every object that uses it changes, and in the Editor the change is saved to the asset.
-- A **MaterialPropertyBlock** overrides properties per renderer without copying the material, but in URP a renderer that uses one is no longer compatible with the SRP Batcher.
+- A **MaterialPropertyBlock** overrides properties per renderer without copying the material. But in URP, a renderer that uses one is no longer compatible with the SRP Batcher, which speeds up drawing many objects.
 
 Look properties up once with \`Shader.PropertyToID\`, and find their names in the shader: URP's Lit shader calls its colour \`_BaseColor\` and its texture \`_BaseMap\`.` },
       { type: 'check', question: { type: 'mcq', q: 'One enemy should flash white when hit, while the others keep their colour. All share one material asset. Which change does that?', options: ['Change renderer.material on the enemy that was hit', 'Change renderer.sharedMaterial on the enemy that was hit', 'Change the material asset in the Project window', 'Change the shader of every enemy'], answer: 0, explain: 'renderer.material gives that enemy its own copy; sharedMaterial and the asset are shared by every enemy.' } }
@@ -313,8 +333,10 @@ def shade(normal, to_light, to_viewer, shininess, ambient):
     minutes: 40,
     prereqs: ['materials-shaders'],
     tags: ['light', 'Directional Light', 'Point Light', 'Spot Light', 'Area Light', 'main light', 'additional lights', 'Range', 'Intensity', 'inverse-square law', 'attenuation', 'shadow map', 'shadow atlas', 'shadow cascades', 'Max Distance', 'Depth Bias', 'Normal Bias', 'shadow acne', 'soft shadows', 'Light.shadows'],
-    summary: 'Unity has four kinds of light: directional lights such as the sun, point lights that shine in every direction, spot lights that shine in a cone, and area lights, which URP can only bake. A point or spot light fades with the square of the distance and, in URP, reaches exactly zero at its Range. Shadows come from shadow maps, pictures of depth rendered from each light: cascades spend a directional light\'s map where the camera needs detail, biases remove stripes of false shadow, and every shadow map means drawing the shadow casters again.',
-    why: `Light sets the mood of a scene and tells the player where to look and where to go, and shadows ground objects so that they do not seem to float. Lights are also among the most expensive things in a scene: one careless point light with shadows renders the scene six more times every frame. Knowing how each light falls off and what each shadow setting costs lets you light a level well and keep it fast.`,
+    summary: "Light a scene with Unity's four kinds of light, and give it shadows that look right without slowing the game down. You will set how far each light reaches, and work out what each shadow costs.",
+    why: `Light sets the mood of a scene and tells the player where to look and where to go. Shadows ground objects, so that they do not seem to float.
+
+Lights are also among the most expensive things in a scene: one careless point light with shadows draws the scene six more times every frame. Knowing how each light fades and what each shadow setting costs lets you light a level well and keep it fast.`,
     objectives: [
       'Choose a light type and set its colour, intensity and range',
       'Work out how a point or spot light fades with distance in URP',
@@ -332,9 +354,19 @@ def shade(normal, to_light, to_viewer, shininess, ambient):
 
 In URP the **main light** is a directional light: the one set as the Sun Source in the Lighting window, or else the brightest. The Universal 3D template's Directional Light is the main light. Point and spot lights are **additional lights**.
 
-The Light component sets the **Color**, or a **Temperature** in kelvin with a filter colour, the **Intensity**, the **Mode** (Realtime, Mixed or Baked, the subject of [the next lesson](#/concept/global-illumination)), a **Culling Mask** of the layers it lights, and the **Shadow Type**: No Shadows, Hard Shadows or Soft Shadows.` },
-      { type: 'image', title: 'A point light in the Inspector', src: 'assets/images/unity/lights-shadows-light.png', alt: "The Inspector of a GameObject called Torch with a Light component: Type Point, Mode Realtime, an orange Color, Intensity 2, Indirect Multiplier 1, Range 6, Shadow Type Soft Shadows with Resolution High, 1024, a note that Unity might reduce the shadow resolution to fit the shadow atlas, and below it the Torch Light script with Base Intensity 2, Flicker 0.4, Flicker Speed 3 and Shadow Distance 15.", after: `The torch from the script at the end of this lesson, with the General, Emission and Shadows sections of URP's Light Inspector open. Resolution High asks for 1024-pixel shadow tiles, and the note under it warns that URP may lower that to fit the atlas. It did: with only this light in the scene, the status bar reported that URP had halved the resolution to fit 6 shadow maps into the 2048 × 2048 atlas.` },
-      { type: 'text', title: 'Range and falloff', md: `Light from a point spreads over the surface of a growing sphere, so its brightness falls with the square of the distance: twice as far gets a quarter of the light. That is the **inverse-square law**. A light that followed it exactly would never reach zero and would touch every object in the level, so URP multiplies it by a smoothing factor that reaches zero at the light's Range:
+The Light component sets:
+
+- the **Color**, or a **Temperature** in kelvin with a filter colour;
+- the **Intensity**;
+- the **Mode**: Realtime, Mixed or Baked, the subject of [the next lesson](#/concept/global-illumination);
+- a **Culling Mask** of the layers it lights;
+- the **Shadow Type**: No Shadows, Hard Shadows or Soft Shadows.` },
+      { type: 'image', title: 'A point light in the Inspector', src: 'assets/images/unity/lights-shadows-light.png', alt: "The Inspector of a GameObject called Torch with a Light component: Type Point, Mode Realtime, an orange Color, Intensity 2, Indirect Multiplier 1, Range 6, Shadow Type Soft Shadows with Resolution High, 1024, a note that Unity might reduce the shadow resolution to fit the shadow atlas, and below it the Torch Light script with Base Intensity 2, Flicker 0.4, Flicker Speed 3 and Shadow Distance 15.", after: `The torch from the script at the end of this lesson, with the General, Emission and Shadows sections of URP's Light Inspector open. Resolution High asks for 1024-pixel shadow tiles, and the note under it warns that URP may lower that to fit the shadow atlas, explained below.
+
+It did: with only this light in the scene, the status bar reported that URP had halved the resolution to fit 6 shadow maps into the 2048 × 2048 atlas.` },
+      { type: 'text', title: 'Range and falloff', md: `Light from a point spreads over the surface of a growing sphere. So its brightness falls with the square of the distance: twice as far gets a quarter of the light. That is the **inverse-square law**.
+
+A light that followed it exactly would never reach zero, and would touch every object in the level. So URP multiplies it by a smoothing factor that reaches zero at the light's Range:
 
 $$ attenuation = (1 / d²) × max(0, 1 − (d² / r²)²)² $$
 :::where
@@ -342,8 +374,14 @@ d — the distance from the light to the surface, in metres
 r — the light's Range
 :::
 
-Near the light the factor is almost 1 and the light follows the inverse-square law; towards the Range it fades faster, and from the Range on it is exactly zero, which lets URP skip the light for every object outside it. A spot light also fades from full brightness at its inner angle to zero at its outer angle. Intensity multiplies the whole curve.` },
-      { type: 'image', title: 'A point light and its Range', src: 'assets/images/unity/lights-shadows-torch.png', alt: "The Scene view of a small yard at dusk: two pillars, a crate and a back wall on a floor, with a point light between the pillars, a warm glow on the ground around it, and two orange circles drawn around the light that mark the sphere its Range reaches.", after: `A point light with a Range of 6 m, selected, so that the Scene view draws its range as a sphere. Only objects inside that sphere are lit by it: the back wall, 3.6 m away, catches some of its light, and the corners of the floor are beyond it.` },
+The smoothing factor shapes the light in three zones:
+
+- near the light it is almost 1, and the light follows the inverse-square law;
+- towards the Range it makes the light fade faster;
+- from the Range on it is exactly zero, which lets URP skip the light for every object outside it.
+
+A spot light also fades from full brightness at its inner angle to zero at its outer angle. Intensity multiplies the whole curve.` },
+      { type: 'image', title: 'A point light and its Range', src: 'assets/images/unity/lights-shadows-torch.png', alt: "The Scene view of a small yard at dusk: two pillars, a crate and a back wall on a floor, with a point light between the pillars, a warm glow on the ground around it, and two orange circles drawn around the light that mark the sphere its Range reaches.", after: `A point light with a Range of 6 m, selected, so that the Scene view draws its range as a sphere. Only objects inside that sphere are lit by it. The back wall, 3.6 m away, catches some of its light, and the corners of the floor are beyond it.` },
       { type: 'code', title: 'Brightness with distance', md: `URP's falloff for a point light with a Range of 10 m, beside the plain inverse-square law, at nine distances.`, code: `def urp_falloff(d, light_range):
     smooth = max(0.0, 1 - (d * d / (light_range * light_range)) ** 2) ** 2   # 1 near the light, 0 at the Range
     return smooth / (d * d)
@@ -351,14 +389,20 @@ Near the light the factor is almost 1 and the light follows the inverse-square l
 for d in [1, 2, 4, 5, 6, 8, 9, 10, 12]:
     inverse_square = 1 / (d * d)
     urp = urp_falloff(d, 10)
-    print(f"{d:2} m: inverse square {inverse_square:.4f}, URP with Range 10 {urp:.4f}  ({urp / inverse_square:.0%})")`, after: `Up to 4 m the two agree within 5%. Beyond that URP's light fades faster: 88% of the inverse-square value at 5 m, 35% at 8 m, and nothing at all from 10 m. So the Range is not where the light becomes too dim to notice; it is where URP cuts it off. Set it a little beyond the area the light should reach.`, predict: { type: 'mcq', q: 'A point light has a Range of 10 m. At 5 m, how much of the plain inverse-square brightness does URP keep?', options: ['About 88%', 'About 50%', 'All of it', 'None of it'], answer: 0, explain: '(1 − (25 / 100)²)² = (1 − 0.0625)² ≈ 0.88.', expect: ['5 m: inverse square 0.0400, URP with Range 10 0.0352  (88%)'] } },
+    print(f"{d:2} m: inverse square {inverse_square:.4f}, URP with Range 10 {urp:.4f}  ({urp / inverse_square:.0%})")`, after: `Up to 4 m, the two agree within 5%. Beyond that, URP's light fades faster: 88% of the inverse-square value at 5 m, 35% at 8 m, and nothing at all from 10 m.
+
+So the Range is not where the light becomes too dim to notice; it is where URP cuts it off. Set it a little beyond the area the light should reach.`, predict: { type: 'mcq', q: 'A point light has a Range of 10 m. At 5 m, how much of the plain inverse-square brightness does URP keep?', options: ['About 88%', 'About 50%', 'All of it', 'None of it'], answer: 0, explain: '(1 − (25 / 100)²)² = (1 − 0.0625)² ≈ 0.88.', expect: ['5 m: inverse square 0.0400, URP with Range 10 0.0352  (88%)'] } },
       { type: 'chart', title: 'What the Range keeps', md: `The share of the inverse-square light that URP keeps, from 0 to 12 m, for lights with a Range of 3, 6 and 10 m.`, chart: { kind: 'line', x: [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 4.5, 5.0, 5.5, 6.0, 6.5, 7.0, 7.5, 8.0, 8.5, 9.0, 9.5, 10.0, 10.5, 11.0, 11.5, 12.0], series: [
         { name: 'Range 3 m', y: [1.0, 0.998, 0.975, 0.879, 0.644, 0.268, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
         { name: 'Range 6 m', y: [1.0, 1.0, 0.998, 0.992, 0.975, 0.941, 0.879, 0.782, 0.644, 0.467, 0.268, 0.086, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
         { name: 'Range 10 m', y: [1.0, 1.0, 1.0, 0.999, 0.997, 0.992, 0.984, 0.97, 0.949, 0.92, 0.879, 0.825, 0.758, 0.675, 0.577, 0.467, 0.349, 0.228, 0.118, 0.034, 0.0, 0.0, 0.0, 0.0, 0.0] }
-      ], xLabel: 'Distance from the light (m)', yLabel: 'Share of the inverse-square light' }, after: `The three curves have the same shape, stretched to their Range: each keeps 88% at half its Range, 35% at four fifths of it, and none at the Range itself. A longer Range does not make a light brighter near its centre; it only lets it reach further, and touch more objects that must then be lit. Numbers from tools/charts/light_falloff.py.` },
+      ], xLabel: 'Distance from the light (m)', yLabel: 'Share of the inverse-square light' }, after: `The three curves have the same shape, stretched to their Range. Each keeps 88% at half its Range, 35% at four fifths of it, and none at the Range itself.
+
+A longer Range does not make a light brighter near its centre. It only lets the light reach further, and touch more objects that must then be lit. Numbers from tools/charts/light_falloff.py.` },
       { type: 'check', question: { type: 'mcq', q: 'A point light with a Range of 6 m hangs 7 m from a wall. How much does it light the wall?', options: ['Not at all', 'A little, following the inverse-square law', 'Half as much as at 3.5 m', 'As much as the Intensity says'], answer: 0, explain: 'In URP a point or spot light gives exactly zero light at its Range and beyond.' } },
-      { type: 'text', title: 'Shadow maps', md: `A real-time shadow starts as a **shadow map**. Before the frame is drawn, each shadow-casting light renders the depth of the scene from its own point of view. When URP then shades a pixel, it looks up the pixel's position in that map: if something nearer the light is recorded there, the pixel is in shadow.
+      { type: 'text', title: 'Shadow maps', md: `A real-time shadow starts as a **shadow map**. Before the frame is drawn, each shadow-casting light renders the depth of the scene from its own point of view: a picture whose pixels hold how far the nearest surface is from the light.
+
+When URP then shades a pixel, it looks up the pixel's position in that map. If something nearer the light is recorded there, the pixel is in shadow.
 
 That extra rendering is what shadows cost, and it depends on the type of light:
 
@@ -368,17 +412,23 @@ That extra rendering is what shadows cost, and it depends on the type of light:
 | Spot | 1 |
 | Point | 6, one for each face of a cube around it |
 
-So a point light's shadows cost about as much as six spot lights'. URP draws the shadow maps of all additional lights into one **shadow atlas**, whose size the URP Asset sets, and gives each light square tiles of it; the main light has an atlas of its own. **Soft Shadows** blur the edges by reading the map several times, which costs more, especially on phones.` },
-      { type: 'text', title: 'Cascades and bias', md: `A directional light's shadow map covers everything from the camera out to the shadow **Max Distance** in the URP Asset. Spread over 50 m, one 2048-pixel map leaves few pixels for the shadows right in front of the camera, and they look blocky. **Cascades** split the distance into up to four ranges, each with its own part of the map: short ones near the camera and long ones far away, so that the nearest shadows get the most detail. Each cascade is one more shadow map to draw.
+So a point light's shadows cost about as much as six spot lights'.
+
+URP draws the shadow maps of all additional lights into one **shadow atlas**: a single large texture, whose size the URP Asset sets. Each light gets square tiles of it, and the main light has an atlas of its own. **Soft Shadows** blur the edges by reading the map several times, which costs more, especially on phones.` },
+      { type: 'text', title: 'Cascades and bias', md: `A directional light's shadow map covers everything from the camera out to the shadow **Max Distance** in the URP Asset. Spread over 50 m, one 2048-pixel map leaves few pixels for the shadows right in front of the camera, and they look blocky.
+
+**Cascades** split the distance into up to four ranges, each with its own part of the map. The ranges are short near the camera and long far away, so the nearest shadows get the most detail. Each cascade is one more shadow map to draw.
 
 Comparing depths has a catch: the map stores depth in steps, so a surface can end up shadowing itself in a pattern of stripes called **shadow acne**. Two settings push the comparison apart:
 
 - **Depth Bias** moves the shadow a little away from the light.
-- **Normal Bias** shrinks the shadow casters slightly along their surface normals.
+- **Normal Bias** shrinks the shadow casters slightly along their surface normals (the directions that point straight out of each surface).
 
 Too little bias leaves acne; too much detaches shadows from the objects that cast them, so that objects seem to float. Each light uses the URP Asset's values unless its Bias is set to Custom.` },
-      { type: 'image', title: 'Shadow settings in the URP Asset', src: 'assets/images/unity/lights-shadows-cascades.png', alt: "The Shadows section of a URP Asset in the Inspector: Max Distance 50, Working Unit Metric, Cascade Count 4 with splits at 6.15, 14.63 and 26.8 and a Last Border of 2.5, a coloured bar of four cascades 6.2, 8.5, 12.2 and 20.7 m long, Depth Bias 0.1, Normal Bias 0.5, Soft Shadows ticked and Quality High.", after: `The Universal 3D template's PC_RPAsset: shadows reach 50 m with four cascades. The coloured bar shows them, from 6.2 m near the camera to 20.7 m at the far end, so the first cascade spends its part of the map on a stretch less than a third as long as the last one's. The template's Mobile_RPAsset uses a single cascade, a 1024-pixel main shadow map and no soft shadows.` },
-      { type: 'code', title: 'A torch that saves its shadows', lang: 'csharp', run: false, md: `TorchLight makes a point light flicker with smooth Perlin noise, each torch out of step with the others, and switches its shadows off when the camera is far away, where they would be too small to notice but would still cost six shadow maps a frame. It reads no input.`, code: `using UnityEngine;
+      { type: 'image', title: 'Shadow settings in the URP Asset', src: 'assets/images/unity/lights-shadows-cascades.png', alt: "The Shadows section of a URP Asset in the Inspector: Max Distance 50, Working Unit Metric, Cascade Count 4 with splits at 6.15, 14.63 and 26.8 and a Last Border of 2.5, a coloured bar of four cascades 6.2, 8.5, 12.2 and 20.7 m long, Depth Bias 0.1, Normal Bias 0.5, Soft Shadows ticked and Quality High.", after: `The Universal 3D template's PC_RPAsset: shadows reach 50 m with four cascades. The coloured bar shows them, from 6.2 m near the camera to 20.7 m at the far end. So the first cascade spends its part of the map on a stretch less than a third as long as the last one's.
+
+The template's Mobile_RPAsset uses a single cascade, a 1024-pixel main shadow map and no soft shadows.` },
+      { type: 'code', title: 'A torch that saves its shadows', lang: 'csharp', run: false, md: `TorchLight makes a point light flicker with smooth Perlin noise (random values that change gently over time), each torch out of step with the others. It also switches its shadows off when the camera is far away. There they would be too small to notice, but would still cost six shadow maps a frame. It reads no input.`, code: `using UnityEngine;
 
 [RequireComponent(typeof(Light))]
 public class TorchLight : MonoBehaviour
@@ -486,17 +536,28 @@ Example from the URP manual: four spot lights and one point light with 256-pixel
     minutes: 45,
     prereqs: ['lights-shadows'],
     tags: ['global illumination', 'GI', 'direct light', 'indirect light', 'bounce light', 'baking', 'lightmap', 'lightmap UVs', 'Progressive Lightmapper', 'Generate Lighting', 'Light Mode', 'Mixed', 'Baked', 'Lighting Mode', 'Baked Indirect', 'Shadowmask', 'Subtractive', 'Contribute Global Illumination', 'light probes', 'Adaptive Probe Volumes', 'APV', 'reflection probe', 'cubemap', 'trilinear interpolation'],
-    summary: 'Light that reaches a surface straight from a light is direct; light that has bounced off other surfaces first is indirect, and simulating both is global illumination. Unity computes indirect light ahead of time, in the Editor, and stores it: lightmaps hold the light on static surfaces, light probes hold the light at points in space for moving objects, and reflection probes hold pictures of the surroundings for shiny surfaces. A light\'s Mode, Realtime, Mixed or Baked, decides which of its light is baked.',
-    why: `A level lit only by real-time direct light looks flat and harsh: corners the light does not reach are black, and nothing picks up the colour of the walls around it. Bounce light is what makes a room feel lit, and tracing it every frame is far too slow, so games bake it. Knowing what baking stores, and what can and cannot change afterwards, decides how a level is built, how it looks, and how much it costs to run.`,
+    summary: 'Make a level look naturally lit by working out, ahead of time, the light that bounces between its surfaces. You will choose which lights to bake, light moving characters with probes, and give shiny objects reflections of the room they are in.',
+    why: `After this lesson you can light a room the way real rooms look: light reaches the corners, and surfaces pick up colour from the walls. It costs almost nothing while the game runs.
+
+A level lit only by real-time direct light looks flat and harsh. Corners the light does not reach are black, and nothing picks up the colour of the walls around it. Bounce light is what makes a room feel lit, and tracing it every frame is far too slow, so games bake it: they compute it once, in the Editor, and store it.
+
+What baking stores, and what can and cannot change afterwards, decides how a level is built, how it looks and how much it costs to run.`,
     objectives: [
       'Tell direct light from indirect light, and choose Realtime, Mixed or Baked for each light',
       'Bake lightmaps for static objects and light probes for moving ones',
       'Blend the light of the probes around a point, and place reflection probes where reflections change'
     ],
     sections: [
-      { type: 'text', title: 'Direct and indirect light', md: `Light that travels straight from a light to a surface is **direct**. Light that reaches a surface after bouncing off others is **indirect**: the floor beside a red wall turns a little red, and a room lit through one window is bright in corners the sun never touches. Simulating both is called **global illumination**, GI for short.
+      { type: 'text', title: 'Direct and indirect light', md: `Light that travels straight from a light to a surface is **direct**. Light that reaches a surface after bouncing off others is **indirect**. Indirect light is why:
 
-URP's real-time lights give direct light only, plus ambient light from the sky or a colour, set under **Environment** in **Window > Rendering > Lighting**. Tracing bounces every frame is too slow, so Unity works out indirect light ahead of time, in the Editor, and stores it. That is **baking**, and the stored light costs almost nothing while the game runs.` },
+- the floor beside a red wall turns a little red;
+- a room lit through one window is bright in corners the sun never touches.
+
+Simulating both is called **global illumination**, GI for short.
+
+URP's real-time lights give direct light only, plus ambient light: a soft light from all around, taken from the sky or a colour, and set under **Environment** in **Window > Rendering > Lighting**.
+
+Tracing bounces every frame is too slow. So Unity works out indirect light ahead of time, in the Editor, and stores it. That is **baking**, and the stored light costs almost nothing while the game runs.` },
       { type: 'demo', title: 'What baking stores', md: `Where baked light comes from, the three forms it is stored in, and what uses each one.`, demo: 'dg-gi-bake' },
       { type: 'text', title: 'Realtime, Mixed and Baked', md: `Each light's **Mode** decides what is baked:
 
@@ -506,32 +567,51 @@ URP's real-time lights give direct light only, plus ambient light from the sky o
 | Mixed | computed every frame | baked | fixed lights, such as the sun, that must still light moving objects and give them shadows |
 | Baked | baked | baked | fixed background and fill lights; no cost at runtime |
 
-Baked lights cannot change while the game runs, and they give no specular highlights. For Mixed lights, the **Lighting Mode** in the scene's Lighting Settings decides how shadows are handled: **Baked Indirect** keeps them all real-time, **Shadowmask** bakes the shadows of static objects into a texture, and **Subtractive** bakes nearly everything into lightmaps, the cheapest and least accurate.` },
+Baked lights cannot change while the game runs, and they give no specular highlights (the bright spots on shiny surfaces).
+
+For Mixed lights, the **Lighting Mode** in the scene's Lighting Settings decides how shadows are handled:
+
+- **Baked Indirect** keeps them all real-time;
+- **Shadowmask** bakes the shadows of static objects into a texture;
+- **Subtractive** bakes nearly everything into lightmaps: the cheapest and least accurate.` },
       { type: 'text', title: 'Lightmaps for static objects', md: `A **lightmap** is a texture that stores the light falling on each part of a static object's surface. To bake one:
 
-1. Mark the objects that never move: in each Mesh Renderer's **Lighting** section tick **Contribute Global Illumination**, or tick **Static** at the top of the Inspector, which includes it. Their **Receive Global Illumination** setting is **Lightmaps**.
-2. Give their meshes lightmap UVs, a layout in which no two parts of the surface share a texel: tick **Generate Lightmap UVs** in each model's import settings. Unity's own shapes already have them.
+1. Mark the objects that never move. In each Mesh Renderer's **Lighting** section, tick **Contribute Global Illumination**, or tick **Static** at the top of the Inspector, which includes it. Their **Receive Global Illumination** setting is **Lightmaps**.
+2. Give their meshes lightmap UVs: a flat layout of the surface in which no two parts share a texel (one pixel of the lightmap). Tick **Generate Lightmap UVs** in each model's import settings; Unity's own shapes already have them.
 3. Set the lights to Mixed or Baked.
 4. Open **Window > Rendering > Lighting** and press **Generate Lighting**.
 
-The **Progressive Lightmapper** traces paths of light from each texel, on the CPU or the graphics card, and shows the result improving as it works. **Lightmap Resolution**, in texels per unit, trades detail for memory and baking time.` },
-      { type: 'image', title: 'A baked room', src: 'assets/images/unity/global-illumination-baked-room.png', alt: "The Scene view of a baked room with a red wall on the left, a green wall on the right, a white back wall, floor and ceiling, a tall and a short white block, and a mirror-like ball on the short block reflecting the red and green walls; icons mark the ceiling lamp and a reflection probe.", after: `A small room lit only by a baked Area light on the ceiling, with every surface marked static. The white blocks pick up a little red and green from the walls beside them, light that exists only because the lightmapper followed it as it bounced. The ball is chrome, Metallic 1 and Smoothness 0.95, so it shows the room as the reflection probe captured it. The bake made one 512 × 512 lightmap of 0.7 MB in under a minute on the graphics card.` },
-      { type: 'image', title: 'The Lighting window', src: 'assets/images/unity/global-illumination-lighting-window.png', alt: "The Scene tab of the Lighting window: a Lighting Settings Asset called Shots12Lighting, Baked Global Illumination ticked with Lighting Mode Shadowmask, and under Lightmapping Settings the Progressive GPU lightmapper, Direct Samples 32, Indirect Samples 256, Environment Samples 256, Max Bounces 2, Lightmap Resolution 20 texels per unit and Max Lightmap Size 1024.", after: `The settings of that bake in **Window > Rendering > Lighting**. They live in a Lighting Settings asset, so several scenes can share them. Here the Lighting Mode for Mixed lights is Shadowmask and light is followed for 2 bounces; Indirect Samples and Lightmap Resolution were lowered to 256 and 20 texels per unit so that the small room bakes quickly. The Adaptive Probe Volumes tab at the top holds the probe settings.` },
+The **Progressive Lightmapper** traces paths of light from each texel, on the CPU (the computer's main processor) or the graphics card. It shows the result improving as it works. **Lightmap Resolution**, in texels per unit, trades detail for memory and baking time.` },
+      { type: 'image', title: 'A baked room', src: 'assets/images/unity/global-illumination-baked-room.png', alt: "The Scene view of a baked room with a red wall on the left, a green wall on the right, a white back wall, floor and ceiling, a tall and a short white block, and a mirror-like ball on the short block reflecting the red and green walls; icons mark the ceiling lamp and a reflection probe.", after: `A small room lit only by a baked Area light on the ceiling, with every surface marked static. The white blocks pick up a little red and green from the walls beside them: light that exists only because the lightmapper followed it as it bounced.
+
+The ball is chrome (Metallic 1, Smoothness 0.95), so it shows the room as the reflection probe captured it. The bake made one 512 × 512 lightmap of 0.7 MB in under a minute on the graphics card.` },
+      { type: 'image', title: 'The Lighting window', src: 'assets/images/unity/global-illumination-lighting-window.png', alt: "The Scene tab of the Lighting window: a Lighting Settings Asset called Shots12Lighting, Baked Global Illumination ticked with Lighting Mode Shadowmask, and under Lightmapping Settings the Progressive GPU lightmapper, Direct Samples 32, Indirect Samples 256, Environment Samples 256, Max Bounces 2, Lightmap Resolution 20 texels per unit and Max Lightmap Size 1024.", after: `The settings of that bake in **Window > Rendering > Lighting**. They live in a Lighting Settings asset, so several scenes can share them.
+
+Here the Lighting Mode for Mixed lights is Shadowmask, and light is followed for 2 bounces. Indirect Samples and Lightmap Resolution were lowered to 256 and 20 texels per unit, so that the small room bakes quickly. The Adaptive Probe Volumes tab at the top holds the probe settings.` },
       { type: 'code', title: 'Bounces add up', md: `An idealised closed room whose walls all reflect the same fraction of the light, the **albedo**. Each bounce sends that fraction of the last bounce's light around the room again.`, code: `for albedo in [0.2, 0.5, 0.8]:
     light, bounce, totals = 0.0, 1.0, []           # direct light counts as 1
     for bounces in range(6):
         light += bounce                            # add this generation of light
         bounce *= albedo                           # the next one is dimmer by the albedo
         totals.append(f"{light:.2f}")
-    print(f"albedo {albedo}: after 0 to 5 bounces " + ", ".join(totals) + f"  (limit {1 / (1 - albedo):.2f})")`, after: `With dark walls, albedo 0.2, the bounces add only a quarter to the direct light. With white walls, 0.8, they add up to five times the direct light, and even five bounces fall well short of that. This is why bright interiors need more bounces in a bake than dark ones, and why a room lit by direct light alone looks too dark and too contrasty. A real room loses light through windows and gaps, so the totals are lower, but the shape of the sum is the same.`, predict: { type: 'mcq', q: 'In an idealised closed room whose walls reflect 80% of the light, with every bounce counted, how many times the direct light does a surface get?', options: ['5', '1.8', '0.8', 'Infinitely many'], answer: 0, explain: '1 + 0.8 + 0.8² + … = 1 / (1 − 0.8) = 5.', expect: ['albedo 0.8: after 0 to 5 bounces 1.00, 1.80, 2.44, 2.95, 3.36, 3.69  (limit 5.00)'] } },
-      { type: 'text', title: 'Light probes for moving objects', md: `A character walking through a baked level has no lightmap, so it would miss the bounce light around it. **Light probes** fix that: points in space that store the light arriving from every direction, baked together with the lightmaps. A moving object blends the probes around it, and so does a static object whose Receive Global Illumination is set to **Light Probes**, which suits small props.
+    print(f"albedo {albedo}: after 0 to 5 bounces " + ", ".join(totals) + f"  (limit {1 / (1 - albedo):.2f})")`, after: `With dark walls, albedo 0.2, the bounces add only a quarter to the direct light. With white walls, 0.8, they add up to five times the direct light, and even five bounces fall well short of that.
+
+This is why bright interiors need more bounces in a bake than dark ones. It is also why a room lit by direct light alone looks too dark and too contrasty. A real room loses light through windows and gaps, so the totals are lower, but the shape of the sum is the same.`, predict: { type: 'mcq', q: 'In an idealised closed room whose walls reflect 80% of the light, with every bounce counted, how many times the direct light does a surface get?', options: ['5', '1.8', '0.8', 'Infinitely many'], answer: 0, explain: '1 + 0.8 + 0.8² + … = 1 / (1 − 0.8) = 5.', expect: ['albedo 0.8: after 0 to 5 bounces 1.00, 1.80, 2.44, 2.95, 3.36, 3.69  (limit 5.00)'] } },
+      { type: 'text', title: 'Light probes for moving objects', md: `A character walking through a baked level has no lightmap, so it would miss the bounce light around it. **Light probes** fix that. They are points in space that store the light arriving from every direction, baked together with the lightmaps.
+
+A moving object blends the probes around it. So does a static object whose Receive Global Illumination is set to **Light Probes**, which suits small props.
 
 URP offers two systems, chosen in the URP Asset under **Lighting > Light Probe System**:
 
 - **Light Probe Groups**, the template's default: you place the probes by hand, and each object takes one blend of probes for its whole body.
-- **Adaptive Probe Volumes**, APV: Unity places the probes itself, densest where there is most geometry. It fills the volume with bricks of 4 × 4 × 4 = 64 probes, spaced 1, 3, 9 or 27 m apart, and each pixel blends the eight probes around it, so a long object is lit correctly from one end to the other.
+- **Adaptive Probe Volumes** (APV): Unity places the probes itself, densest where there is most geometry. It fills the volume with bricks of 4 × 4 × 4 = 64 probes, spaced 1, 3, 9 or 27 m apart. Each pixel blends the eight probes around it, so a long object is lit correctly from one end to the other.
 
-To use APV, set Light Probe System to Adaptive Probe Volumes, add **GameObject > Light > Adaptive Probe Volume** and set its Mode to Global, tick **Baked Global Illumination** in the Lighting window, then press Generate Lighting.` },
+To use APV:
+
+1. Set Light Probe System to Adaptive Probe Volumes.
+2. Add **GameObject > Light > Adaptive Probe Volume** and set its Mode to Global.
+3. Tick **Baked Global Illumination** in the Lighting window.
+4. Press Generate Lighting.` },
       { type: 'text', title: 'Blending between probes', md: `Between two probes, a point takes a weighted average: the nearer probe counts for more.
 
 $$ light = (1 − f) × near + f × far $$
@@ -541,12 +621,21 @@ near — the light stored in the probe on the near side
 far — the light stored in the probe on the far side
 :::
 
-A point a quarter of the way across takes 3/4 of the near probe and 1/4 of the far one. In three dimensions the point sits in a cell with a probe at each of its eight corners, and each corner's weight is the product of its three weights along x, y and z. That is **trilinear interpolation**, the blend the practice problem asks for.` },
-      { type: 'text', title: 'Reflection probes', md: `Shiny surfaces reflect their surroundings, and the Lit shader reads those reflections from a **cubemap**: six square pictures of the view in every direction. Without help, that is the sky, which looks wrong indoors. A **Reflection Probe**, added with **GameObject > Light > Reflection Probe**, captures a cubemap at its position: **Baked** in the Editor with the rest of the lighting, or **Realtime** while the game runs, every frame or when a script asks.
+A point a quarter of the way across takes 3/4 of the near probe and 1/4 of the far one.
 
-Objects inside a probe's box use its cubemap, blending where boxes overlap, and **Box Projection** makes the reflections line up with the walls of a room instead of floating at infinity. Put a probe wherever reflections should change: in each room, in tunnels, beside large bright objects.` },
-      { type: 'image', title: 'A baked reflection probe', src: 'assets/images/unity/global-illumination-reflection-probe.png', alt: "The Inspector of a Reflection Probe with Type Baked, Importance 1, Intensity 1, Box Projection ticked, Blend Distance 1, Box Size 6.2 by 4.2 by 6.2 and Resolution 128, and below it a preview sphere showing the captured cubemap: the red wall, the green wall, the floor, and the sky through the room's open front.", after: `The room's probe, baked with the lighting. Its box is the size of the room and Box Projection is on, so reflections line up with the walls. The preview shows the cubemap it captured, including the sky seen through the open side of the room; every shiny surface inside the box reflects this picture, which is why the chrome ball shows red and green.` },
-      { type: 'code', title: 'Reflections that follow the room', lang: 'csharp', run: false, md: `A realtime reflection probe that updates on every frame is expensive. RoomReflections goes on a Reflection Probe whose Type is Realtime and whose Refresh Mode is Via scripting: it captures the room once at the start, and again only when the room changes. It reads no input.`, code: `using UnityEngine;
+In three dimensions, the point sits in a cell with a probe at each of its eight corners. Each corner's weight is the product of its three weights along x, y and z. That is **trilinear interpolation**, the blend the practice problem asks for.` },
+      { type: 'text', title: 'Reflection probes', md: `Shiny surfaces reflect their surroundings. The Lit shader reads those reflections from a **cubemap**: six square pictures of the view in every direction. Without help, the cubemap shows the sky, which looks wrong indoors.
+
+A **Reflection Probe**, added with **GameObject > Light > Reflection Probe**, captures a cubemap at its position. It is either:
+
+- **Baked** in the Editor, with the rest of the lighting; or
+- **Realtime**, captured while the game runs, every frame or when a script asks.
+
+Objects inside a probe's box use its cubemap, blending where boxes overlap. **Box Projection** makes the reflections line up with the walls of a room, instead of floating at infinity. Put a probe wherever reflections should change: in each room, in tunnels, beside large bright objects.` },
+      { type: 'image', title: 'A baked reflection probe', src: 'assets/images/unity/global-illumination-reflection-probe.png', alt: "The Inspector of a Reflection Probe with Type Baked, Importance 1, Intensity 1, Box Projection ticked, Blend Distance 1, Box Size 6.2 by 4.2 by 6.2 and Resolution 128, and below it a preview sphere showing the captured cubemap: the red wall, the green wall, the floor, and the sky through the room's open front.", after: `The room's probe, baked with the lighting. Its box is the size of the room and Box Projection is on, so reflections line up with the walls.
+
+The preview shows the cubemap it captured, including the sky seen through the open side of the room. Every shiny surface inside the box reflects this picture, which is why the chrome ball shows red and green.` },
+      { type: 'code', title: 'Reflections that follow the room', lang: 'csharp', run: false, md: `A realtime reflection probe that updates on every frame is expensive. RoomReflections goes on a Reflection Probe whose Type is Realtime and whose Refresh Mode is Via scripting. It captures the room once at the start, and again only when the room changes. It reads no input.`, code: `using UnityEngine;
 
 [RequireComponent(typeof(ReflectionProbe))]
 public class RoomReflections : MonoBehaviour
@@ -799,22 +888,29 @@ Example: \`peak_particles([(0, 10), (0.5, 10), (1, 10)], 1)\` returns 20. At 0.5
     minutes: 40,
     prereqs: ['urp-basics'],
     tags: ['post-processing', 'Volume', 'Volume Profile', 'Volume Override', 'Global Volume', 'local volume', 'Blend Distance', 'Priority', 'Weight', 'HDR', 'tonemapping', 'Neutral', 'ACES', 'bloom', 'threshold', 'Color Adjustments', 'Post Exposure', 'colour grading', 'lookup table', 'vignette', 'banding', 'dithering'],
-    summary: 'Post-processing changes the finished image before the UI is drawn: glow around bright lights, the exposure, contrast and colours of the whole picture, darkened edges, blur. URP applies it through Volumes, which hold profiles of effect overrides and blend by priority, weight and the camera\'s distance. With HDR the image holds values above 1, tonemapping squeezes them into what a screen can show, and bloom spreads the light of the brightest pixels.',
-    why: `Two games with the same models and lights can look nothing alike because of their post-processing: a cold, desaturated horror game and a warm, glowing fantasy one may differ mainly in a few overrides. It is also how a game gives quick feedback, such as the screen edges turning red when the player is hurt. Knowing what each effect does to the numbers in the image, and how volumes combine, makes the look of a game something you choose rather than something you stumble into.`,
+    summary: 'Change the look of the whole picture after it is drawn: glowing lights, a mood set by colour, darkened edges and blur. You will set up effects with volumes, see how very bright light is squeezed onto a screen, and fade effects in by place or from a script.',
+    why: `Two games with the same models and lights can look nothing alike because of their post-processing. A cold, desaturated horror game and a warm, glowing fantasy one may differ mainly in a few settings.
+
+Post-processing is also how a game gives quick feedback, such as the screen edges turning red when the player is hurt. Knowing what each effect does to the numbers in the image, and how volumes combine, makes the look of a game something you choose rather than something you stumble into.`,
     objectives: [
       'Add post-processing with the camera setting, a Volume and Volume Overrides',
       'Explain HDR, tonemapping and bloom, and compute what a tone curve and the bloom threshold do to a pixel',
       'Blend local volumes by distance, and drive a volume from a script'
     ],
     sections: [
-      { type: 'text', title: 'Effects on the finished image', md: `**Post-processing** changes the rendered image before the UI goes on top: glow around bright lights, the contrast and colours of the whole picture, darkened edges, blur. URP sets it up with **Volumes**:
+      { type: 'text', title: 'Effects on the finished image', md: `**Post-processing** changes the rendered image before the UI goes on top: glow around bright lights, the contrast and colours of the whole picture, darkened edges, blur. URP sets it up with **Volumes**, objects that hold a set of effect settings:
 
 1. Select the camera and tick **Post Processing** in its Rendering section.
 2. Add **GameObject > Volume > Global Volume**, and in its Volume component press **New** to create a **Volume Profile** asset.
 3. Press **Add Override**, pick an effect such as Bloom or Tonemapping, and tick the settings it should override.
 
-Every URP scene also has two default volumes: the project's, set in **Project Settings > Graphics > URP > Default Volume Profile**, and the active URP Asset's, under its **Volumes** section. Any volume you add to a scene overrides them.` },
-      { type: 'text', title: 'HDR and tonemapping', md: `With **HDR** on in the URP Asset, the image is rendered with values above 1: a lamp at 4, sunlight glinting off water at 50. A screen shows 0 to 1, so something must squeeze the range. That is **tonemapping**, the Tonemapping override, whose **Mode** is one of:
+Every URP scene also has two default volumes:
+
+- the project's, set in **Project Settings > Graphics > URP > Default Volume Profile**;
+- the active URP Asset's, under its **Volumes** section.
+
+Any volume you add to a scene overrides them.` },
+      { type: 'text', title: 'HDR and tonemapping', md: `With **HDR** (high dynamic range) on in the URP Asset, the image is rendered with values above 1: a lamp at 4, sunlight glinting off water at 50. A screen shows 0 to 1, so something must squeeze the range. That is **tonemapping**, the Tonemapping override. Its **Mode** is one of:
 
 - **None**: everything above 1 is clipped to white, so bright details vanish.
 - **Neutral**: compresses the highlights smoothly, with little change to hue and saturation; a good base for grading of your own.
@@ -838,16 +934,26 @@ def urp_neutral(x):                                # URP's Neutral tonemapper
 
 print("  HDR   None  Reinhard  Neutral")
 for x in [0.1, 0.5, 1, 2, 4, 8, 16]:
-    print(f"{x:5}  {min(x, 1.0):5.3f}  {x / (1 + x):7.3f}  {min(1.0, urp_neutral(x)):7.3f}")`, after: `With None, everything from 1 up is the same white, so a lamp at 2 and the sun at 16 look identical. Reinhard keeps them apart but greys the whole image: 1 comes out at 0.5. URP's Neutral curve stays close to the input in the darks, compresses the middle a little, and rolls the highlights off until about 5.3, where it reaches white. These values are linear; the screen's gamma encoding comes afterwards.`, predict: { type: 'mcq', q: 'With the Tonemapping Mode set to None, how do HDR values of 2, 4 and 8 look on screen?', options: ['All the same white', 'Two, four and eight times brighter than white', '0.5, 0.25 and 0.125', 'Black'], answer: 0, explain: 'Without tonemapping, every value above 1 is clipped to 1.', expect: ['2  1.000    0.667    0.839'] } },
+    print(f"{x:5}  {min(x, 1.0):5.3f}  {x / (1 + x):7.3f}  {min(1.0, urp_neutral(x)):7.3f}")`, after: `With None, everything from 1 up is the same white, so a lamp at 2 and the sun at 16 look identical. Reinhard keeps them apart but greys the whole image: 1 comes out at 0.5.
+
+URP's Neutral curve stays close to the input in the darks, compresses the middle a little, and rolls the highlights off until about 5.3, where it reaches white.
+
+These values are linear; the screen's gamma encoding, which matches the image to how screens show brightness, comes afterwards.`, predict: { type: 'mcq', q: 'With the Tonemapping Mode set to None, how do HDR values of 2, 4 and 8 look on screen?', options: ['All the same white', 'Two, four and eight times brighter than white', '0.5, 0.25 and 0.125', 'Black'], answer: 0, explain: 'Without tonemapping, every value above 1 is clipped to 1.', expect: ['2  1.000    0.667    0.839'] } },
       { type: 'demo', title: 'Expose and tonemap', md: `Seven lamps of increasing HDR brightness, through the tone curve you pick, with Post Exposure in front of it.`, demo: 'tonemap' },
-      { type: 'text', title: 'Bloom', md: `**Bloom** spreads the light of the brightest pixels into their surroundings, as a camera lens does. URP keeps only what is brighter than a threshold, blurs that at smaller and smaller sizes, and adds it back over the image:
+      { type: 'text', title: 'Bloom', md: `**Bloom** spreads the light of the brightest pixels into their surroundings, as a camera lens does. URP:
+
+1. keeps only what is brighter than a threshold;
+2. blurs that at smaller and smaller sizes;
+3. adds it back over the image.
+
+Its settings:
 
 - **Threshold**: the brightness, in gamma space, where bloom starts; 0.9 by default. With HDR, a threshold of 1 or more makes only lights and highlights glow.
 - **Intensity**: how strong the bloom is; 0, the default, switches it off.
 - **Scatter**: how far it spreads.
 - **Tint**, **Clamp**, **High Quality Filtering**, **Filter**, where Dual and Kawase are cheaper than the default Gaussian, and a **Lens Dirt** texture.
 
-The threshold is not a hard cut: URP's first bloom pass gives pixels a little below it a small share, so that the glow fades in instead of switching on.` },
+The threshold is not a hard cut. URP's first bloom pass gives pixels a little below it a small share, so that the glow fades in instead of switching on.` },
       { type: 'code', title: 'What reaches the bloom', md: `How much of a pixel's brightness URP passes on to the bloom, with the Threshold at 1. The knee, the range where bloom fades in, is half the threshold in URP.`, code: `def bloom_part(brightness, threshold):
     knee = threshold * 0.5
     soft = min(max(brightness - threshold + knee, 0.0), 2 * knee)
@@ -855,18 +961,43 @@ The threshold is not a hard cut: URP's first bloom pass gives pixels a little be
     return max(brightness - threshold, soft)
 
 for b in [0.4, 0.6, 0.8, 1.0, 1.2, 1.5, 2, 4]:
-    print(f"brightness {b:3}: adds {bloom_part(b, 1.0):.3f} to the bloom")`, after: `Below 0.5 nothing blooms. Between 0.5 and 1.5 the share grows smoothly, and from 1.5 up a pixel passes on exactly its brightness minus the threshold: a lamp at 4 adds 3. So in an image that never goes above 1, only the soft knee can glow, while with HDR real light sources stand out from everything else. The numbers are linear, after URP has converted the gamma-space threshold.` },
-      { type: 'image', title: 'Tonemapping and bloom on five lamps', src: 'assets/images/unity/post-processing-volume.png', alt: "The Game view of five glowing spheres in a row, from a dim tan one on the left to a bright white one with a soft halo on the right, beside the Inspector of a Global Volume with Weight 1 and Priority 0, whose profile has a Tonemapping override set to Neutral and a Bloom override with Threshold 1, Intensity 0.8 and Scatter 0.7.", after: `Five lamps whose emission is 0.5, 1, 2, 4 and 8 times a warm colour, seen through a Global Volume. Neutral tonemapping keeps the dimmer lamps apart and turns the brightest almost white, and bloom, with its threshold at 1, leaves the dim lamps alone and puts a halo around the brightest two. Only the ticked settings are overridden; the others keep the values of the default volumes.` },
-      { type: 'text', title: 'Colour grading and other effects', md: `Several overrides grade the colours of the whole image: **Color Adjustments** (Post Exposure, Contrast, Color Filter, Hue Shift, Saturation), **White Balance**, **Lift, Gamma, and Gain**, **Shadows Midtones Highlights**, **Color Curves**, **Channel Mixer**, **Split Toning**, and **Color Lookup**, which applies a lookup texture painted in an image editor. URP combines all of them, with the tonemapping, into one small 3D lookup table, so that the whole grading costs one lookup per pixel however many of these effects you stack.
+    print(f"brightness {b:3}: adds {bloom_part(b, 1.0):.3f} to the bloom")`, after: `Below 0.5 nothing blooms. Between 0.5 and 1.5 the share grows smoothly. From 1.5 up, a pixel passes on exactly its brightness minus the threshold: a lamp at 4 adds 3.
 
-Other overrides imitate a camera: **Vignette** darkens the edges, **Depth of Field** blurs what is out of focus, **Motion Blur** smears fast movement, and there are **Film Grain**, **Chromatic Aberration**, **Lens Distortion**, **Panini Projection** and **Screen Space Lens Flare**. Depth of field and motion blur are among the most expensive; give players a switch for them, as some find motion blur uncomfortable.` },
-      { type: 'text', title: 'Local volumes and blending', md: `A **Local** volume affects the camera only near a collider on its GameObject, such as **GameObject > Volume > Box Volume** with **Is Trigger** on: a cave darker than the forest outside, or a green tint under water. Its Volume component has:
+So in an image that never goes above 1, only the soft knee can glow, while with HDR real light sources stand out from everything else. The numbers are linear, after URP has converted the gamma-space threshold.` },
+      { type: 'image', title: 'Tonemapping and bloom on five lamps', src: 'assets/images/unity/post-processing-volume.png', alt: "The Game view of five glowing spheres in a row, from a dim tan one on the left to a bright white one with a soft halo on the right, beside the Inspector of a Global Volume with Weight 1 and Priority 0, whose profile has a Tonemapping override set to Neutral and a Bloom override with Threshold 1, Intensity 0.8 and Scatter 0.7.", after: `Five lamps whose emission is 0.5, 1, 2, 4 and 8 times a warm colour, seen through a Global Volume:
+
+- Neutral tonemapping keeps the dimmer lamps apart and turns the brightest almost white;
+- bloom, with its threshold at 1, leaves the dim lamps alone and puts a halo around the brightest two.
+
+Only the ticked settings are overridden; the others keep the values of the default volumes.` },
+      { type: 'text', title: 'Colour grading and other effects', md: `Several overrides grade, or adjust, the colours of the whole image:
+
+- **Color Adjustments**: Post Exposure, Contrast, Color Filter, Hue Shift and Saturation;
+- **White Balance**;
+- **Lift, Gamma, and Gain**;
+- **Shadows Midtones Highlights**;
+- **Color Curves**;
+- **Channel Mixer**;
+- **Split Toning**;
+- **Color Lookup**, which applies a lookup texture painted in an image editor.
+
+URP combines all of them, with the tonemapping, into one small 3D lookup table: a table of the finished colour for each input colour. So the whole grading costs one lookup per pixel, however many of these effects you stack.
+
+Other overrides imitate a camera:
+
+- **Vignette** darkens the edges;
+- **Depth of Field** blurs what is out of focus;
+- **Motion Blur** smears fast movement;
+- there are also **Film Grain**, **Chromatic Aberration**, **Lens Distortion**, **Panini Projection** and **Screen Space Lens Flare**.
+
+Depth of field and motion blur are among the most expensive. Give players a switch for them, as some find motion blur uncomfortable.` },
+      { type: 'text', title: 'Local volumes and blending', md: `A **Local** volume affects the camera only near a collider on its GameObject, such as **GameObject > Volume > Box Volume** with **Is Trigger** on. It suits a cave darker than the forest outside, or a green tint under water. Its Volume component has:
 
 - **Blend Distance**: how far outside the collider the effect starts to fade in.
 - **Weight**: a multiplier from 0 to 1 on the whole volume.
 - **Priority**: when volumes override the same setting, the higher priority wins.
 
-Each frame URP starts from the default values and goes through the volumes from the lowest priority to the highest, moving each overridden value part of the way towards the volume's own:
+Each frame, URP starts from the default values and goes through the volumes from the lowest priority to the highest. Each volume moves every value it overrides part of the way towards its own:
 
 $$ t = weight × (1 − d² / b²) $$
 :::where
@@ -877,7 +1008,7 @@ b — the volume's Blend Distance
 :::
 
 The distances are squared, so halfway across the blend distance a volume already has three quarters of its effect. A global volume simply uses t = weight.` },
-      { type: 'code', title: 'A damage flash', lang: 'csharp', run: false, md: `Feedback through a volume's weight: a second Global Volume whose profile has a red Vignette and a little less Saturation, kept at Weight 0, jumps to 1 when the player is hurt and fades back. Changing the weight is cheap and leaves the profile asset untouched. It reads no input; call Flash from the player's health code.`, code: `using UnityEngine;
+      { type: 'code', title: 'A damage flash', lang: 'csharp', run: false, md: `Feedback through a volume's weight. A second Global Volume, whose profile has a red Vignette and a little less Saturation, is kept at Weight 0. It jumps to 1 when the player is hurt, and fades back. Changing the weight is cheap and leaves the profile asset untouched. It reads no input; call Flash from the player's health code.`, code: `using UnityEngine;
 using UnityEngine.Rendering;
 
 public class DamageVignette : MonoBehaviour

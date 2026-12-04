@@ -2,6 +2,47 @@
 
 Newest first. Read the first section when resuming work.
 
+## Easier reading for beginners (4 December 2026)
+
+Not committed: on the branch `claude/inspiring-easley-9169e6`, on top of `a8c47bf`.
+
+- **Which lessons**: all 28 beginner lessons, plus the 15 densest of the other 31 (by the mean z-score of the six
+  measures below): capstone-platformer, pathfinding-astar, ui-basics, global-illumination, transforms-hierarchy,
+  lights-shadows, game-state-saving, builds, cameras-cinemachine, navmesh, materials-shaders, capstone-arena,
+  profiling-performance, post-processing and animation-animator.
+- **What changed**: the summary, the why and the first section now say in everyday words what the learner will be able
+  to do. Long paragraphs are split, and lists buried in sentences are bullet or numbered lists. Terms are explained at
+  first use in a few words, or linked to the lesson that teaches them (`[raycasts](#/concept/raycasts)`), and
+  sentences that repeated each other are cut.
+- **What did not change**: section titles (so section ids and saved progress), code, predictions, quick checks, quizzes,
+  bank questions, problems, formulas and their legends, images and `minutes`. A script compared every lesson with
+  `a8c47bf`: only prose fields changed, in these 43 lessons only, and no number, inline code, link, formula, legend or
+  code block went missing (a few numbers that the old summaries repeated still appear in the body).
+- **Measures**, taken on `a8c47bf` and after the rewrite with the same script. Prose is the summary, why, objectives,
+  section text and notes, when, pitfalls and takeaways, without code or formulas. "Terms used early" counts glossary
+  terms and acronyms used before the lesson bolds, links or expands them and that no required lesson teaches; it is a
+  heuristic, and most of the 10 left are false hits, such as the verb "floats" for the type float.
+
+| Measure, 43 lessons | Before | After |
+| --- | --- | --- |
+| Words of prose, total | 49 896 | 50 614 |
+| Average sentence, words | 18.8 | 15.0 |
+| Longest paragraph, words (mean of the lessons) | 84.0 | 53.6 |
+| Longest paragraph in any lesson | 126 | 68 |
+| Paragraphs over 70 words | 103 | 0 |
+| Sentences over 30 words | 234 | 22 |
+| Terms used early | 78 | 10 |
+| Minutes, total | 1615 | 1615 |
+
+### For next time
+
+- The other 16 lessons (levels 2 and 3) were not rewritten; the densest of them are character-controller, particles,
+  unity-tests and enemy-state-machines.
+- `node tools/lesson-info.js` prints `?` instead of file:line for every lesson, because the content files put `id` and
+  `branch` on separate lines and the tool looks for both on one.
+- The melee, knockback and dialogue session also edits `js/data/concepts-play.js` (seven of the rewritten lessons live
+  there), `js/data/catalog.js` and this file. After merging both branches, run `node tools/build-catalog.js`.
+
 ## Beginner navigation, How do I…?, no playground (3 December 2026)
 
 Not committed: everything below sits in the working tree on top of `e7a0d40`.

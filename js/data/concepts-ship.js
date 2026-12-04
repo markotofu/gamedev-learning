@@ -14,8 +14,16 @@
     minutes: 35,
     prereqs: ['monobehaviour-lifecycle'],
     tags: ['debugging', 'Console', 'Debug.Log', 'Debug.LogWarning', 'Debug.LogError', 'Debug.Assert', 'stack trace', 'breakpoint', 'VS Code', 'Attach to Unity', 'code optimization', 'Debug.DrawRay', 'Gizmos', 'OnDrawGizmosSelected', 'NullReferenceException', 'MissingReferenceException', 'UnassignedReferenceException', 'compiler errors'],
-    summary: 'Bugs are found by making the game show what it is doing. The Console collects messages from Debug.Log, warnings and errors, each with a stack trace that leads to the line that wrote it; Debug.Assert checks a rule and complains the moment it breaks; a debugger such as VS Code pauses the game at a breakpoint so that every variable can be read; and Gizmos and Debug.DrawRay draw ranges, directions and hits in the Scene view. Most errors a beginner meets are one of a few kinds, each with a usual cause.',
-    why: `Every game has bugs, and most of the time spent on them goes into finding where they are, not into fixing them. A few habits, reading the stack trace, logging with context, checking rules with asserts, stopping at a breakpoint and drawing what the code thinks it sees, turn a mysterious failure into a short search. They also make the next lessons possible: profiling and testing both start from seeing what the game is really doing.`,
+    summary: 'Find out why your game misbehaves by making it show what it is doing. You will read error messages to find the line at fault, print and check values from your scripts, pause the game on a line you choose, and draw what your code sees.',
+    why: `Every game has bugs, and most of the time spent on them goes into finding where they are, not into fixing them. A few habits turn a mysterious failure into a short search:
+
+- reading the list of calls that led to an error;
+- printing messages that say which object wrote them;
+- writing down rules that complain the moment they break;
+- pausing the game on a chosen line;
+- drawing what the code thinks it sees.
+
+They also prepare the next lessons: profiling and testing both start from seeing what the game is really doing.`,
     objectives: [
       'Read a Console message and its stack trace to find the line that caused it',
       'Log, assert and draw from scripts to see what the game is doing',
@@ -23,9 +31,13 @@
       'Recognise the common Unity errors and their usual causes'
     ],
     sections: [
-      { type: 'text', title: 'The Console and the stack trace', md: `The **Console** (**Window > General > Console**) lists every message: logs, warnings and errors, with counts for each kind in its toolbar, where each kind can be shown or hidden. **Collapse** merges identical messages, **Clear on Play** empties the list when Play mode starts, and **Error Pause** pauses the game at the first error.
+      { type: 'text', title: 'The Console and the stack trace', md: `The **Console** (**Window > General > Console**) lists every message: logs, warnings and errors. Its toolbar counts each kind and lets you show or hide it. Three more buttons in the toolbar:
 
-Selecting a message shows its **stack trace** below: the chain of method calls that led to it, newest first. Each line of your own code ends with its file and line number, and double-clicking the message opens your editor at that line:
+- **Collapse** merges identical messages;
+- **Clear on Play** empties the list when Play mode starts;
+- **Error Pause** pauses the game at the first error.
+
+Selecting a message shows its **stack trace** below: the chain of method calls that led to it, newest first. Each line of your own code ends with its file and line number. Double-clicking the message opens your code editor at that line:
 
 \`\`\`text
 NullReferenceException: Object reference not set to an instance of an object
@@ -33,13 +45,21 @@ PlayerVitals.Heal (System.Int32 amount) (at Assets/Scripts/PlayerVitals.cs:12)
 Pickup.OnTriggerEnter (UnityEngine.Collider other) (at Assets/Scripts/Pickup.cs:9)
 \`\`\`
 
-Read it from the top: the exception happened in \`Heal\`, at line 12 of PlayerVitals.cs, which \`Pickup.OnTriggerEnter\` called from line 9 of Pickup.cs. Lines that point into Packages or the engine are usually not where the mistake is; the first line in your Assets folder usually is.` },
-      { type: 'image', title: 'An error in the Console', src: 'assets/images/unity/debugging-console.png', alt: "The Console in Play mode with two messages, a warning and an error: Health bar ready, No sprite set for the low-health flash; using the default, Healed 25: 60 to 85, and a selected NullReferenceException whose stack trace below reads ShotHealthBar.Start () (at Assets/Scripts/ShotHealthBar.cs:14), with the path shown as a link.", after: `A small test scene in Play mode. A health bar script logs a message and a warning, heals the player through PlayerVitals from later in this lesson, and then calls a method on a PlayerVitals field that was left empty in the Inspector. The counters at the right of the toolbar show 2 messages, 1 warning and 1 error. The selected error's trace has a single line, line 14 of ShotHealthBar.cs, and clicking the blue path opens the script there.` },
+Read it from the top. The exception (an error that stops the method it happens in) happened in \`Heal\`, at line 12 of PlayerVitals.cs. \`Pickup.OnTriggerEnter\` called it from line 9 of Pickup.cs.
+
+Lines that point into Packages or the engine are usually not where the mistake is; the first line in your Assets folder usually is.` },
+      { type: 'image', title: 'An error in the Console', src: 'assets/images/unity/debugging-console.png', alt: "The Console in Play mode with two messages, a warning and an error: Health bar ready, No sprite set for the low-health flash; using the default, Healed 25: 60 to 85, and a selected NullReferenceException whose stack trace below reads ShotHealthBar.Start () (at Assets/Scripts/ShotHealthBar.cs:14), with the path shown as a link.", after: `A small test scene in Play mode. A health bar script:
+
+1. logs a message and a warning;
+2. heals the player through PlayerVitals, from later in this lesson;
+3. calls a method on a PlayerVitals field that was left empty in the Inspector.
+
+The counters at the right of the toolbar show 2 messages, 1 warning and 1 error. The selected error's trace has a single line, line 14 of ShotHealthBar.cs, and clicking the blue path opens the script there.` },
       { type: 'text', title: 'Logging, asserting and drawing', md: `Scripts can report what they do:
 
-- \`Debug.Log(message, context)\`, \`Debug.LogWarning\` and \`Debug.LogError\` write to the Console. Passing a **context** object, usually \`this\`, makes the Editor highlight that object when you click the message, which matters when fifty enemies log the same text.
-- \`Debug.Assert(condition, message, context)\` logs an error only when the condition is false: a rule written down, such as "health stays between 0 and the maximum", that complains the moment it breaks instead of three scenes later.
-- \`Debug.DrawRay\` and \`Debug.DrawLine\` draw lines in the Scene view for a frame, or longer with a duration: aims, velocities, raycasts.
+- \`Debug.Log(message, context)\`, \`Debug.LogWarning\` and \`Debug.LogError\` write to the Console. Pass a **context** object, usually \`this\`, and the Editor highlights that object when you click the message. That matters when fifty enemies log the same text.
+- \`Debug.Assert(condition, message, context)\` logs an error only when the condition is false. It is a rule written down, such as "health stays between 0 and the maximum", that complains the moment it breaks instead of three scenes later.
+- \`Debug.DrawRay\` and \`Debug.DrawLine\` draw lines in the [Scene view](#/concept/editor-tour) for a frame, or longer with a duration: aims, velocities, raycasts.
 - \`OnDrawGizmos\` and \`OnDrawGizmosSelected\` draw with the **Gizmos** class in the Scene view, even outside Play mode: a trigger's radius, a patrol route, a spawn area.
 
 Logging every frame from many objects floods the Console and slows the Editor. Log changes and rare events, and remove the noisy logs when the bug is found.` },
@@ -53,8 +73,17 @@ for frame in range(1, 60):
         print(f"frame {frame:2}: health {health}")
     if not 0 <= health <= max_health:               # the check a Debug.Assert would make
         print(f"frame {frame:2}: CHECK FAILED, health {health} is outside 0 to {max_health}")
-        break`, after: `Two heals in the same frame push health to 135, and the check fails on that very frame, with the values that broke it. Without the check, the wrong value would surface much later, as a health bar drawn past its frame or a boss that cannot die, far from its cause. Asserts cost almost nothing, and in builds without the development option they are left out altogether.`, predict: { type: 'mcq', q: 'On which frame does the check first fail?', options: ['Frame 30', 'Frame 12', 'Frame 47', 'It never fails'], answer: 0, explain: 'After frame 12 health is 85; on frame 30 two heals of 25 make 135, above 100.', expect: ['frame 30: CHECK FAILED, health 135 is outside 0 to 100'] } },
-      { type: 'code', title: 'The same check in Unity', lang: 'csharp', run: false, md: `PlayerVitals heals without going over the maximum, logs each heal with itself as the context, asserts the rule, draws its facing while the game runs and its pickup radius when selected. It reads no input; call Heal from a pickup.`, code: `using UnityEngine;
+        break`, after: `Two heals in the same frame push health to 135, and the check fails on that very frame, with the values that broke it.
+
+Without the check, the wrong value would surface much later and far from its cause: as a health bar drawn past its frame, or a boss that cannot die. Asserts cost almost nothing, and in builds without the development option they are left out altogether.`, predict: { type: 'mcq', q: 'On which frame does the check first fail?', options: ['Frame 30', 'Frame 12', 'Frame 47', 'It never fails'], answer: 0, explain: 'After frame 12 health is 85; on frame 30 two heals of 25 make 135, above 100.', expect: ['frame 30: CHECK FAILED, health 135 is outside 0 to 100'] } },
+      { type: 'code', title: 'The same check in Unity', lang: 'csharp', run: false, md: `PlayerVitals:
+
+- heals without going over the maximum;
+- logs each heal, with itself as the context;
+- asserts the rule;
+- draws its facing while the game runs, and its pickup radius when selected.
+
+It reads no input; call Heal from a pickup.`, code: `using UnityEngine;
 
 public class PlayerVitals : MonoBehaviour
 {
@@ -82,13 +111,21 @@ public class PlayerVitals : MonoBehaviour
     }
 }` },
       { type: 'check', question: { type: 'mcq', q: 'A NullReferenceException\'s stack trace has three lines: one in a package, then two in Assets/Scripts. Where do you look first?', options: ['The first line in Assets/Scripts', 'The line in the package', 'The last line of the trace', 'The Console\'s toolbar'], answer: 0, explain: 'The trace runs from the newest call down; the first line in your own code is usually where the null was used.' } },
-      { type: 'text', title: 'Breakpoints in VS Code', md: `Logs show what you thought to print. A **debugger** pauses the running game on a line you choose, a **breakpoint**, and shows every variable in scope, the call stack, and the values of expressions you hover over. Setting up VS Code for Unity:
+      { type: 'text', title: 'Breakpoints in VS Code', md: `Logs show only what you thought to print. A **debugger** pauses the running game on a line you choose, a **breakpoint**. It then shows every variable in scope, the call stack, and the value of any expression you hover over.
+
+Setting up VS Code (Visual Studio Code, a free code editor) for Unity:
 
 1. In VS Code, install the **Unity** extension published by Microsoft; it brings the C# Dev Kit with it.
-2. In Unity, check in the Package Manager that the **Visual Studio Editor** package is version 2.0.20 or later, and choose Visual Studio Code as the **External Script Editor** in **Edit > Preferences > External Tools**.
+2. In Unity, check in the Package Manager that the **Visual Studio Editor** package is version 2.0.20 or later. Then choose Visual Studio Code as the **External Script Editor** in **Edit > Preferences > External Tools**.
 3. Open the scripts from Unity, with **Assets > Open C# Project** or by double-clicking a script, so that VS Code opens the whole project.
 
-To debug: click left of a line number to set a breakpoint, press **F5**, which attaches to the Unity Editor, and enter Play mode. Unity offers to switch its **code optimization** to **Debug** mode, which a debugger needs; the bug icon at the right of the status bar switches it too. When the line runs, the Editor freezes and VS Code shows the paused code: **F10** steps over the line, **F11** steps into the method it calls, and **F5** carries on.` },
+To debug:
+
+1. Click left of a line number to set a breakpoint.
+2. Press **F5**, which attaches to the Unity Editor.
+3. Enter Play mode. Unity offers to switch its **code optimization** to **Debug** mode, which a debugger needs; the bug icon at the right of the status bar switches it too.
+
+When the line runs, the Editor freezes and VS Code shows the paused code. **F10** steps over the line, **F11** steps into the method it calls, and **F5** carries on.` },
       { type: 'text', title: 'Common errors and their usual causes', md: `| Message | Usual cause |
 | --- | --- |
 | NullReferenceException | a reference was never set: an Inspector field left empty, or GetComponent that found nothing |
@@ -98,9 +135,11 @@ To debug: click left of a line number to set a breakpoint, press **F5**, which a
 | error CS0246: The type or namespace could not be found | a missing using line, such as using UnityEngine.InputSystem, or a missing package |
 | The referenced script on this Behaviour is missing | a script was deleted or renamed, so the component lost it |
 
-Older tutorials mention **UnassignedReferenceException**, an error that named the empty Inspector field. In Unity 6.4 an empty field gives a plain NullReferenceException, as in the Console picture near the top of this lesson, so the line in the stack trace is what leads you to the field.
+Older tutorials mention **UnassignedReferenceException**, an error that named the empty Inspector field. In Unity 6.4, an empty field gives a plain NullReferenceException, as in the Console picture near the top of this lesson. So the line in the stack trace is what leads you to the field.
 
-While any script has a **compiler error** (CS followed by a number), Unity cannot compile the scripts, so Play mode will not start until the error is fixed. Errors that appear only while the game runs, the exceptions above, stop the method they happen in, but the rest of the game carries on.` },
+While any script has a **compiler error** (CS followed by a number), Unity cannot compile the scripts, that is, turn them into code the engine can run. Play mode will not start until the error is fixed.
+
+Errors that appear only while the game runs, the exceptions above, stop the method they happen in, but the rest of the game carries on.` },
       { type: 'check', question: { type: 'mcq', q: 'After a refactor, Play mode will not start and the Console shows "error CS0246: The type or namespace name \'InputAction\' could not be found". What fixes it?', options: ['Add using UnityEngine.InputSystem; to the script', 'Assign the field in the Inspector', 'Switch to Debug mode', 'Clear the Console'], answer: 0, explain: 'CS0246 means the compiler cannot find the type; InputAction lives in the UnityEngine.InputSystem namespace.' } }
     ],
     when: `- Logs with a context object for rare events and state changes, such as a door opening or a wave starting.
@@ -184,15 +223,29 @@ Example: for a trace whose second line is \`PlayerVitals.Heal (System.Int32 amou
     minutes: 35,
     prereqs: ['first-scene'],
     tags: ['version control', 'Git', 'commit', 'branch', 'merge', '.gitignore', '.gitattributes', 'Git LFS', '.meta file', 'GUID', 'Library', 'Visible Meta Files', 'Force Text', 'Smart Merge', 'UnityYAMLMerge', 'merge conflict', 'git bisect'],
-    summary: 'Version control keeps every saved state of a project, so changes can be compared, undone and shared. A Unity project is committed as its Assets, Packages and ProjectSettings folders, with every .meta file, because the GUIDs inside them are how scenes and prefabs refer to assets; Library, Temp, Logs and builds are left out with a .gitignore. Large binary files go to Git LFS, scenes and prefabs are saved as text so that they can be merged, and teams avoid two people editing one scene at the same time.',
-    why: `A project without version control is one bad save away from losing days of work, and a team without it spends its time mailing files around. Unity adds traps of its own: a forgotten .meta file silently breaks every reference to an asset, a committed Library folder makes the repository huge, and two people editing the same scene can lose each other's changes. Knowing what to commit, and why, avoids all three.`,
+    summary: 'Keep every saved state of your project, so that you can undo mistakes, compare changes and share work with others. You will learn what to commit from a Unity project, what to leave out, and how to avoid the traps that are special to Unity.',
+    why: `A project without version control is one bad save away from losing days of work, and a team without it spends its time mailing files around.
+
+Unity adds three traps of its own:
+
+- a forgotten [.meta file](#/concept/assets-import), the small bookkeeping file Unity keeps beside each asset, silently breaks every reference to that asset;
+- a committed Library folder makes the repository, the stored history of the project, huge;
+- two people editing the same scene can lose each other's changes.
+
+Knowing what to commit, and why, avoids all three.`,
     objectives: [
       'Choose which folders and files of a Unity project to commit, with a .gitignore',
       'Explain how .meta files and their GUIDs hold a project\'s references together',
       'Set up Git LFS for large binary files, and keep scenes mergeable'
     ],
     sections: [
-      { type: 'text', title: 'What to commit', md: `**Version control** records snapshots of a project, **commits**, each with a message, so that you can see what changed, go back, and work on **branches** that are **merged** later. Git is the most common choice; Unity also has its own service, Unity Version Control.
+      { type: 'text', title: 'What to commit', md: `**Version control** records snapshots of a project, called **commits**, each with a message. With them you can:
+
+- see what changed;
+- go back to an earlier state;
+- work on **branches**, separate lines of work that are **merged** later.
+
+Git is the most common choice; Unity also has its own service, Unity Version Control.
 
 A Unity project has a few top-level folders, and only three of them belong in the repository:
 
@@ -221,15 +274,20 @@ A **.gitignore** file at the root of the project lists what Git leaves out. GitH
 \`\`\`
 
 The project files that VS Code reads, .csproj and .sln, are left out too: Unity writes them again on every machine.` },
-      { type: 'text', title: '.meta files and GUIDs', md: `Unity writes a **.meta** file next to every file and folder in Assets. It holds the asset's **GUID**, a unique identifier, and its import settings. Scenes and prefabs do not refer to assets by name or path but by GUID, so an asset can be renamed or moved inside Unity without breaking anything. That is also why the .meta files must be committed with their assets:
+      { type: 'text', title: '.meta files and GUIDs', md: `Unity writes a **.meta** file next to every file and folder in Assets. It holds the asset's **GUID**, a unique identifier, and its import settings.
+
+Scenes and [prefabs](#/concept/prefabs) (saved objects you can reuse) do not refer to assets by name or path, but by GUID. So an asset can be renamed or moved inside Unity without breaking anything. That is also why the .meta files must be committed with their assets:
 
 - A file committed without its .meta gets a new GUID on the next machine that opens the project, and every reference to it there points at nothing.
 - A file deleted while its .meta stays behind leaves an orphan .meta in the repository.
 - Moving or renaming an asset outside Unity, in a file explorer, separates it from its .meta, unless you move the .meta too.
 
-**Edit > Project Settings > Version Control** sets the Mode; the default, **Visible Meta Files**, suits Git. **Edit > Project Settings > Editor > Asset Serialization** is **Force Text** by default, so scenes, prefabs and materials are saved as readable text, YAML, which Git can compare and merge.` },
+Two project settings matter here:
+
+- **Edit > Project Settings > Version Control** sets the Mode. The default, **Visible Meta Files**, suits Git.
+- **Edit > Project Settings > Editor > Asset Serialization** is **Force Text** by default, so scenes, prefabs and materials are saved as readable text, YAML, which Git can compare and merge.` },
       { type: 'image', title: 'The Version Control mode', src: 'assets/images/unity/version-control-settings.png', alt: "The Project Settings window open at Version Control, whose only setting, Mode, reads Visible Meta Files; the list of settings pages on the left runs from Adaptive Performance to Visual Scripting.", after: `The Version Control page in a new Unity 6.4 project. With Visible Meta Files, the default, every .meta file is an ordinary file beside its asset, so Git sees it and commits it like any other file.` },
-      { type: 'image', title: 'Asset Serialization', src: 'assets/images/unity/version-control-serialization.png', alt: "The Editor page of Project Settings: under Asset Serialization, Mode reads Force Text and Reduce version control noise is ticked; the Unity Remote settings sit above it and Scene Handling below.", after: `Force Text, the default, saves scenes, prefabs and materials as YAML text. **Reduce version control noise**, ticked here, writes references and other short YAML structures on one line instead of wrapping them at 80 characters, which keeps the differences between two commits smaller.` },
+      { type: 'image', title: 'Asset Serialization', src: 'assets/images/unity/version-control-serialization.png', alt: "The Editor page of Project Settings: under Asset Serialization, Mode reads Force Text and Reduce version control noise is ticked; the Unity Remote settings sit above it and Scene Handling below.", after: `Force Text, the default, saves scenes, prefabs and materials as YAML text. **Reduce version control noise**, ticked here, writes references and other short YAML structures on one line instead of wrapping them at 80 characters. That keeps the differences between two commits smaller.` },
       { type: 'demo', title: 'How a scene finds its material', md: `What a scene file, a material and its .meta file hold, and what happens when the .meta is lost.`, demo: 'dg-meta-guid' },
       { type: 'code', title: 'Checking a commit', md: `A list of files about to be committed, checked against Unity's ignore rules and for assets and .meta files that have lost their partner.`, code: `# Which files of a project belong in version control, and does every asset have its .meta file?
 IGNORED = ("Library/", "Temp/", "Logs/", "obj/", "UserSettings/", "Builds/")
@@ -246,7 +304,12 @@ print("commit:", len(kept), "of", len(files), "files")
 assets = [f for f in kept if f.startswith("Assets/") and not f.endswith(".meta")]
 metas = [f for f in kept if f.endswith(".meta")]
 print("assets without a .meta:", [a for a in assets if a + ".meta" not in metas])
-print(".meta without an asset:", [m for m in metas if m[:-5] not in assets])`, after: `Three files are left out by the ignore rules. Of the rest, Enemy.cs has no .meta, so a teammate's Unity would give it a new GUID and every prefab using that script would lose it; hero.png.meta has no picture, a leftover that Unity would delete on the next machine. Both are easy to catch before a commit and hard to trace after it.` },
+print(".meta without an asset:", [m for m in metas if m[:-5] not in assets])`, after: `Three files are left out by the ignore rules. Of the rest:
+
+- Enemy.cs has no .meta, so a teammate's Unity would give it a new GUID, and every prefab using that script would lose it;
+- hero.png.meta has no picture: a leftover that Unity would delete on the next machine.
+
+Both are easy to catch before a commit and hard to trace after it.` },
       { type: 'code', title: 'GUIDs from a script', lang: 'csharp', run: false, md: `An Editor script that prints the path and GUID of every asset selected in the Project window, the same GUID its .meta file holds. Save it in a folder called Editor; it adds **Tools > Show GUIDs of Selection** and reads no input.`, code: `using UnityEditor;
 using UnityEngine;
 
@@ -263,7 +326,9 @@ public static class ShowGuids
     }
 }` },
       { type: 'check', question: { type: 'mcq', q: 'A teammate pulls your commit and finds that a prefab has lost its script: "The referenced script on this Behaviour is missing". What did you most likely forget to commit?', options: ['The script\'s .meta file', 'The Library folder', 'The .sln file', 'UserSettings'], answer: 0, explain: 'Without the .meta, the script gets a new GUID on their machine, and the prefab still refers to the old one.' } },
-      { type: 'text', title: 'Large files and Git LFS', md: `Git keeps every version of every file forever, so a 200 MB texture changed ten times costs 2 GB in every copy of the repository. **Git LFS** (Large File Storage) stores large binary files on a separate server and keeps only small pointers in Git. A **.gitattributes** file says which files go to LFS:
+      { type: 'text', title: 'Large files and Git LFS', md: `Git keeps every version of every file forever. So a 200 MB texture changed ten times costs 2 GB in every copy of the repository.
+
+**Git LFS** (Large File Storage) stores large binary files, such as images, models and sounds, on a separate server, and keeps only small pointers in Git. A **.gitattributes** file says which files go to LFS:
 
 \`\`\`text
 *.psd filter=lfs diff=lfs merge=lfs -text
@@ -274,8 +339,8 @@ public static class ShowGuids
 *.prefab merge=unityyamlmerge
 \`\`\`
 
-Run \`git lfs install\` once on each machine, and set this up before the first large file is committed: moving files to LFS later rewrites history.` },
-      { type: 'text', title: 'Merging scenes and prefabs', md: `Text serialization lets Git merge scenes, but two people moving objects in the same scene still edit the same lines and get a **merge conflict**, which is hard to resolve by hand in a long YAML file. Teams avoid it:
+Run \`git lfs install\` once on each machine. Set this up before the first large file is committed, because moving files to LFS later rewrites history.` },
+      { type: 'text', title: 'Merging scenes and prefabs', md: `Text serialization lets Git merge scenes. But two people moving objects in the same scene still edit the same lines, and get a **merge conflict**: two changes that Git cannot combine on its own. That is hard to resolve by hand in a long YAML file, so teams avoid it:
 
 - One person per scene at a time, or scenes split into parts loaded together, such as level geometry, lighting and gameplay.
 - Prefabs for anything that more than one scene uses, so that a change happens once, in the prefab file.
@@ -357,8 +422,10 @@ Example: \`meta_problems(["Assets/Player.cs", "Assets/Player.cs.meta", "Assets/E
     minutes: 45,
     prereqs: ['debugging'],
     tags: ['performance', 'Profiler', 'CPU Usage', 'Timeline', 'Hierarchy', 'GC Alloc', 'frame budget', 'frame time', 'frames per second', '1% low', 'CPU bound', 'GPU bound', 'garbage collection', 'incremental GC', 'object pooling', 'ObjectPool', 'ProfilerMarker', 'pandas'],
-    summary: 'A game feels smooth when every frame fits its budget: 16.67 ms at 60 frames per second. The Profiler shows where each frame\'s time goes, on the CPU and the GPU, which methods take it, and which allocate memory. An average frame rate hides the spikes players notice, so look at the slowest frames too; in Unity, common causes are too much work per frame and the garbage collector cleaning up after allocations, which object pooling and allocation-free code avoid.',
-    why: `Players forgive simple graphics much more readily than stutter. A game that averages 80 frames per second but stalls for 20 ms every few seconds feels worse than a steady 60, and guessing at the cause wastes days. Measuring first, with the Profiler and with numbers like the slowest 1% of frames, shows what to fix and proves the fix worked.`,
+    summary: "Find out why a game stutters, and fix it. You will give every frame a time budget, measure where each frame's time goes, and stop the memory clean-ups that cause sudden pauses.",
+    why: `Players forgive simple graphics much more readily than stutter. A game that averages 80 frames per second but stalls for 20 ms every few seconds feels worse than a steady 60, and guessing at the cause wastes days.
+
+Measuring first shows what to fix, and proves that the fix worked. This lesson measures with Unity's **Profiler**, a window that records where each frame's time goes, and with numbers such as the slowest 1% of frames.`,
     objectives: [
       'Turn a frame rate into a frame budget, and judge frame times by their slowest frames as well as their average',
       'Find the methods that take a frame\'s time and allocate memory with the Profiler',
@@ -373,18 +440,31 @@ budget — the time one frame may take, in milliseconds
 fps — the target frame rate, in frames per second
 :::
 
-That is 33.3 ms at 30 fps, 16.67 ms at 60, 8.33 ms at 120. Within it, the CPU runs scripts, physics, animation and the work of preparing draw calls, while the GPU draws; they work side by side, so the frame takes about as long as the slower of the two. A game is **CPU-bound** when the CPU is the slower one, and lowering the render scale then changes nothing; it is **GPU-bound** when the GPU is, and optimising scripts changes nothing.
+That is 33.3 ms at 30 fps, 16.67 ms at 60, 8.33 ms at 120. Two processors share the work of each frame, side by side:
+
+- the **CPU**, the computer's main processor, runs scripts, physics, animation and the work of preparing draw calls (the requests that tell the graphics card what to draw);
+- the **GPU**, the graphics card's processor, draws.
+
+So the frame takes about as long as the slower of the two. A game is **CPU-bound** when the CPU is the slower one, and lowering the render scale then changes nothing. It is **GPU-bound** when the GPU is, and optimising scripts then changes nothing.
 
 Averages mislead. A frame rate of 80 can hide frames of 20 ms or more, and those are what players feel as stutter. Measure the **slowest 1% of frames** as well, often reported as the "1% low" frame rate.` },
-      { type: 'text', title: 'The Profiler', md: `**Window > Analysis > Profiler** records every frame while the game runs in the Editor or in a development build. Its chart shows the frame times over the last few hundred frames, stacked by area: scripts, rendering, physics, garbage collection and more; click a frame to see inside it.
+      { type: 'text', title: 'The Profiler', md: `**Window > Analysis > Profiler** records every frame while the game runs in the Editor or in a development build. Its chart shows the frame times over the last few hundred frames, stacked by area: scripts, rendering, physics, garbage collection and more. Click a frame to see inside it.
 
-- The **CPU Usage** module's details pane shows the frame as a **Timeline** of the threads, or as a **Hierarchy** table of every call, with its **Total** and **Self** times in milliseconds, how many **Calls**, and how many bytes it allocated, **GC Alloc**.
+- The **CPU Usage** module's details pane shows the frame in one of two views:
+  - a **Timeline** of the threads, the strands of work that run side by side;
+  - a **Hierarchy** table of every call, with its **Total** and **Self** times in milliseconds, how many **Calls**, and how many bytes it allocated, **GC Alloc**.
 - Sort the Hierarchy by Total ms to find what takes the frame, and by GC Alloc to find what makes garbage.
 - **ProfilerMarker**s, from \`Unity.Profiling\`, label your own sections so they show up by name: \`static readonly ProfilerMarker think = new ProfilerMarker("EnemyAI.Think");\` and \`using (think.Auto()) { ... }\` around the work.
 - **Deep Profile** records every C# method, at a large cost to speed; use it briefly, to narrow down a slow area.
 
 The Editor itself adds overhead; confirm what you find in a development build on the target device.` },
-      { type: 'code', title: 'Reading 1200 frames', md: `The bundled dataset frame_times_synthetic.csv holds 1200 frames of a made-up wave shooter: the enemies alive, the CPU and GPU times, the frame time, the garbage allocated, and whether the garbage collector ran. The questions a profiler session answers, in numbers:`, code: `import pandas as pd
+      { type: 'code', title: 'Reading 1200 frames', md: `The bundled dataset frame_times_synthetic.csv holds 1200 frames of a made-up wave shooter. For each frame it records:
+
+- the enemies alive;
+- the CPU and GPU times, and the frame time;
+- the garbage allocated (memory used once and thrown away, explained below), and whether the garbage collector ran.
+
+The questions a profiler session answers, in numbers:`, code: `import pandas as pd
 
 frames = pd.read_csv("data/frame_times_synthetic.csv")   # synthetic, made by tools/make-datasets.py
 budget = 1000 / 60                                        # 16.67 ms for 60 frames per second
@@ -395,13 +475,19 @@ print(f"  with a garbage collection: {int(slow.gc_collect.sum())}")
 print(f"  with 45 or more enemies:   {(slow.enemies >= 45).sum()}")
 worst = frames.frame_ms.nlargest(len(frames) // 100)     # the slowest 1% of frames
 print(f"slowest 1%: average {worst.mean():.2f} ms = {1000 / worst.mean():.1f} fps")
-print(f"CPU slower than GPU in {(frames.cpu_ms > frames.gpu_ms).mean():.0%} of frames")`, after: `The average says 82.5 fps, comfortably above 60, yet 45 frames miss the budget and the slowest 1% run at 52 fps. Nearly all the slow frames come at the peaks of the waves, with 45 or more enemies, and five of them also had a garbage collection. The CPU is the slower side in 93% of frames, so the work is in the scripts: making the enemies cheaper, and allocating less, would help; lowering the render scale would not.`, predict: { type: 'mcq', q: 'The average frame rate of these 1200 frames is above 80 fps. How many frames do you expect to miss the 16.67 ms budget?', options: ['Dozens', 'None, the average is well above 60', 'Exactly one', 'More than half'], answer: 0, explain: 'An average hides the slow frames; here 45 frames are over budget.', expect: ['over the 16.67 ms budget: 45 frames'] } },
+print(f"CPU slower than GPU in {(frames.cpu_ms > frames.gpu_ms).mean():.0%} of frames")`, after: `The average says 82.5 fps, comfortably above 60, yet 45 frames miss the budget and the slowest 1% run at 52 fps. Nearly all the slow frames come at the peaks of the waves, with 45 or more enemies, and five of them also had a garbage collection.
+
+The CPU is the slower side in 93% of frames, so the work is in the scripts. Making the enemies cheaper, and allocating less, would help; lowering the render scale would not.`, predict: { type: 'mcq', q: 'The average frame rate of these 1200 frames is above 80 fps. How many frames do you expect to miss the 16.67 ms budget?', options: ['Dozens', 'None, the average is well above 60', 'Exactly one', 'More than half'], answer: 0, explain: 'An average hides the slow frames; here 45 frames are over budget.', expect: ['over the 16.67 ms budget: 45 frames'] } },
       { type: 'chart', title: 'Second by second', md: `The average frame time and the slowest frame in each second of the 1200 frames, with the 16.67 ms budget.`, chart: { kind: 'line', x: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], series: [
         { name: 'Average frame', y: [7.89, 9.39, 10.99, 12.75, 10.57, 9.16, 10.68, 12.48, 13.8, 11.36, 10.32, 12.0, 13.81, 15.24, 12.3, 11.86, 13.22, 14.87, 16.51, 13.32] },
         { name: 'Slowest frame', y: [9.01, 10.7, 12.23, 19.52, 14.16, 10.32, 11.94, 19.57, 14.99, 15.61, 11.44, 13.14, 22.41, 16.61, 16.55, 20.67, 14.77, 16.31, 24.29, 18.14] }
-      ], hlines: [{ y: 16.67, label: '60 fps budget' }], xLabel: 'Second of play', yLabel: 'Frame time (ms)' }, after: `Every second's average stays under the budget, so an average frame-rate counter would look fine all the way. The slowest frames tell a different story: in six of the twenty seconds one frame breaks the budget, by up to 7.6 ms, and the four waves build up to the worst one in second 19. Numbers from tools/charts/frame_times.py.` },
+      ], hlines: [{ y: 16.67, label: '60 fps budget' }], xLabel: 'Second of play', yLabel: 'Frame time (ms)' }, after: `Every second's average stays under the budget, so an average frame-rate counter would look fine all the way.
+
+The slowest frames tell a different story. In six of the twenty seconds, one frame breaks the budget, by up to 7.6 ms, and the four waves build up to the worst one in second 19. Numbers from tools/charts/frame_times.py.` },
       { type: 'demo', title: 'A running average of frame times', md: `A frame-time counter smooths the numbers so that they can be read. Step through it on 24 frames around a garbage collection, or on your own data: pick a column for the frame and one for its time.`, demo: 'walk-frame-smoothing' },
-      { type: 'text', title: 'Garbage collection', md: `C# objects created with \`new\` live on the **managed heap**. When nothing refers to them any more they become **garbage**, and the **garbage collector** finds and frees them. Unity uses **incremental** collection by default, spreading the work over several frames, but a heap that fills quickly still forces long collections, and every allocation costs time anyway.
+      { type: 'text', title: 'Garbage collection', md: `C# objects created with \`new\` live on the **managed heap**, the memory that C# looks after for you. When nothing refers to them any more, they become **garbage**, and the **garbage collector** finds and frees them.
+
+Unity uses **incremental** collection by default, spreading the work over several frames. But a heap that fills quickly still forces long collections, and every allocation costs time anyway.
 
 Common sources of garbage every frame:
 
@@ -411,8 +497,10 @@ Common sources of garbage every frame:
 - Instantiate and Destroy for things that come and go all the time: bullets, hit effects, enemies.
 
 The Profiler's GC Alloc column shows which calls allocate. Aim for zero bytes in a normal gameplay frame.` },
-      { type: 'image', title: 'Garbage in the Profiler', src: 'assets/images/unity/profiling-performance-gc-alloc.png', alt: "The Profiler after recording a scene in Play mode, stopped on one frame: the CPU Usage and Rendering charts at the top, and below them the Hierarchy view sorted by GC Alloc and opened down to BehaviourUpdate, where ShotGarbage.Update() allocates 0.9 KB in 4 GC.Alloc calls while DebugUpdater.Update() and BulletPool.Update() allocate 0 B.", after: `A test scene recorded in the Editor and then stopped. ShotGarbage does two of the things in the list above in every Update: it builds "Score: " + score and a new list of 64 positions. That makes four allocations, 0.9 KB, in every frame, and sorting by GC Alloc puts its line at the top. BulletPool, the pool in the next section, fires a bullet every 0.1 s and allocates nothing. The arrows open the Hierarchy level by level: PlayerLoop, UpdateScene, Update.ScriptRunBehaviourUpdate and BehaviourUpdate, which lists the Update of every script.` },
-      { type: 'code', title: 'An object pool for bullets', lang: 'csharp', run: false, md: `**Object pooling** reuses objects instead of creating and destroying them: a bullet that has expired is switched off and put back, and the next shot takes it out again. Unity's \`ObjectPool<T>\` does the bookkeeping. BulletPool fires a bullet every 0.1 s from its own position and returns each one after 1.5 s; it reads no input.`, code: `using System.Collections.Generic;
+      { type: 'image', title: 'Garbage in the Profiler', src: 'assets/images/unity/profiling-performance-gc-alloc.png', alt: "The Profiler after recording a scene in Play mode, stopped on one frame: the CPU Usage and Rendering charts at the top, and below them the Hierarchy view sorted by GC Alloc and opened down to BehaviourUpdate, where ShotGarbage.Update() allocates 0.9 KB in 4 GC.Alloc calls while DebugUpdater.Update() and BulletPool.Update() allocate 0 B.", after: `A test scene recorded in the Editor and then stopped. ShotGarbage does two of the things in the list above in every Update: it builds "Score: " + score, and a new list of 64 positions. That makes four allocations, 0.9 KB, in every frame, and sorting by GC Alloc puts its line at the top.
+
+BulletPool, the pool in the next section, fires a bullet every 0.1 s and allocates nothing. The arrows open the Hierarchy level by level: PlayerLoop, UpdateScene, Update.ScriptRunBehaviourUpdate and BehaviourUpdate, which lists the Update of every script.` },
+      { type: 'code', title: 'An object pool for bullets', lang: 'csharp', run: false, md: `**Object pooling** reuses objects instead of creating and destroying them. A bullet that has expired is switched off and put back, and the next shot takes it out again. Unity's \`ObjectPool<T>\` does the bookkeeping. BulletPool fires a bullet every 0.1 s from its own position, and returns each one after 1.5 s. It reads no input.`, code: `using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Pool;
 
@@ -690,8 +778,15 @@ Example: with \`[("a", 1, "start"), ("a", 1, "complete"), ("b", 1, "start"), ("b
     minutes: 40,
     prereqs: ['scenes'],
     tags: ['build', 'Build Profiles', 'platform', 'Scene List', 'Player settings', 'product name', 'version', 'semantic versioning', 'Development Build', 'Windows build', 'Web build', 'WebAssembly', 'Brotli', 'gzip', 'Decompression Fallback', 'Mono', 'IL2CPP', 'BuildPipeline', 'command line'],
-    summary: 'A build turns the project into a player that runs without Unity, for one platform at a time. File > Build Profiles picks the platform, the scenes and options such as Development Build; Player settings give the game its name, version, icon and window. A Windows build is a folder of about 100 MB for a small project, to be shipped whole; a Web build is a page with WebAssembly code and compressed data, about 14 MB here, that needs a server set up for its compression. Builds can also be made from a script or the command line.',
-    why: `A game only exists for players once it is built, and every platform has its own surprises: the scene missing from the build, the Web page that will not load from a double-click, the folder shipped without its DLLs, the save files that move when the product name changes. Knowing what a build contains and which settings matter turns the last step of a project into a routine instead of a scramble the night before a deadline.`,
+    summary: "Turn your project into a game that runs without Unity, on Windows or in a web page. You will choose what goes into the build, set the game's name, version and icon, and check what players will download.",
+    why: `A game only exists for players once it is built: turned into a program that runs on its own. Every platform has its own surprises:
+
+- a scene missing from the build;
+- a Web page that will not load from a double-click;
+- a folder shipped without its DLLs (the code libraries the game needs);
+- save files that move when the product name changes.
+
+Knowing what a build contains and which settings matter turns the last step of a project into a routine, instead of a scramble the night before a deadline.`,
     objectives: [
       'Make Windows and Web builds with Build Profiles, choosing the scenes and options',
       'Set the Player settings that matter: name, version, icon and resolution',
@@ -699,15 +794,22 @@ Example: with \`[("a", 1, "start"), ("a", 1, "complete"), ("b", 1, "start"), ("b
       'Make builds from a script and the command line, with semantic version numbers'
     ],
     sections: [
-      { type: 'text', title: 'From project to player', md: `**File > Build Profiles** is where builds are made. A **platform profile**, such as Windows or Web, holds settings shared by all platforms; a **build profile** is an asset of its own, with its own scene list and options, so that a project can keep a development profile and a release profile side by side. If the window shows no list of platforms, untick **Hide Classic Platforms** under **Edit > Project Settings > Editor > Build Profiles**; some new projects start with it ticked.
+      { type: 'text', title: 'From project to player', md: `**File > Build Profiles** is where builds are made. It holds two kinds of profile:
+
+- a **platform profile**, such as Windows or Web, holds settings shared by all platforms;
+- a **build profile** is an asset of its own, with its own scene list and options, so that a project can keep a development profile and a release profile side by side.
+
+If the window shows no list of platforms, untick **Hide Classic Platforms** under **Edit > Project Settings > Editor > Build Profiles**; some new projects start with it ticked.
 
 The parts that matter most:
 
 - **Scene List**: the scenes in the build, in order. The scene at index 0 loads first, so put the menu or a boot scene there, as in [the scenes lesson](#/concept/scenes).
 - **Switch Profile**: makes the platform active, and Unity reimports the assets that differ for it, which can take minutes in a large project.
-- **Development Build**: includes debug symbols, so that the Profiler and a debugger can connect, with **Autoconnect Profiler** and **Script Debugging** beside it. Leave it off for release builds, which are smaller and faster.
+- **Development Build**: includes debug symbols (the extra information a debugger needs), so that the Profiler and a debugger can connect. **Autoconnect Profiler** and **Script Debugging** sit beside it. Leave it off for release builds, which are smaller and faster.
 - **Build** writes the player to a folder; **Build And Run** also starts it.` },
-      { type: 'image', title: 'The Build Profiles window', src: 'assets/images/unity/builds-build-profiles.png', alt: "The Build Profiles window with the Web platform selected and marked Active: the Platforms list on the left from Windows, iOS and Web down to QNX; on the right a Unity Play banner, the shared Scene List with MainMenu, Level1 and Level2 at indexes 0 to 2, Platform Settings for Web such as Texture Compression, Development Build and Code Optimization, and Publish to Play, Build and Build And Run buttons at the bottom.", after: `The course's screenshot project after its last build, which was for the Web, so Web is the active platform; a new project on Windows shows Windows as active. Platform profiles share the greyed Scene List, the same three scenes as in the scenes lesson, and **Add Build Profile** makes a build profile with a list of its own. The banner and the **Publish to Play** button belong to Unity Play, Unity's site for sharing Web games.` },
+      { type: 'image', title: 'The Build Profiles window', src: 'assets/images/unity/builds-build-profiles.png', alt: "The Build Profiles window with the Web platform selected and marked Active: the Platforms list on the left from Windows, iOS and Web down to QNX; on the right a Unity Play banner, the shared Scene List with MainMenu, Level1 and Level2 at indexes 0 to 2, Platform Settings for Web such as Texture Compression, Development Build and Code Optimization, and Publish to Play, Build and Build And Run buttons at the bottom.", after: `The course's screenshot project after its last build, which was for the Web, so Web is the active platform. A new project on Windows shows Windows as active.
+
+Platform profiles share the greyed Scene List, the same three scenes as in the scenes lesson. **Add Build Profile** makes a build profile with a list of its own. The banner and the **Publish to Play** button belong to Unity Play, Unity's site for sharing Web games.` },
       { type: 'text', title: 'Player settings that matter', md: `**Edit > Project Settings > Player**, or the **Player Settings** button in Build Profiles, holds what the built game shows of itself:
 
 | Setting | What it does |
@@ -720,7 +822,7 @@ The parts that matter most:
 | Other Settings: Scripting Backend | **Mono**, which compiles C# at runtime, or **IL2CPP**, which converts it to C++ ahead of time; Web builds always use IL2CPP |
 
 Set the names and the version before the first build that anyone else plays.` },
-      { type: 'text', title: 'What a Windows build contains', md: `A Windows build is a folder, not a single file. A build of this course's small screenshot project, with three scenes, measured 106 MB in 188 files and took 162 s:
+      { type: 'text', title: 'What a Windows build contains', md: `A Windows build is a folder, not a single file. A build of this course's small screenshot project, with three scenes, measured 106 MB (megabytes) in 188 files and took 162 s:
 
 | Part | Size | What it is |
 | --- | --- | --- |
@@ -731,7 +833,9 @@ Set the names and the version before the first build that anyone else plays.` },
 | D3D12, crash handler, DirectStorage | 8.0 MB | graphics, crash reports and fast loading |
 | \`<Product>.exe\` | 0.7 MB | a small launcher |
 
-Ship the whole folder, usually as a zip, and test it on a computer that has never had Unity on it. One folder must stay behind: **\`<Product>_BurstDebugInformation_DoNotShip\`**, which Unity writes next to the build for debugging Burst code, as its name says.` },
+Ship the whole folder, usually as a zip, and test it on a computer that has never had Unity on it.
+
+One folder must stay behind: **\`<Product>_BurstDebugInformation_DoNotShip\`**, as its name says. Unity writes it next to the build for debugging Burst code (code compiled by Burst, Unity's compiler for fast, low-level code).` },
       { type: 'code', title: 'Downloading a Web build', md: `The same project built for the Web: every file, its share of the download, and how long the download takes at three connection speeds.`, code: `# The files of a Web build of a small Universal 3D project, compressed with Brotli, and how long they take to download.
 web = {                                   # bytes, measured from a Unity 6.4 Web build
     "Web.wasm.br (the code)": 8823109,
@@ -745,15 +849,29 @@ for name, size in web.items():
     print(f"{name:32} {size / 1e6:5.2f} MB  {size / total:4.0%}")
 print(f"{'total':32} {total / 1e6:5.2f} MB")
 for mbit in [5, 25, 100]:
-    print(f"at {mbit:3} Mbit/s: {total * 8 / (mbit * 1e6):5.1f} s to download")`, after: `The Web build is about an eighth of the Windows folder, because IL2CPP turns the code into compact WebAssembly and everything is compressed. Most of it is code, the engine and your scripts together, and the rest is the scenes and assets. On a slow connection the player still waits over 20 seconds before the first frame, which is why Web games keep their first scene small and load the rest later.`, predict: { type: 'mcq', q: 'Which part of this 14 MB Web build is the largest?', options: ['The WebAssembly code', 'The scenes and assets', 'The HTML page and its template', 'The loader'], answer: 0, explain: 'The .wasm file, the engine and scripts compiled to WebAssembly, is 63% of the download.', expect: ['Web.wasm.br (the code)            8.82 MB   63%'] } },
-      { type: 'text', title: 'Serving a Web build', md: `A Web build is a folder with **index.html**, a **TemplateData** folder for the page, and a **Build** folder with the loader, the framework, the WebAssembly code and the data. Two things trip people up:
+    print(f"at {mbit:3} Mbit/s: {total * 8 / (mbit * 1e6):5.1f} s to download")`, after: `The Web build is about an eighth of the Windows folder, because IL2CPP turns the code into compact WebAssembly (a code format that browsers run quickly) and everything is compressed. Most of it is code, the engine and your scripts together; the rest is the scenes and assets.
 
-- Opening index.html with a double-click does not work: browsers refuse to load the files from disk. **Build And Run** starts a small local web server and opens the page; to share the game, upload the folder to a web server or a site such as itch.io.
-- The files are compressed, with Brotli in projects from the Universal 3D template, or gzip. The server must send them with a **Content-Encoding** header that tells the browser how they are compressed, and Chrome and Firefox only accept Brotli over HTTPS. Where the server cannot be configured, tick **Decompression Fallback** in the Web Player settings' Publishing Settings: Unity adds a decompressor written in JavaScript, at the cost of a larger and slower load.
+On a slow connection the player still waits over 20 seconds before the first frame. That is why Web games keep their first scene small and load the rest later.`, predict: { type: 'mcq', q: 'Which part of this 14 MB Web build is the largest?', options: ['The WebAssembly code', 'The scenes and assets', 'The HTML page and its template', 'The loader'], answer: 0, explain: 'The .wasm file, the engine and scripts compiled to WebAssembly, is 63% of the download.', expect: ['Web.wasm.br (the code)            8.82 MB   63%'] } },
+      { type: 'text', title: 'Serving a Web build', md: `A Web build is a folder with:
 
-Web builds also have limits of their own: no threads by default, memory that grows from a fixed start, and no access to the player's files except through the browser.` },
+- **index.html**;
+- a **TemplateData** folder for the page;
+- a **Build** folder with the loader, the framework, the WebAssembly code and the data.
+
+Two things trip people up:
+
+- Opening index.html with a double-click does not work: browsers refuse to load the files from disk. **Build And Run** starts a small local web server and opens the page. To share the game, upload the folder to a web server or a site such as itch.io.
+- The files are compressed, with Brotli in projects from the Universal 3D template, or with gzip. The server must send them with a **Content-Encoding** header, which tells the browser how they are compressed. Chrome and Firefox only accept Brotli over HTTPS.
+
+Where the server cannot be configured, tick **Decompression Fallback** in the Web Player settings' Publishing Settings. Unity then adds a decompressor written in JavaScript, at the cost of a larger and slower load.
+
+Web builds also have limits of their own:
+
+- no threads (code running in parallel) by default;
+- memory that grows from a fixed start;
+- no access to the player's files except through the browser.` },
       { type: 'check', question: { type: 'mcq', q: 'A Web build works with Build And Run but shows a blank page when a friend double-clicks index.html. Why?', options: ['Browsers will not load the build\'s files from disk; it must be served by a web server', 'The build is missing a scene', 'Brotli only works in Firefox', 'The Development Build box was ticked'], answer: 0, explain: 'Build And Run starts a local server; a double-click opens the page from disk, where the browser blocks the files.' } },
-      { type: 'code', title: 'A build from a script', lang: 'csharp', run: false, md: `An Editor script that builds the enabled scenes of the scene list for Windows and logs the result, the same build that Build Profiles makes. Put it in a folder called Editor; it adds **Tools > Build Windows** and reads no input. A build server runs the same method from the command line:
+      { type: 'code', title: 'A build from a script', lang: 'csharp', run: false, md: `An Editor script that builds the enabled scenes of the scene list for Windows and logs the result: the same build that Build Profiles makes. Put it in a folder called Editor. It adds **Tools > Build Windows** and reads no input. A build server (a computer that makes builds automatically) runs the same method from the command line:
 
 \`\`\`text
 Unity.exe -batchmode -quit -projectPath C:/Projects/MyGame -executeMethod BuildScript.BuildWindows -logFile build.log
@@ -780,7 +898,13 @@ public static class BuildScript
             + report.summary.totalTime.TotalSeconds.ToString("0") + " s");
     }
 }` },
-      { type: 'text', title: 'Versions and a release checklist', md: `Give every build that leaves your computer a **version** in Player settings, and use **semantic versioning**: major.minor.patch, such as 1.4.2. Raise the patch number for fixes, the minor number for new features that keep saves and settings working, and the major number for changes that break them, resetting the numbers after the one you raise. Players and testers can then say exactly which build they mean, and a save file can record the version that wrote it, as in [the saving lesson](#/concept/game-state-saving).
+      { type: 'text', title: 'Versions and a release checklist', md: `Give every build that leaves your computer a **version** in Player settings, and use **semantic versioning**: major.minor.patch, such as 1.4.2. Raise:
+
+- the patch number for fixes;
+- the minor number for new features that keep saves and settings working;
+- the major number for changes that break them.
+
+Reset the numbers after the one you raise, so a new feature takes 1.4.2 to 1.5.0. Players and testers can then say exactly which build they mean, and a save file can record the version that wrote it, as in [the saving lesson](#/concept/game-state-saving).
 
 Before each release:
 
@@ -1051,8 +1175,16 @@ Example: \`run_tests(lambda a, b: a + b, [("adds", (2, 3), 5), ("wrong", (2, 2),
     minutes: 90,
     prereqs: ['character-controller', 'physics-2d', 'sprites-tilemaps', 'ui-basics', 'game-state-saving', 'enemy-state-machines', 'builds'],
     tags: ['capstone', 'project', '2D platformer', 'Rigidbody2D', 'gravity scale', 'coyote time', 'jump buffer', 'Tilemap', 'Composite Collider 2D', 'patrol', 'ledge check', 'stomp', 'checkpoint', 'respawn', 'HUD', 'best times', 'JSON', 'build'],
-    summary: 'A short 2D platformer, built from the lessons of this course: a hero who runs and jumps with coyote time and a jump buffer, three levels made of tiles, enemies that patrol and can be stomped, coins, checkpoints, a HUD, best times saved between sessions, and a build for Windows or the Web. Each step ends with a checkpoint problem that tests its central rule in Python, and the jump\'s numbers decide how wide the gaps in the levels may be.',
-    why: `Lessons teach one idea at a time; a game needs them all at once, and most of what makes a game hard to finish only appears when they meet: the jump that feels wrong once real level geometry is under it, the enemy that falls off ledges, the save file that breaks when a level is added. Building a small, complete platformer from start to build turns the separate lessons into one workflow, and leaves you with a game to show and a project to grow.`,
+    summary: "Build a short 2D platformer, from an empty project to a finished game for Windows or the Web. A hero runs and jumps through three levels made of tiles, stomps enemies, collects coins, respawns at checkpoints and sets best times that are saved. Five steps, each checked by a short Python problem.",
+    why: `By the end of this project you will have a small, finished game that you can hand to someone else to play.
+
+Each lesson so far taught one idea at a time. A game needs all of them at once, and most of the problems that stop people finishing a game only appear when the pieces meet:
+
+- a jump that felt right on flat ground feels wrong over real level geometry;
+- an enemy falls off a ledge;
+- a save file breaks when you add a level.
+
+Building one small platformer from start to build turns the separate lessons into one way of working. It also leaves you with a game to show and a project to grow.`,
     objectives: [
       'Plan a small 2D game as five steps, each built on lessons you have done',
       'Size the level\'s gaps from the hero\'s jump numbers',
@@ -1060,9 +1192,15 @@ Example: \`run_tests(lambda a, b: a + b, [("adds", (2, 3), 5), ("wrong", (2, 2),
       'Check each step\'s rule with a test before moving on'
     ],
     sections: [
-      { type: 'text', title: 'The game you will build', md: `**Moss & Ledge**, a name you can change, is a side-scrolling platformer of three short levels. The hero runs and jumps across platforms of tiles, collects coins, touches checkpoints, and avoids or stomps on slimes that patrol the ground. Falling or touching a slime from the side sends the hero back to the last checkpoint. Each level ends at a flag; the HUD shows coins and time, and the best time for every level is saved.
+      { type: 'text', title: 'The game you will build', md: `**Moss & Ledge** (a name you can change) is a side-scrolling platformer with three short levels. In it, the hero:
 
-Five steps take it from an empty project to a build; each lists the lessons it draws on, and each ends with a **checkpoint**, a short practice problem that checks the rule at the heart of the step:
+- runs and jumps across platforms made of tiles;
+- collects coins and touches checkpoints;
+- avoids the slimes that patrol the ground, or stomps on them.
+
+Falling, or touching a slime from the side, sends the hero back to the last checkpoint. Each level ends at a flag. The **HUD** (heads-up display: the information drawn over the game) shows the coins and the time, and the best time for every level is saved.
+
+Five steps take the game from an empty project to a build. Each step lists the lessons it draws on and ends with a **checkpoint**: a short practice problem that checks the rule at the heart of the step. (The flags inside the game are also called checkpoints; the context always makes clear which is meant.)
 
 1. A hero that feels good to move.
 2. Levels made of tiles, with a camera that follows.
@@ -1070,8 +1208,8 @@ Five steps take it from an empty project to a build; each lists the lessons it d
 4. Coins, checkpoints, a HUD and best times.
 5. Polish, tests and a build.
 
-Start from the **Universal 2D** template in Unity 6.4, and put the project under version control before the first change, as in [the version control lesson](#/concept/version-control).` },
-      { type: 'code', title: 'How wide can a gap be?', md: `Level design starts from the hero's numbers. With a top speed of 8 m/s and a jump that starts at 12 m/s upwards, how far does a jump from flat ground carry the hero, for three gravity scales? One tile is one metre.`, code: `# Can the hero clear the gaps of a level? A jump from flat ground at full run, landing at the same height.
+Start from the **Universal 2D** template in Unity 6.4. Put the project under version control before the first change, as in [the version control lesson](#/concept/version-control).` },
+      { type: 'code', title: 'How wide can a gap be?', md: `Level design starts from the hero's numbers. The hero's top speed is 8 m/s (metres per second), and a jump starts at 12 m/s upwards. How far does a jump from flat ground carry the hero, for three gravity scales? One tile is one metre.`, code: `# Can the hero clear the gaps of a level? A jump from flat ground at full run, landing at the same height.
 import math
 run_speed = 8.0                 # metres per second, the top speed of the controller
 jump_speed = 12.0               # metres per second upwards when the jump starts
@@ -1080,23 +1218,53 @@ for gravity_scale in [2.0, 3.0, 4.0]:
     air = 2 * jump_speed / g                     # up and back down to the same height
     height = jump_speed ** 2 / (2 * g)
     distance = run_speed * air
-    print(f"gravity scale {gravity_scale}: {air:.2f} s in the air, {height:.2f} m high, {distance:.2f} m far, widest gap {math.floor(distance)} tiles")`, after: `Platformers usually raise gravity well above the real value, so that jumps feel snappy rather than floaty; at a gravity scale of 3 the hero is in the air for 0.82 s, rises 2.45 m and travels 6.52 m. So the levels can use gaps of up to 6 tiles at full run, and platforms up to 2 tiles above the ground; the hardest jumps should come close to those limits and the first ones stay far from them. Change the gravity scale or the jump speed later, and every gap in every level has to be checked again, which is why the numbers belong in one place.`, predict: { type: 'mcq', q: 'With a gravity scale of 3, what is the widest gap, in whole tiles, that a full-speed jump clears?', options: ['6 tiles', '9 tiles', '4 tiles', '12 tiles'], answer: 0, explain: 'The hero is in the air for 2 × 12 / 29.43 = 0.82 s and covers 8 × 0.82 = 6.52 m.', expect: ['gravity scale 3.0: 0.82 s in the air, 2.45 m high, 6.52 m far, widest gap 6 tiles'] } },
-      { type: 'text', title: 'Step 1: a hero that feels good', md: `Build the hero from [the character controller lesson](#/concept/character-controller), on a **Rigidbody2D** as in [2D physics](#/concept/physics-2d): acceleration and deceleration towards a top speed, a variable jump height, **coyote time** so that a jump just after running off a ledge still counts, and a **jump buffer** so that a jump pressed just before landing happens on landing. Freeze the body's rotation, set **Interpolate**, and read input through the Input System.
+    print(f"gravity scale {gravity_scale}: {air:.2f} s in the air, {height:.2f} m high, {distance:.2f} m far, widest gap {math.floor(distance)} tiles")`, after: `Platformers usually raise gravity well above the real value, so that jumps feel snappy rather than floaty. At a gravity scale of 3, the hero is in the air for 0.82 s, rises 2.45 m and travels 6.52 m. So the levels can use:
 
-Tune the feel before building levels: the gap numbers above depend on the top speed, the jump speed and the gravity scale. Put those in one place, such as a ScriptableObject from [the data assets lesson](#/concept/scriptable-objects), so that the level designer and the code read the same values.
+- gaps of up to 6 tiles at full run;
+- platforms up to 2 tiles above the ground.
+
+The hardest jumps should come close to those limits, and the first ones should stay far from them. If you change the gravity scale or the jump speed later, every gap in every level has to be checked again. That is why the numbers belong in one place.`, predict: { type: 'mcq', q: 'With a gravity scale of 3, what is the widest gap, in whole tiles, that a full-speed jump clears?', options: ['6 tiles', '9 tiles', '4 tiles', '12 tiles'], answer: 0, explain: 'The hero is in the air for 2 × 12 / 29.43 = 0.82 s and covers 8 × 0.82 = 6.52 m.', expect: ['gravity scale 3.0: 0.82 s in the air, 2.45 m high, 6.52 m far, widest gap 6 tiles'] } },
+      { type: 'text', title: 'Step 1: a hero that feels good', md: `Build the hero as in [the character controller lesson](#/concept/character-controller), on a **Rigidbody2D** as in [2D physics](#/concept/physics-2d). The hero needs:
+
+- acceleration and deceleration towards a top speed;
+- a variable jump height, so that a tap gives a hop and a held button a full jump;
+- **coyote time**, so that a jump pressed just after running off a ledge still counts;
+- a **jump buffer**, so that a jump pressed just before landing happens on landing.
+
+Freeze the body's rotation, set **Interpolate**, and read input through the Input System.
+
+Tune the feel before you build levels, because the gap numbers above depend on the top speed, the jump speed and the gravity scale. Keep those numbers in one place, such as a ScriptableObject (a data asset, from [the data assets lesson](#/concept/scriptable-objects)). Then the level designer and the code read the same values.
 
 **Checkpoint 1** checks the rule that decides whether a jump happens.` },
-      { type: 'text', title: 'Step 2: levels from tiles', md: `Paint the levels with **Tilemaps**, as in [sprites and tilemaps](#/concept/sprites-tilemaps): a Ground tilemap that the hero stands on, with a **Tilemap Collider 2D** merged into one shape by a **Composite Collider 2D**, and a decoration tilemap without colliders. Put the ground on its own layer, so that the hero's ground check, a short box cast downwards, only sees ground, as in [layers](#/concept/layers-masks).
+      { type: 'text', title: 'Step 2: levels from tiles', md: `Paint the levels with **Tilemaps**, as in [sprites and tilemaps](#/concept/sprites-tilemaps). Each level has two tilemaps:
 
-Make the camera follow with a dead zone and keep it inside the level's bounds, as in [the camera lesson](#/concept/cameras-cinemachine). Each level is its own scene, loaded by name or build index from [the scenes lesson](#/concept/scenes); the gaps follow the jump numbers of step 1.
+- a Ground tilemap that the hero stands on. Its **Tilemap Collider 2D** gives every tile a collider, and a **Composite Collider 2D** merges them into one shape;
+- a decoration tilemap, without colliders.
 
-**Checkpoint 2** works out the widest gap from the hero's numbers, the check every level must pass.` },
-      { type: 'text', title: 'Step 3: enemies that patrol', md: `A slime is a small state machine from [the enemy AI lesson](#/concept/enemy-state-machines): it walks along the ground, turns round at walls and at ledges, and is squashed when the hero lands on it. A **ledge check** is a short raycast down from a point just ahead of its feet; if it hits no ground, the slime turns instead of walking off.
+Put the ground on its own layer, as in [layers](#/concept/layers-masks). The hero's ground check, a short box cast downwards, then sees only ground.
 
-When the hero touches a slime, the contact normal decides what happened: pointing up from the slime means the hero landed on top, a **stomp**, which destroys the slime and bounces the hero; anything else hurts the hero, who then respawns. Make the slimes a prefab with a variant for a faster kind, as in [the prefabs lesson](#/concept/prefabs).
+Make the camera follow the hero with a dead zone (a box in which the hero moves while the camera stays still). Keep the camera inside the level's bounds, as in [the camera lesson](#/concept/cameras-cinemachine). Each level is its own scene, loaded by name or build index as in [the scenes lesson](#/concept/scenes). The gaps follow the jump numbers of step 1.
+
+**Checkpoint 2** works out the widest gap from the hero's numbers. Every level must pass this check.` },
+      { type: 'text', title: 'Step 3: enemies that patrol', md: `A slime is a small state machine from [the enemy AI lesson](#/concept/enemy-state-machines). It:
+
+- walks along the ground;
+- turns round at walls and at ledges;
+- is squashed when the hero lands on it.
+
+A **ledge check** is a short raycast down from a point just ahead of the slime's feet. If the ray hits no ground, the slime turns round instead of walking off.
+
+When the hero touches a slime, the contact normal (the direction at right angles to the surfaces where they touch) decides what happened:
+
+- if it points up from the slime, the hero landed on top. That is a **stomp**: it destroys the slime and bounces the hero;
+- anything else hurts the hero, who then respawns.
+
+Make the slime a prefab, with a variant for a faster kind, as in [the prefabs lesson](#/concept/prefabs).
 
 **Checkpoint 3** runs a slime's patrol along a row of tiles.` },
-      { type: 'code', title: 'Checkpoints and respawning', lang: 'csharp', run: false, md: `Checkpoint goes on a flag with a trigger collider. The level's first checkpoint has Is Start ticked; touching any checkpoint further along the level moves the respawn point there. The hero's script moves the hero to \`Checkpoint.RespawnPoint\` and sets its velocity to zero when it falls below the level or is hurt. It reads no input.`, code: `using UnityEngine;
+      { type: 'code', title: 'Checkpoints and respawning', lang: 'csharp', run: false, md: `The \`Checkpoint\` script goes on a flag with a trigger collider, and reads no input. The level's first checkpoint has Is Start ticked. Touching any checkpoint further along the level moves the respawn point there.
+
+When the hero falls below the level or is hurt, the hero's script moves the hero to \`Checkpoint.RespawnPoint\` and sets its velocity to zero.`, code: `using UnityEngine;
 
 [RequireComponent(typeof(Collider2D))]
 public class Checkpoint : MonoBehaviour
@@ -1115,18 +1283,33 @@ public class Checkpoint : MonoBehaviour
             RespawnPoint = transform.position;     // only a checkpoint further on moves the respawn point
     }
 }` },
-      { type: 'text', title: 'Step 4: coins, a HUD and best times', md: `Coins are trigger colliders that add to a counter and play a sound, as in [the audio lesson](#/concept/audio). A HUD on a Screen Space Overlay canvas, anchored to the corners as in [the UI lesson](#/concept/ui-basics), shows the coins and the time, updated only when they change.
+      { type: 'text', title: 'Step 4: coins, a HUD and best times', md: `Coins are trigger colliders. Touching one adds to a counter and plays a sound, as in [the audio lesson](#/concept/audio).
 
-When the hero touches the goal, compare the time with the level's best and save the best times as JSON in Application.persistentDataPath, with a version number, as in [the saving lesson](#/concept/game-state-saving); a game manager with states Menu, Playing, Paused and LevelComplete keeps the flow in one place.
+The HUD shows the coins and the time. Put it on a Screen Space Overlay canvas, anchored to the corners as in [the UI lesson](#/concept/ui-basics), and update it only when a value changes.
 
-**Checkpoint 4** finds the respawn point from the checkpoints passed, and **checkpoint 5** updates the best times.` },
-      { type: 'text', title: 'Step 5: polish, test and build', md: `Polish is what players feel: a puff of dust on landing from a particle system, as in [particles](#/concept/particles), a squash of the sprite on landing, sounds for jumps and coins, a short screen shake on a stomp. Then:
+When the hero touches the goal, compare the time with the level's best. Save the best times as JSON in Application.persistentDataPath, with a version number, as in [the saving lesson](#/concept/game-state-saving).
 
-- **Tests**: put the rules, jump decision, gap check, best times, into plain C# classes with their own assembly definition and test them in Edit Mode, as in [the tests lesson](#/concept/unity-tests).
+A game manager with the states Menu, Playing, Paused and LevelComplete keeps the flow of the game in one place.
+
+**Checkpoint 4** finds the respawn point from the checkpoints passed. **Checkpoint 5** updates the best times.` },
+      { type: 'text', title: 'Step 5: polish, test and build', md: `Polish is what players feel:
+
+- a puff of dust on landing, from a particle system, as in [particles](#/concept/particles);
+- a squash of the sprite on landing;
+- sounds for jumps and coins;
+- a short screen shake on a stomp.
+
+Then:
+
+- **Tests**: put the rules (the jump decision, the gap check and the best times) into plain C# classes with their own assembly definition. Test them in Edit Mode, as in [the tests lesson](#/concept/unity-tests).
 - **Playtest**: log deaths with their positions, as in [playtesting with numbers](#/concept/playtesting-telemetry), and widen any gap where deaths cluster.
-- **Build**: add the three level scenes and the menu to the scene list, set the product name and icon, and make a Windows or Web build, as in [the builds lesson](#/concept/builds).
+- **Build**: add the three level scenes and the menu to the scene list, and set the product name and icon. Then make a Windows or Web build, as in [the builds lesson](#/concept/builds).
 
-The game is done when a new player can finish all three levels, best times survive a restart, and the build runs on a computer that has never had Unity installed.` },
+The game is done when:
+
+- a new player can finish all three levels;
+- best times survive a restart;
+- the build runs on a computer that has never had Unity installed.` },
       { type: 'check', question: { type: 'mcq', q: 'Halfway through the project you raise the gravity scale from 3 to 4 to make jumps snappier. What else has to change?', options: ['Every gap must be checked again: the widest jump falls from 6 tiles to 4', 'Nothing: gravity only changes how jumps look', 'Only the camera\'s dead zone', 'The tile size'], answer: 0, explain: 'More gravity shortens the time in the air, and with it the distance a jump covers.' } }
     ],
     checkpoints: [
@@ -1317,8 +1500,18 @@ Example: \`record({"1": 40.0}, "1", 38.2)\` returns \`({"1": 38.2}, True)\`.`,
     minutes: 90,
     prereqs: ['character-controller', 'cameras-cinemachine', 'navmesh', 'ui-basics', 'audio', 'particles', 'builds'],
     tags: ['capstone', 'project', '3D', 'arena', 'CharacterController', 'camera-relative movement', 'Cinemachine', 'NavMesh', 'NavMeshAgent', 'waves', 'spawn points', 'hitscan', 'invulnerability', 'combo', 'particles', 'object pooling', 'build'],
-    summary: 'A 3D arena game built from the lessons of this course: the player moves relative to a Cinemachine camera, enemies find their way across a baked NavMesh and attack, waves grow until the player falls, and hits throw sparks and sounds. A HUD shows health, the wave and a combo score, the high score is saved, and the game ships as a build. Each of its five steps ends with a checkpoint problem that tests the step\'s rule.',
-    why: `An arena game is a compact test of everything a 3D game needs: movement that matches the camera, enemies that navigate, fights that read clearly, difficulty that grows at the right speed, and performance that holds up when forty enemies are on screen. Finishing one, from an empty Universal 3D project to a build, shows how the systems of this course fit together and where they strain.`,
+    summary: 'Build a 3D arena game, from an empty project to a finished build. Enemies pour in, in waves that keep growing, and the player fights them off for as long as possible. Five steps, each checked by a short Python problem.',
+    why: `By the end of this project you will have a finished 3D game that runs on its own, built with most of what this course teaches.
+
+An arena game is a compact test of everything a 3D game needs:
+
+- movement that matches the camera;
+- enemies that find their way;
+- fights that read clearly;
+- difficulty that grows at the right speed;
+- performance that holds up when forty enemies are on screen.
+
+Finishing one, from an empty Universal 3D project to a build, shows how the systems of this course fit together, and where they strain.`,
     objectives: [
       'Plan a small 3D game as five steps, each built on lessons you have done',
       'Grow waves of enemies at a chosen rate, and spawn them away from the player',
@@ -1326,7 +1519,11 @@ Example: \`record({"1": 40.0}, "1", 38.2)\` returns \`({"1": 38.2}, True)\`.`,
       'Keep it fast with pooling and the Profiler, and ship a build'
     ],
     sections: [
-      { type: 'text', title: 'The game you will build', md: `**Last Lantern**, a name you can change, takes place in a walled courtyard with pillars and crates. The player moves with the left stick or WASD, relative to a camera that follows from behind, and fires a short-range beam at whatever the camera aims at. Enemies pour in from gates at the edges in waves, find their way around the obstacles on a baked NavMesh, and strike when they reach the player. Each wave is larger than the last; when the player's health runs out, the game shows the wave reached and the score, and saves the high score.
+      { type: 'text', title: 'The game you will build', md: `**Last Lantern** (a name you can change) takes place in a walled courtyard with pillars and crates.
+
+- The player moves with the left stick or WASD, relative to a camera that follows from behind, and fires a short-range beam at whatever the camera aims at.
+- Enemies pour in from gates at the edges, in waves. They find their way around the obstacles on a baked NavMesh, and strike when they reach the player.
+- Each wave is larger than the last. When the player's health runs out, the game shows the wave reached and the score, and saves the high score.
 
 Five steps, each ending with a checkpoint problem:
 
@@ -1336,15 +1533,19 @@ Five steps, each ending with a checkpoint problem:
 4. Fighting back: hits, damage, effects and a combo score.
 5. A HUD, performance and a build.
 
-Start from the **Universal 3D** template in Unity 6.4, which already has the AI Navigation package, add Cinemachine from the Package Manager, and commit before the first change.` },
+Start from the **Universal 3D** template in Unity 6.4, which already has the AI Navigation package. Add Cinemachine from the Package Manager, and commit before the first change.` },
       { type: 'code', title: 'How the waves grow', md: `Each wave has 25% more enemies than the one before, starting from 4, never more than 40, and they arrive 0.4 s apart.`, code: `# Waves for an arena: each wave has 25% more enemies than the last, up to 40, and they arrive 0.4 s apart.
 first, growth, cap, gap = 4, 1.25, 40, 0.4
 total = 0
 for wave in range(1, 13):
     count = min(cap, round(first * growth ** (wave - 1)))
     total += count
-    print(f"wave {wave:2}: {count:2} enemies, spawned over {count * gap:4.1f} s, {total:3} so far")`, after: `Growth by a fixed percentage starts gently, 4, 5, 6, 8, and then climbs fast: wave 10 has 30 enemies and wave 12 hits the cap of 40. The cap protects the frame rate as much as the player: forty agents, their effects and their sounds are the budget to profile for. The early waves are where new players learn; if playtests show them dying in wave 3, lower the growth rather than the cap.`, predict: { type: 'mcq', q: 'Starting from 4 and growing by 25% per wave, about how many enemies does wave 10 have?', options: ['About 30', 'About 13', 'About 40', 'About 100'], answer: 0, explain: '4 × 1.25⁹ ≈ 29.8, which rounds to 30.', expect: ['wave 10: 30 enemies, spawned over 12.0 s, 133 so far'] } },
-      { type: 'text', title: 'Step 1: move and look', md: `Move the player with a **CharacterController**, as in [the character controller lesson](#/concept/character-controller), and follow it with a **CinemachineCamera** with Orbital Follow and Rotation Composer, as in [the camera lesson](#/concept/cameras-cinemachine). Input moves the player **relative to the camera**: pushing up moves away from the camera, whichever way it faces. Take the camera's forward and right directions, flatten them onto the ground, and combine them with the stick:
+    print(f"wave {wave:2}: {count:2} enemies, spawned over {count * gap:4.1f} s, {total:3} so far")`, after: `Growth by a fixed percentage starts gently, 4, 5, 6, 8, and then climbs fast: wave 10 has 30 enemies, and wave 12 hits the cap of 40.
+
+The cap protects the frame rate as much as the player: forty agents, their effects and their sounds are the budget to profile for. The early waves are where new players learn. If playtests show them dying in wave 3, lower the growth rather than the cap.`, predict: { type: 'mcq', q: 'Starting from 4 and growing by 25% per wave, about how many enemies does wave 10 have?', options: ['About 30', 'About 13', 'About 40', 'About 100'], answer: 0, explain: '4 × 1.25⁹ ≈ 29.8, which rounds to 30.', expect: ['wave 10: 30 enemies, spawned over 12.0 s, 133 so far'] } },
+      { type: 'text', title: 'Step 1: move and look', md: `Move the player with a **CharacterController**, as in [the character controller lesson](#/concept/character-controller). Follow it with a **CinemachineCamera** with Orbital Follow and Rotation Composer, as in [the camera lesson](#/concept/cameras-cinemachine).
+
+Input moves the player **relative to the camera**: pushing up moves away from the camera, whichever way it faces. Take the camera's forward and right directions, flatten them onto the ground, and combine them with the stick:
 
 $$ move = right × stick.x + forward × stick.y $$
 :::where
@@ -1354,13 +1555,18 @@ forward — the camera's forward direction, flattened onto the ground and normal
 stick — the input, with x to the right and y forwards, each from −1 to 1
 :::
 
-Normalise the result when it is longer than 1, so that diagonals are not faster, and turn the player towards it with Quaternion.RotateTowards.
+Normalise the result (scale it to a length of 1) when it is longer than 1, so that diagonals are not faster. Turn the player towards it with Quaternion.RotateTowards.
 
-**Checkpoint 1** computes the move direction from the stick and the camera's yaw.` },
-      { type: 'text', title: 'Step 2: an arena and enemies that chase', md: `Block out the courtyard with primitives, then bake a **NavMesh Surface** over it, as in [the NavMesh lesson](#/concept/navmesh); crates that can be pushed get a **NavMesh Obstacle** with Carve ticked. An enemy is a prefab with a **NavMeshAgent** and the state machine of [the enemy AI lesson](#/concept/enemy-state-machines): Chase sets the destination to the player a few times a second, and Attack stops the agent within reach and strikes after a wind-up, so that the player can see the blow coming.
+**Checkpoint 1** computes the move direction from the stick and the camera's yaw, its turn around the vertical axis.` },
+      { type: 'text', title: 'Step 2: an arena and enemies that chase', md: `Block out the courtyard with primitives, Unity's built-in shapes such as cubes and cylinders. Then bake a **NavMesh Surface** over it, as in [the NavMesh lesson](#/concept/navmesh). Crates that can be pushed get a **NavMesh Obstacle** with Carve ticked.
+
+An enemy is a prefab with a **NavMeshAgent** and the state machine of [the enemy AI lesson](#/concept/enemy-state-machines):
+
+- Chase sets the destination to the player a few times a second;
+- Attack stops the agent within reach and strikes after a wind-up, so that the player can see the blow coming.
 
 Give enemies an avoidance priority that varies a little, so that crowds flow round each other instead of jamming in doorways.` },
-      { type: 'code', title: 'Waves', lang: 'csharp', run: false, md: `WaveSpawner runs the waves as a coroutine. Each enemy appears at a spawn point at least a few metres from the player, snapped onto the NavMesh with \`NavMesh.SamplePosition\`; when every enemy of a wave is gone, a short pause follows and the next, larger wave starts. Enemies destroy themselves when their health runs out. It reads no input.`, code: `using System.Collections;
+      { type: 'code', title: 'Waves', lang: 'csharp', run: false, md: `WaveSpawner runs the waves as a coroutine. Each enemy appears at a spawn point at least a few metres from the player, snapped onto the NavMesh with \`NavMesh.SamplePosition\`. When every enemy of a wave is gone, a short pause follows and the next, larger wave starts. Enemies destroy themselves when their health runs out. It reads no input.`, code: `using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
@@ -1402,21 +1608,34 @@ public class WaveSpawner : MonoBehaviour
             alive.Add(Instantiate(enemyPrefab, hit.position, point.rotation));
     }
 }` },
-      { type: 'text', title: 'Step 3: waves that grow', md: `Place spawn points at the gates, a few metres outside the walls if enemies should walk in, and let WaveSpawner choose among those far enough from the player. The growth rate, the cap and the pause between waves are the main difficulty dials; keep them in the Inspector and tune them from playtests, as in [the balance lesson](#/concept/balance-curves).
+      { type: 'text', title: 'Step 3: waves that grow', md: `Place spawn points at the gates, a few metres outside the walls if enemies should walk in, and let WaveSpawner choose among those far enough from the player.
 
-**Checkpoint 2** computes the size of each wave, and **checkpoint 3** orders the spawn points so that the farthest from the player come first.` },
-      { type: 'text', title: 'Step 4: fighting back', md: `The player's beam is a **raycast** from the camera through the centre of the screen, as in [the raycasts lesson](#/concept/raycasts), limited to the Enemies layer. A hit subtracts health, flashes the enemy white as in [the materials lesson](#/concept/materials-shaders), throws sparks from a pooled world-space particle system as in [particles](#/concept/particles), and plays a sound with a little random pitch, as in [audio](#/concept/audio).
+The growth rate, the cap and the pause between waves are the main difficulty dials. Keep them in the Inspector, and tune them from playtests, as in [the balance lesson](#/concept/balance-curves).
+
+**Checkpoint 2** computes the size of each wave. **Checkpoint 3** orders the spawn points so that the farthest from the player come first.` },
+      { type: 'text', title: 'Step 4: fighting back', md: `The player's beam is a **raycast** from the camera through the centre of the screen, as in [the raycasts lesson](#/concept/raycasts), limited to the Enemies layer. A hit:
+
+- subtracts health;
+- flashes the enemy white, as in [the materials lesson](#/concept/materials-shaders);
+- throws sparks from a pooled world-space particle system (one that is reused, not created for every hit), as in [particles](#/concept/particles);
+- plays a sound with a little random pitch, as in [audio](#/concept/audio).
 
 When an enemy hits the player, the player is **invulnerable** for a moment, so that a crowd cannot take all its health in one frame. Kills in quick succession build a **combo** that multiplies the score; a pause resets it.
 
-**Checkpoint 4** scores a run of kills with a combo, and **checkpoint 5** counts the hits that land through the invulnerability window.` },
-      { type: 'text', title: 'Step 5: a HUD, performance and a build', md: `The HUD shows health, the wave and the score, anchored to the corners as in [the UI lesson](#/concept/ui-basics), and a game-over panel with the high score, saved as in [the saving lesson](#/concept/game-state-saving). Then check performance in the waves that matter, the large ones:
+**Checkpoint 4** scores a run of kills with a combo. **Checkpoint 5** counts the hits that land through the invulnerability window.` },
+      { type: 'text', title: 'Step 5: a HUD, performance and a build', md: `The HUD shows health, the wave and the score, anchored to the corners as in [the UI lesson](#/concept/ui-basics). A game-over panel shows the high score, saved as in [the saving lesson](#/concept/game-state-saving).
+
+Then check performance in the waves that matter, the large ones:
 
 - Pool enemies, sparks and sounds instead of creating and destroying them, as in [the profiling lesson](#/concept/profiling-performance).
 - Profile wave 12, with forty agents, in a development build, and keep its frames within budget.
 - Bake the courtyard's lighting, as in [baked lighting](#/concept/global-illumination), and give only the player's lantern real-time shadows.
 
-Finish with tests of the rules, a short playtest, and a build, as in [the builds lesson](#/concept/builds). The game is done when a new player can reach wave 5, the high score survives a restart, and wave 12 runs at the target frame rate on the target machine.` },
+Finish with tests of the rules, a short playtest, and a build, as in [the builds lesson](#/concept/builds). The game is done when:
+
+- a new player can reach wave 5;
+- the high score survives a restart;
+- wave 12 runs at the target frame rate on the target machine.` },
       { type: 'check', question: { type: 'mcq', q: 'Players complain that pushing up on the stick moves them sideways after the camera turns. What is missing?', options: ['Movement relative to the camera\'s forward and right directions', 'A higher movement speed', 'A NavMeshAgent on the player', 'More waves'], answer: 0, explain: 'Without camera-relative input, up always means world forward, whatever the camera shows.' } }
     ],
     checkpoints: [
@@ -1433,7 +1652,7 @@ Finish with tests of the rules, a short playtest, and a build, as in [the builds
 - Spawning enemies on top of the player, or off the NavMesh where agents cannot move.
 - Waves that grow by a fixed number, which stays too easy, or by too large a percentage, which becomes impossible within a few waves.
 - Damage without a moment of invulnerability, so that a crowd kills the player in a single frame.
-- Instantiating and destroying every enemy and spark, and finding the garbage collector in every large wave.`,
+- Instantiating and destroying every enemy and spark, and finding the garbage collector, which frees unused memory and can stall a frame, in every large wave.`,
     takeaways: [
       'Move relative to the camera: right × stick.x + forward × stick.y, flattened and normalised.',
       'Grow waves by a percentage with a cap, and spawn on the NavMesh away from the player.',

@@ -13,8 +13,10 @@
     minutes: 40,
     prereqs: ['vectors'],
     tags: ['collision', 'collider', 'aabb', 'bounding box', 'circle', 'overlap', 'trigger', 'tunneling', 'continuous collision detection', 'broad phase', 'sort and sweep', 'sweep and prune', 'unity'],
-    summary: 'Games test collisions with simple shapes: circles, spheres and axis-aligned boxes. Two cheap tests cover most cases, a broad phase such as sort and sweep keeps the number of tests down, and fast objects need extra care so that they do not pass straight through thin walls.',
-    why: `Picking up a coin, landing on a platform, being hit by a bullet: most gameplay starts with the question "do these two things touch?" Engines answer it thousands of times per frame, so the tests must be cheap. Knowing how they work explains the colliders you set up in Unity and the strange bugs, such as bullets passing through walls, that appear when they are misused.`,
+    summary: 'Find out how a game decides whether two things touch, such as a player and a coin, or a bullet and a wall. You will test simple shapes for overlap, avoid testing every pair of objects, and stop fast bullets from passing through thin walls.',
+    why: `Picking up a coin, landing on a platform, being hit by a bullet: most gameplay starts with the question "do these two things touch?" Engines answer it thousands of times per frame, so the tests must be cheap.
+
+Knowing how they work explains the shapes you give objects for physics in Unity. It also explains strange bugs, such as bullets passing through walls, that appear when those shapes are misused.`,
     objectives: [
       'Test two circles (or spheres) for overlap without a square root',
       'Test two axis-aligned boxes for overlap, axis by axis',
@@ -22,7 +24,7 @@
       'Explain tunneling and how continuous collision detection prevents it'
     ],
     sections: [
-      { type: 'text', title: 'Simple shapes stand in for complex ones', md: `A character model may have thousands of triangles, but its **collider** is usually a capsule, a sphere or a box. Testing simple shapes is fast, and players rarely notice the difference. Two tests cover most cases.
+      { type: 'text', title: 'Simple shapes stand in for complex ones', md: `A character model may have thousands of triangles, but its **collider**, the shape that physics tests, is usually a capsule, a sphere or a box. Testing simple shapes is fast, and players rarely notice the difference. Two tests cover most cases.
 
 **Circles (and spheres)** overlap when the distance between their centres is at most the sum of their radii. Comparing squared values avoids the square root:
 
@@ -32,7 +34,7 @@ x₁, y₁ — the centre of the first circle (x₂, y₂: of the second)
 r₁, r₂ — the two radii
 :::
 
-**Axis-aligned boxes** (AABBs: boxes whose sides are parallel to the axes) overlap when their extents overlap on *every* axis. On the x axis, box a spans from its minimum to its maximum x, and the two spans overlap when each box starts before the other ends. A gap on any single axis means no collision.` },
+**Axis-aligned boxes** (AABBs: boxes whose sides are parallel to the axes) overlap when their extents overlap on *every* axis. On the x axis, box a spans from its minimum to its maximum x. The two spans overlap when each box starts before the other ends. A gap on any single axis means no collision.` },
       { type: 'code', title: 'Two tests', code: `def circles_touch(c1, r1, c2, r2):
     dx, dy = c1[0] - c2[0], c1[1] - c2[1]
     return dx * dx + dy * dy <= (r1 + r2) ** 2      # no square root needed
@@ -54,7 +56,10 @@ n — the number of objects
 pairs — the number of different pairs of objects
 :::
 
-Ten crates make 45 pairs; a thousand make almost half a million. Most of those pairs are far apart, so engines first run a cheap **broad phase** that throws out the pairs that cannot touch, and run the exact test, the **narrow phase**, only on the pairs that remain.
+Ten crates make 45 pairs; a thousand make almost half a million. Most of those pairs are far apart, so engines test in two phases:
+
+- a cheap **broad phase** throws out the pairs that cannot touch;
+- the exact test, the **narrow phase**, runs only on the pairs that remain.
 
 A classic broad phase is **sort and sweep**. Sort the boxes by their left edge, then visit them from left to right, keeping a list of *active* boxes: the ones the sweep is still inside.
 
@@ -62,7 +67,7 @@ A classic broad phase is **sort and sweep**. Sort the boxes by their left edge, 
 2. The boxes still active overlap the new box on x, so test only y against each of them.
 3. Add the new box to the active list.
 
-Unity's 3D physics uses broad phases of this kind: the Physics page of the Project Settings lists Sweep and Prune, another name for the same idea, among its Broadphase Type choices.` },
+Unity's 3D physics uses broad phases of this kind. The Physics page of the Project Settings lists Sweep and Prune, another name for the same idea, among its Broadphase Type choices.` },
       { type: 'code', title: 'Sort and sweep in Python', md: `Two hundred crates of size 1 by 1 lie scattered in a 40 by 40 room. Both functions look for every overlapping pair and count the exact tests they make.`, code: `import random
 
 def overlap(a, b):                        # a box is (min_x, min_y, max_x, max_y)
@@ -100,23 +105,25 @@ t2, h2 = sort_and_sweep(boxes)
 print("every pair:     ", t1, "tests,", len(h1), "overlapping pairs")
 print("sort and sweep: ", t2, "tests,", len(h2), "overlapping pairs")
 print("the same pairs: ", h1 == h2)`, after: `Both methods find the same 58 pairs. The sweep makes 1053 exact tests instead of 19 900, because it only ever compares boxes that already overlap on x.` },
-      { type: 'chart', title: 'Exact tests: every pair against sort and sweep', md: `The same experiment for 10 to 3000 boxes, always with one box per 8 square units on average.`, chart: { kind: 'line', x: [10, 30, 100, 300, 1000, 3000], series: [{ name: 'Every pair', y: [45, 435, 4950, 44850, 499500, 4498500] }, { name: 'Sort and sweep', y: [9, 48, 366, 1795, 11152, 58325] }], xLabel: 'Number of boxes', yLabel: 'Exact overlap tests', xLog: true, yLog: true }, after: `Both axes are logarithmic. Ten times more boxes means about a hundred times more pairs, but only about thirty times more sweep tests; at 3000 boxes the sweep makes 77 times fewer tests. Numbers from tools/charts/collision_pairs.py.` },
+      { type: 'chart', title: 'Exact tests: every pair against sort and sweep', md: `The same experiment for 10 to 3000 boxes, always with one box per 8 square units on average.`, chart: { kind: 'line', x: [10, 30, 100, 300, 1000, 3000], series: [{ name: 'Every pair', y: [45, 435, 4950, 44850, 499500, 4498500] }, { name: 'Sort and sweep', y: [9, 48, 366, 1795, 11152, 58325] }], xLabel: 'Number of boxes', yLabel: 'Exact overlap tests', xLog: true, yLog: true }, after: `Both axes are logarithmic: the same distance along an axis always multiplies the value by the same amount. Ten times more boxes means about a hundred times more pairs, but only about thirty times more sweep tests. At 3000 boxes, the sweep makes 77 times fewer tests. Numbers from tools/charts/collision_pairs.py.` },
       { type: 'demo', title: 'Step through sort and sweep', md: `Follow the sweep over eight crates, one box at a time. You can also load your own data: each row of two numbers becomes the centre of a box.`, demo: 'walk-sort-sweep' },
       { type: 'check', question: { type: 'mcq', q: 'During a sweep, the next box starts at x = 7. An active box spans x from 4 to 6.5. What happens to it?', options: ['It leaves the active list: it cannot touch this box or any later one', 'It is tested against the new box on y', 'It stays active, because it started earlier', 'The sweep starts again from the left'], answer: 0, explain: 'It ends at 6.5, before the new box starts at 7, and every later box starts at 7 or further right. No box still to come can overlap it.' } },
-      { type: 'text', title: 'Tunneling: when fast objects skip a wall', md: `Collision tests look at positions **at the end of each step**. A bullet that moves 30 units per step can be in front of a 1-unit wall at one step and behind it at the next, without ever being inside it. This is called **tunneling**.
+      { type: 'text', title: 'Tunneling: when fast objects skip a wall', md: `Collision tests look at positions **at the end of each step**. A bullet that moves 30 units per step can be in front of a 1-unit wall at one step, and behind it at the next, without ever being inside it. This is called **tunneling**.
 
 The usual fixes:
 
 - make thin walls thicker, or slow the object down;
-- test the whole path swept during the step, not just its end: **continuous collision detection**. In Unity, set the Rigidbody's *Collision Detection* to *Continuous* for fast objects such as bullets;
-- for instant hits, cast a ray along the path (\`Physics.Raycast\`) instead of moving a physical bullet.` },
+- test the whole path swept during the step, not just its end: **continuous collision detection**. In Unity, set the *Collision Detection* of the [Rigidbody](#/concept/rigidbody), which moves an object by physics, to *Continuous* for fast objects such as bullets;
+- for instant hits, cast a ray, an invisible line that reports what it hits, along the path (\`Physics.Raycast\`) instead of moving a physical bullet.` },
       { type: 'code', title: 'A bullet passes through a wall', code: `x, speed = 0.0, 30.0             # units per step
 wall = (50.0, 51.0)               # the wall spans x from 50 to 51
 for frame in range(1, 5):
     x += speed
     inside = wall[0] <= x <= wall[1]
     print(f"frame {frame}: x = {x:5.1f}, inside the wall: {inside}")`, after: `The bullet jumps from 30 to 60. It was never inside the wall at the end of a step, so a test of end positions never sees the hit.`, predict: { type: 'mcq', q: 'The bullet moves 30 units per step towards a wall from x = 50 to x = 51. At which step does the code report it inside the wall?', options: ['At none of the four steps', 'At step 2', 'At step 1', 'At every step after 2'], answer: 0, explain: 'The end positions are 30, 60, 90 and 120. None lies between 50 and 51, so the hit is missed: that is tunneling.', expect: ['frame 2: x =  60.0, inside the wall: False'] } },
-      { type: 'code', title: 'Collisions in Unity', lang: 'csharp', run: false, md: `In Unity you add collider components and react to events. A collider marked *Is Trigger* reports overlaps without blocking movement, which suits pickups. At least one of the two objects needs a Rigidbody for the events to fire. For a fast bullet, set its Rigidbody's \`collisionDetectionMode\` to \`CollisionDetectionMode.ContinuousDynamic\`, or pick *Continuous Dynamic* in the Inspector.`, code: `using UnityEngine;
+      { type: 'code', title: 'Collisions in Unity', lang: 'csharp', run: false, md: `In Unity, you add collider [components](#/concept/gameobjects-components) to objects, and react to the [events](#/concept/cs-events) they send: messages such as OnTriggerEnter, which Unity passes to your script.
+
+A collider marked *Is Trigger* reports overlaps without blocking movement, which suits pickups. At least one of the two objects needs a Rigidbody for the events to fire. For a fast bullet, set its Rigidbody's \`collisionDetectionMode\` to \`CollisionDetectionMode.ContinuousDynamic\`, or pick *Continuous Dynamic* in the Inspector.`, code: `using UnityEngine;
 
 // On the coin: a collider with "Is Trigger" ticked.
 // On the player: a collider and a Rigidbody, and the tag "Player".
@@ -132,7 +139,7 @@ public class Coin : MonoBehaviour
     ],
     when: `- Use spheres or capsules for characters, boxes for crates and walls, and mesh colliders only for complex static scenery.
 - Use triggers for pickups, zones and checkpoints; solid colliders for things that block movement.
-- Switch fast-moving objects to continuous collision detection, or use raycasts for instant hits.
+- Switch fast-moving objects to continuous collision detection, or use [raycasts](#/concept/raycasts) for instant hits.
 - Write your own broad phase only for collisions outside the physics engine, such as thousands of bullets in a 2D shooter; Unity's physics already has one.`,
     pitfalls: `- Forgetting the Rigidbody: two colliders without one send no collision or trigger events.
 - Testing only one axis of two boxes: a gap on any axis rules out a collision.
@@ -209,8 +216,10 @@ Example: for \`[(0, 0, 2, 2), (1, 1, 3, 3), (5, 0, 6, 1), (1, 5, 2, 6)]\` the an
     minutes: 35,
     prereqs: ['gameobjects-components', 'vectors'],
     tags: ['Rigidbody', 'physics', 'mass', 'force', 'AddForce', 'ForceMode', 'impulse', 'linearVelocity', 'linearDamping', 'gravity', 'Is Kinematic', 'FixedUpdate', 'physics step', 'interpolation'],
-    summary: 'A Rigidbody puts a GameObject under the physics engine, which moves it in fixed steps of 0.02 s: forces, gravity and damping change its linearVelocity, and the velocity moves it. AddForce takes four modes, two meant for every step and two for a single push, and two of them depend on the mass. Kinematic bodies are moved by scripts and push others without being pushed.',
-    why: `Crates that tumble, balls that roll, ragdolls and cars all come from Rigidbodies. Physics feels right when you work with it, adding forces in FixedUpdate and letting the engine move the body, and it turns jittery or explosive when a script fights it, teleporting the Transform or applying a one-off push in every step. The four force modes and the fixed physics step are the two things to understand first.`,
+    summary: "Make objects fall, roll, tumble and get pushed around by physics. You will hand an object to Unity's physics engine, push it with the right kind of force, and slow it down the way air does.",
+    why: `Crates that tumble, balls that roll, ragdolls and cars all come from Rigidbodies, the component that hands an object to the physics engine.
+
+Physics feels right when you work with it: add forces in FixedUpdate, and let the engine move the body. It turns jittery or explosive when a script fights it, by teleporting the Transform or by applying a one-off push in every step. The four force modes and the fixed physics step are the two things to understand first.`,
     objectives: [
       'Add a Rigidbody and set its mass, damping, gravity and interpolation, and know when to make it kinematic',
       'Choose the right ForceMode, and predict the change in velocity it causes',
@@ -240,7 +249,7 @@ Scripts read and set the velocity in \`linearVelocity\` and the spin in \`angula
 | Impulse | a push in newton-seconds, at once | yes | jumps, hits, explosions: once |
 | VelocityChange | a change of velocity in m/s, at once | no | the same, when mass should not matter |
 
-The continuous modes are multiplied by the length of the physics step, Time.fixedDeltaTime, 0.02 s by default, so one call does little and a second of calls does the full amount. The instant modes do it all in one call.` },
+The continuous modes, Force and Acceleration, are multiplied by the length of the physics step, Time.fixedDeltaTime, 0.02 s by default. So one call does little, and a second of calls does the full amount. The instant modes, Impulse and VelocityChange, do it all in one call.` },
       { type: 'code', title: 'What one call does', md: `The change in velocity of a 2 kg body from AddForce(10, mode), for one call and for a second of calls.`, code: `mass, value, dt = 2.0, 10.0, 0.02                # kg, the number passed to AddForce, one physics step in s
 
 delta_v = {
@@ -253,7 +262,9 @@ for mode, dv in delta_v.items():
     print(f"AddForce({value:g}, ForceMode.{mode:14}) on {mass:g} kg: velocity +{dv:g} m/s in one call")
 print()
 for mode, dv in delta_v.items():
-    print(f"called in every FixedUpdate for 1 s ({round(1 / dt)} steps), {mode:14}: +{dv * round(1 / dt):g} m/s")`, after: `Called in every FixedUpdate for a second, Force adds value / mass = 5 m/s and Acceleration adds 10 m/s: the right size for steady pushes. Impulse and VelocityChange add 5 and 10 m/s in a single call, the right size for a jump, and 250 and 500 m/s when called in every step by mistake.`, predict: { type: 'mcq', q: 'A 2 kg body gets AddForce(Vector3.up * 10, ForceMode.Impulse) once. How much faster does it move upwards?', options: ['5 m/s', '10 m/s', '0.1 m/s', '20 m/s'], answer: 0, explain: 'An impulse changes the velocity by impulse / mass at once: 10 / 2 = 5 m/s.', expect: ['AddForce(10, ForceMode.Impulse       ) on 2 kg: velocity +5 m/s in one call'] } },
+    print(f"called in every FixedUpdate for 1 s ({round(1 / dt)} steps), {mode:14}: +{dv * round(1 / dt):g} m/s")`, after: `Called in every FixedUpdate for a second, Force adds value / mass = 5 m/s, and Acceleration adds 10 m/s: the right size for steady pushes.
+
+Impulse and VelocityChange add 5 and 10 m/s in a single call, the right size for a jump. Called in every step by mistake, they add 250 and 500 m/s.`, predict: { type: 'mcq', q: 'A 2 kg body gets AddForce(Vector3.up * 10, ForceMode.Impulse) once. How much faster does it move upwards?', options: ['5 m/s', '10 m/s', '0.1 m/s', '20 m/s'], answer: 0, explain: 'An impulse changes the velocity by impulse / mass at once: 10 / 2 = 5 m/s.', expect: ['AddForce(10, ForceMode.Impulse       ) on 2 kg: velocity +5 m/s in one call'] } },
       { type: 'demo', title: 'Compare the force modes', md: `Change the value and the mass, and see what each mode does in one call and in a second of calls.`, demo: 'forcemode' },
       { type: 'text', title: 'Damping', md: `**Linear Damping** slows a body down a little in every physics step; the scripting reference gives the rule:
 
@@ -265,16 +276,30 @@ damping — the Linear Damping setting, 0 by default
 ← — replace the value on the left with the value on the right
 :::
 
-A damping of 0 never slows the body, which suits space; a few tenths feel like air; values of 5 to 20 make a body float down like a leaf or a parachute.` },
+- A damping of 0 never slows the body, which suits space.
+- A few tenths feel like air.
+- Values of 5 to 20 make a body float down like a leaf or a parachute.` },
       { type: 'code', title: 'A sliding puck', md: `A puck on frictionless ice, sliding at 10 m/s, with three damping values.`, code: `dt = 0.02                                          # Time.fixedDeltaTime
 for damping in [0.0, 0.5, 2.0]:
     v, x = 10.0, 0.0                               # a puck sliding at 10 m/s, no friction, no gravity
     for step in range(round(3 / dt)):              # three seconds of physics steps
         v *= 1 - damping * dt                      # linearVelocity *= (1 - linearDamping * dt)
         x += v * dt
-    print(f"linearDamping {damping:3}: after 3 s the speed is {v:5.2f} m/s and the puck has slid {x:5.2f} m")`, after: `Without damping the puck keeps its 10 m/s and covers 30 m in three seconds. A damping of 0.5 lets it slide 15.42 m and leaves it at 2.21 m/s; a damping of 2 stops it within 5 m. The speed falls by the same fraction every step, so it never quite reaches zero.` },
-      { type: 'chart', title: 'Speed under four damping values', md: `The puck's speed over three seconds, from 10 m/s.`, chart: { kind: 'line', x: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0], series: [{ name: 'linearDamping 0', y: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0] }, { name: 'linearDamping 0.5', y: [10.0, 9.044, 8.179, 7.397, 6.69, 6.05, 5.472, 4.948, 4.475, 4.047, 3.66, 3.31, 2.994, 2.708, 2.449, 2.215] }, { name: 'linearDamping 1', y: [10.0, 8.171, 6.676, 5.455, 4.457, 3.642, 2.976, 2.431, 1.986, 1.623, 1.326, 1.084, 0.885, 0.723, 0.591, 0.483] }, { name: 'linearDamping 2', y: [10.0, 6.648, 4.42, 2.939, 1.954, 1.299, 0.864, 0.574, 0.382, 0.254, 0.169, 0.112, 0.075, 0.05, 0.033, 0.022] }], xLabel: 'Time (s)', yLabel: 'Speed (m/s)', yMin: 0, yMax: 10.5 }, after: `Each curve loses the same fraction of its speed every step, so it bends towards zero without reaching it: after one second, damping 0.5 keeps 6.05 m/s, damping 1 keeps 3.64 and damping 2 keeps 1.30. Numbers from tools/charts/damping.py.` },
-      { type: 'code', title: 'Forces from a script', lang: 'csharp', run: false, md: `Input is read in Update, every frame, so a press is never missed; the forces go in FixedUpdate, once per physics step. Holding W pushes with a steady force, Space jumps with a single velocity change, and the speed is capped through linearVelocity.`, code: `using UnityEngine;
+    print(f"linearDamping {damping:3}: after 3 s the speed is {v:5.2f} m/s and the puck has slid {x:5.2f} m")`, after: `Without damping, the puck keeps its 10 m/s and covers 30 m in three seconds. A damping of 0.5 lets it slide 15.42 m and leaves it at 2.21 m/s. A damping of 2 stops it within 5 m.
+
+The speed falls by the same fraction every step, so it never quite reaches zero.` },
+      { type: 'chart', title: 'Speed under four damping values', md: `The puck's speed over three seconds, from 10 m/s.`, chart: { kind: 'line', x: [0.0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4, 1.6, 1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0], series: [{ name: 'linearDamping 0', y: [10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0] }, { name: 'linearDamping 0.5', y: [10.0, 9.044, 8.179, 7.397, 6.69, 6.05, 5.472, 4.948, 4.475, 4.047, 3.66, 3.31, 2.994, 2.708, 2.449, 2.215] }, { name: 'linearDamping 1', y: [10.0, 8.171, 6.676, 5.455, 4.457, 3.642, 2.976, 2.431, 1.986, 1.623, 1.326, 1.084, 0.885, 0.723, 0.591, 0.483] }, { name: 'linearDamping 2', y: [10.0, 6.648, 4.42, 2.939, 1.954, 1.299, 0.864, 0.574, 0.382, 0.254, 0.169, 0.112, 0.075, 0.05, 0.033, 0.022] }], xLabel: 'Time (s)', yLabel: 'Speed (m/s)', yMin: 0, yMax: 10.5 }, after: `Each curve loses the same fraction of its speed every step, so it bends towards zero without reaching it. After one second:
+
+- damping 0.5 keeps 6.05 m/s;
+- damping 1 keeps 3.64;
+- damping 2 keeps 1.30.
+
+Numbers from tools/charts/damping.py.` },
+      { type: 'code', title: 'Forces from a script', lang: 'csharp', run: false, md: `Input is read in Update, every frame, so a press is never missed. The forces go in FixedUpdate, once per physics step.
+
+- Holding W pushes with a steady force.
+- Space jumps with a single velocity change.
+- The speed is capped through linearVelocity.`, code: `using UnityEngine;
 using UnityEngine.InputSystem;
 
 [RequireComponent(typeof(Rigidbody))]
@@ -379,8 +404,13 @@ Example: \`force_to_reach(2, 0, 0.5, 1000)\` returns \`50.0\`.`,
     minutes: 35,
     prereqs: ['collisions', 'rigidbody'],
     tags: ['collider', 'trigger', 'Is Trigger', 'OnCollisionEnter', 'OnTriggerEnter', 'Collision', 'kinematic', 'static collider', 'Layer Collision Matrix', 'Physics Material', 'friction', 'bounciness', 'combine mode', 'relativeVelocity'],
-    summary: 'Which messages a pair of colliders sends depends on what each one is: collision messages need a dynamic Rigidbody and no trigger, trigger messages need a trigger and at least one body that is not static. The Layer Collision Matrix decides which layers meet at all, and Physics Materials set friction and bounciness, combined by a rule in which Maximum beats Multiply, Minimum and Average.',
-    why: `"My OnTriggerEnter never fires" is one of the most common Unity questions, and the answer is almost always in a small table: which kinds of collider send which messages. Physics Materials decide whether a ball bounces and a crate slides, and their combine rule explains surprises such as a bouncy ball that barely bounces on the default floor. The Layer Collision Matrix keeps bullets from hitting the player who fired them.`,
+    summary: 'Make pickups, pressure plates and damage zones that react when something enters them, and make surfaces slippery or bouncy. You will predict which physics messages arrive, fix a trigger that never fires, and stop chosen objects from colliding at all.',
+    why: `"My OnTriggerEnter never fires" is one of the most common Unity questions. The answer is almost always in a small table: which kinds of collider send which messages.
+
+This lesson also covers:
+
+- the surface settings that decide whether a ball bounces and a crate slides, and why a bouncy ball can barely bounce on the default floor;
+- the project setting that keeps bullets from hitting the player who fired them.`,
     objectives: [
       'Predict whether two colliders send collision messages, trigger messages or none, and fix a trigger that does not fire',
       'Respond to collisions and triggers in scripts, using the Collision and Collider they receive',
@@ -394,7 +424,12 @@ Example: \`force_to_reach(2, 0, 0.5, 1000)\` returns \`50.0\`.`,
 - **kinematic**: a collider with a Rigidbody marked Is Kinematic. Scripts move it, and it pushes dynamic bodies.
 
 Each kind can also be a **trigger**, with **Is Trigger** ticked: it no longer blocks anything, and reports overlaps instead.` },
-      { type: 'text', title: 'Which messages arrive', md: `**Collision messages**, OnCollisionEnter, OnCollisionStay and OnCollisionExit, need two colliders that are not triggers, and at least one of them dynamic. **Trigger messages**, OnTriggerEnter, OnTriggerStay and OnTriggerExit, need at least one trigger, and at least one of the two not static. Unity sends them to the scripts on both objects.
+      { type: 'text', title: 'Which messages arrive', md: `Two families of messages can arrive:
+
+- **Collision messages** (OnCollisionEnter, OnCollisionStay and OnCollisionExit) need two colliders that are not triggers, and at least one of them dynamic.
+- **Trigger messages** (OnTriggerEnter, OnTriggerStay and OnTriggerExit) need at least one trigger, and at least one of the two not static.
+
+Unity sends them to the scripts on both objects.
 
 | One collider | The other | Messages |
 | --- | --- | --- |
@@ -404,7 +439,7 @@ Each kind can also be a **trigger**, with **Is Trigger** ticked: it no longer bl
 | any trigger | anything, if one of the two is dynamic or kinematic | trigger |
 | static trigger | static collider or static trigger | none |
 
-The most common reason a trigger stays silent: neither object has a Rigidbody. A pickup that is a static trigger needs a player with a Rigidbody, and a kinematic one will do; a CharacterController sends trigger messages too.` },
+The most common reason a trigger stays silent: neither object has a Rigidbody. A pickup that is a static trigger needs a player with a Rigidbody, and a kinematic one will do. A [CharacterController](#/concept/character-controller), the usual component for moving a player character, sends trigger messages too.` },
       { type: 'code', title: 'Responding in a script', lang: 'csharp', run: false, md: `PressurePlate sits on a trigger collider and opens a door while bodies stand on it. Crate, on a dynamic Rigidbody, reports hard landings; relativeVelocity is how fast the two colliders met.`, code: `using UnityEngine;
 
 public class PressurePlate : MonoBehaviour        // on a collider with Is Trigger ticked
@@ -437,7 +472,12 @@ public class Crate : MonoBehaviour                // on a dynamic Rigidbody with
     }
 }` },
       { type: 'check', question: { type: 'mcq', q: 'A coin is a sphere collider with Is Trigger ticked and no Rigidbody. The player is a capsule collider without a Rigidbody, moved by changing transform.position. Why does the coin\'s OnTriggerEnter never run?', options: ['Neither object has a Rigidbody, so the pair is static and sends no messages', 'Triggers only work with box colliders', 'OnTriggerEnter only runs in FixedUpdate', 'The coin needs Is Kinematic ticked on its collider'], answer: 0, explain: 'Trigger messages need at least one body that is not static. Give the player a Rigidbody, a kinematic one is enough, or use a CharacterController.' } },
-      { type: 'text', title: 'Friction and bounce', md: `A **Physics Material** asset (**Assets > Create > Physics Material**) gives a collider its surface: **Dynamic Friction** while sliding and **Static Friction** at rest, 0.6 by default, and **Bounciness**, 0 by default, where 1 bounces back at full speed. When two colliders touch, their values are combined. Each material has a **Friction Combine** and a **Bounce Combine** mode, and when the two modes differ, the stronger one wins:
+      { type: 'text', title: 'Friction and bounce', md: `A **Physics Material** asset (**Assets > Create > Physics Material**) gives a collider its surface:
+
+- **Dynamic Friction** while sliding, and **Static Friction** at rest: 0.6 by default;
+- **Bounciness**, 0 by default, where 1 bounces back at full speed.
+
+When two colliders touch, their values are combined. Each material has a **Friction Combine** and a **Bounce Combine** mode, and when the two modes differ, the stronger one wins:
 
 | Mode | Result | Strength |
 | --- | --- | --- |
@@ -446,9 +486,9 @@ public class Crate : MonoBehaviour                // on a dynamic Rigidbody with
 | Minimum | the smaller value | third |
 | Average | the mean, the default | weakest |
 
-Bounciness scales the speed of the rebound, so the height of a bounce scales with its square: a bounciness of 0.5 returns a ball to a quarter of its height.` },
+Bounciness scales the speed of the rebound, so the height of a bounce scales with its square. A bounciness of 0.5 returns a ball to a quarter of its height.` },
       { type: 'image', title: "A Physics Material", src: 'assets/images/unity/colliders-physics-material.png', alt: "The Inspector of a Physics Material called Bouncy: Dynamic Friction 0.4, Static Friction 0.4, Bounciness 0.6, Friction Combine Average and Bounce Combine Maximum.", after: `With Bounce Combine set to Maximum, this material keeps its 0.6 against the default floor, as the sample below works out. Drag it into the Material field of a collider to use it.` },
-      { type: 'code', title: 'Combining two materials', md: `A ball with Bounciness 0.6 dropped from 2 m on a floor with the default material, once with the ball's Bounce Combine left on Average and once set to Maximum, and two frictions with different modes.`, code: `import math
+      { type: 'code', title: 'Combining two materials', md: `A ball with Bounciness 0.6 is dropped from 2 m on a floor with the default material: once with the ball's Bounce Combine left on Average, and once set to Maximum. Then two frictions with different modes.`, code: `import math
 
 PRIORITY = ["Average", "Minimum", "Multiply", "Maximum"]      # the higher in this list, the stronger
 
@@ -462,8 +502,14 @@ for ball_mode in ["Average", "Maximum"]:
     e = combine(0.6, ball_mode, 0.0, "Average")                # ball Bounciness 0.6, floor 0 (the default)
     rebound = (e * impact) ** 2 / (2 * g)
     print(f"ball Bounce Combine {ball_mode:7}: bounciness used {e:.2f}, rebound {rebound:.2f} m")
-print("ice (0.05, Minimum) on rubber (0.9, Maximum): friction", combine(0.05, "Minimum", 0.9, "Maximum"))`, after: `On the default floor, Average halves the ball's 0.6 to 0.3, and the ball comes back to only 0.18 m, a tenth of its drop. Set the ball's Bounce Combine to Maximum, and it wins over the floor's Average: 0.6 is used, and the ball rises to 0.72 m. In the same way, rubber set to Maximum gives its own high friction to whatever it touches, even ice set to Minimum.`, predict: { type: 'mcq', q: 'A ball with Bounciness 0.6 and Bounce Combine Average is dropped from 2 m onto a floor with the default material: Bounciness 0, Bounce Combine Average. How high does it bounce?', options: ['0.18 m', '0.72 m', '1.2 m', 'Not at all'], answer: 0, explain: 'Average combines 0.6 and 0 into 0.3. The rebound speed is 0.3 of the impact speed, so the height is 0.3² = 0.09 of the drop: 0.18 m.', expect: ['ball Bounce Combine Average: bounciness used 0.30, rebound 0.18 m'] } },
-      { type: 'text', title: 'Which layers meet', md: `Every GameObject is on one **layer** (the Layer drop-down at the top of the Inspector). The **Layer Collision Matrix**, in **Edit > Project Settings > Physics > Settings** on the Shared tab, has a tick box for every pair of layers: untick Player against PlayerBullets, and the player's own bullets pass through the player without a collision or a trigger message, at no cost. [The layers lesson](#/concept/layers-masks) shows how layers also filter raycasts.` },
+print("ice (0.05, Minimum) on rubber (0.9, Maximum): friction", combine(0.05, "Minimum", 0.9, "Maximum"))`, after: `On the default floor, Average halves the ball's 0.6 to 0.3, and the ball comes back to only 0.18 m, a tenth of its drop.
+
+Set the ball's Bounce Combine to Maximum, and it wins over the floor's Average: 0.6 is used, and the ball rises to 0.72 m. In the same way, rubber set to Maximum gives its own high friction to whatever it touches, even ice set to Minimum.`, predict: { type: 'mcq', q: 'A ball with Bounciness 0.6 and Bounce Combine Average is dropped from 2 m onto a floor with the default material: Bounciness 0, Bounce Combine Average. How high does it bounce?', options: ['0.18 m', '0.72 m', '1.2 m', 'Not at all'], answer: 0, explain: 'Average combines 0.6 and 0 into 0.3. The rebound speed is 0.3 of the impact speed, so the height is 0.3² = 0.09 of the drop: 0.18 m.', expect: ['ball Bounce Combine Average: bounciness used 0.30, rebound 0.18 m'] } },
+      { type: 'text', title: 'Which layers meet', md: `Every GameObject is on one **layer** (the Layer drop-down at the top of the Inspector).
+
+The **Layer Collision Matrix**, in **Edit > Project Settings > Physics > Settings** on the Shared tab, has a tick box for every pair of layers. Untick Player against PlayerBullets, and the player's own bullets pass through the player without a collision or a trigger message, at no cost.
+
+[The layers lesson](#/concept/layers-masks) shows how layers also filter [raycasts](#/concept/raycasts): the invisible rays that scripts cast to find what lies in a direction.` },
       { type: 'image', title: "The Layer Collision Matrix", src: 'assets/images/unity/colliders-layer-matrix.png', alt: "Project Settings open at Physics Settings, on the Shared tab, with the Layer Collision Matrix expanded: a triangle of tick boxes for the layers Default, TransparentFX, Ignore Raycast, Water, UI, Player and PlayerBullets, all ticked except Player against PlayerBullets.", after: `Each tick box is one pair of layers, so the grid is a triangle. Player against PlayerBullets is unticked, so the player's own bullets fly through the player. Player and PlayerBullets were added in the Layers list of Tags and Layers.` }
     ],
     when: `- Use triggers for areas that react without blocking: pickups, checkpoints, doors that open, damage zones.
