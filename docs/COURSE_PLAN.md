@@ -43,7 +43,7 @@ K capstone checkpoints.
 The colours are ML Atlas's, already checked for contrast in all six themes. A branch is added when its first lesson
 is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a recommended prerequisite (`softPrereqs`).
 
-## Lessons (63)
+## Lessons (66)
 
 ### Start Here
 
@@ -113,12 +113,15 @@ is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a reco
 | character-controller | Character Controllers | 2 | input-system, colliders-triggers | Acceleration, friction, jumping, coyote time, input buffering | D, C, CS |
 | cameras-cinemachine | Cameras and Cinemachine | 2 | transforms-hierarchy, interpolation-easing (rotations-quaternions is linked from the text: a recommended prerequisite must sit earlier in the tree) | Smoothed follow, dead zones, CinemachineCamera (Cinemachine 3) | D, S, CS |
 | ui-basics | UI: HUD and Menus | 2 | scenes, cs-events | Canvas, Rect Transform anchors, TextMeshPro, buttons, a health bar (uGUI) | S, Dg |
+| dialogue-system | A Simple Dialogue System | 2 | scriptable-objects, ui-basics, input-system; soft: colliders-triggers | Lines and choices in ScriptableObject assets, a uGUI dialogue box, typing with maxVisibleCharacters, one press one action, the Player action map off while talking, Interact's Hold interaction | Dg, Pr |
 | game-state-saving | Game State, Pausing and Saving | 2 | scriptable-objects, cs-collections | A game-state machine, Time.timeScale, JSON saves with a version number | W, Pr |
 | ui-toolkit-menus | Menus, Settings and UI Toolkit | 2 | ui-basics, game-state-saving; soft: audio, input-system | uGUI or UI Toolkit (Unity 6.4's recommendation), UXML and USS, flexbox, a stack of screens, saved settings, gamepad navigation, world-space bars, accessibility | Dg, Pr |
 | items-inventory | Items and Inventories | 2 | scriptable-objects, cs-events, game-state-saving; soft: colliders-triggers, ui-basics, randomness | Item definitions and stacks, slot inventories, stat modifiers, pickups, saving by id | Dg, Pr |
 | balance-curves | Damage, XP and Difficulty Curves | 2 | randomness, scriptable-objects | Curve shapes for XP and damage, time to kill, balance tables | C, D, DS |
 | animation-animator | Animation and the Animator | 2 | gameobjects-components | Clips, sprite-sheet animation, Animator states, parameters and transitions | Dg, S |
 | enemy-state-machines | Enemy AI with State Machines | 2 | cs-classes, vectors, monobehaviour-lifecycle; soft: cs-inheritance-interfaces | Patrol, chase and attack states, steering and arriving | W, D, CS |
+| melee-combat | Melee Attacks and Hitboxes | 2 | layers-masks, animation-animator, cs-inheritance-interfaces; soft: cs-collections | Wind-up, active and recovery frames, Animation Events or a timer, overlap tests against weapon triggers, fast blades, each target once with a HashSet, attack masks | Dg, Pr |
+| knockback-iframes | Knockback and Invincibility Frames | 2 | melee-combat; soft: interpolation-easing | Invincibility on a time stamp with a blink, impulses and Δv = J / m, a hit stun so movement code does not cancel the push, fading knockback for a CharacterController | C, Pr |
 | pathfinding-astar | A* Pathfinding on a Grid | 3 | enemy-state-machines | Open and closed sets, heuristics, rebuilding the path | W, D, C, CS |
 | procedural-maps | Procedural Maps: Caves, Rooms and Noise | 2 | randomness, cs-collections, prefabs; soft: sprites-tilemaps | Random walks, cellular automata, rooms and corridors, noise, hand-made chunks; flood-fill checks; a Tilemap generator | D, Pr |
 | navmesh | NavMesh Navigation | 2 | colliders-triggers, enemy-state-machines; soft: pathfinding-astar | NavMeshSurface, NavMeshAgent, obstacles (AI Navigation package) | S |
@@ -187,8 +190,8 @@ The goal "Add menus, saving and enemies" became two goals, "Add menus, items and
 levels", so there are thirteen. How do I…? gained seven tasks (inventory, menus and settings, health bars over enemies,
 random levels, planning and scope, organising a project, working with others) and links from older ones. Still not
 covered: multiplayer and networking, VFX Graph, Timeline, Terrain in depth, Addressables, XR, DOTS and ECS,
-localisation beyond a mention, Android builds and ML-Agents; melee, knockback and dialogue lessons are planned in a
-separate session.
+localisation beyond a mention, Android builds and ML-Agents. Melee, knockback and dialogue were added later the same
+day, in a separate session (below).
 
 ### Unrealistic on purpose (4 December 2026)
 
@@ -203,6 +206,34 @@ game-state-saving (checkpoints, slow motion), cameras-cinemachine (look-ahead, s
 items-inventory (magnet pickups, bottomless bags). procedural-maps gained a fairness rule and ui-toolkit-menus a note
 on UI that knows more than a person could. How do I…? has a Game feel group whose task links every one, and four
 glossary terms and eight bank questions came with them.
+
+### Melee, knockback and dialogue (4 December 2026)
+
+How do I…? explained melee hits, knockback and invincibility only in text, because no lesson taught them, and had no
+task for dialogue. Three lessons fill the gap, in Gameplay Systems, in a file of their own
+(`js/data/concepts-play-more.js`). Each has Python samples whose numbers come from a real run, predict-first
+questions, C# scripts checked against the 6.4 scripting reference and the Input System 1.19 and uGUI 2.0 packages, an
+"Unrealistic on purpose" section, a quiz of six, a practice problem with hidden tests, four bank questions and three or
+four glossary terms:
+
+- **melee-combat**: wind-up, active and recovery frames (the `melee-swing` diagram); timing the hitbox with Animation
+  Events or a timer; overlap tests against triggers on the weapon; how far a fast blade's tip jumps between tests
+  (0.62 m at 60 frames per second); each target once with a HashSet of characters, not colliders; attack masks
+  without the attacker's layer; a 2D version. `IDamageable.TakeDamage` gains a second parameter, where the blow came
+  from. Problem: `swing-damage`.
+- **knockback-iframes**: invincibility as a time stamp, with a blink from `Mathf.Repeat`; a spike that lands 75 hits
+  in 1.5 s without it; `Δv = J / m` and the two instant force modes (ForceMode2D has no VelocityChange); why movement
+  code cancels a push in the next physics step, and the hit stun that prevents it (a chart from
+  `tools/charts/knockback.py`); fading knockback for a CharacterController. Problem: `take-hit`.
+- **dialogue-system**: lines and choices in ScriptableObject assets (the `dialogue` diagram), a uGUI box, typing with
+  `maxVisibleCharacters`, four rules that keep one press to one action, the Player action map switched off while
+  people talk, and the default Interact action's Hold interaction (read a tap with `WasPressedThisFrame`). Problem:
+  `follow-dialogue`.
+
+Goals: `dialogue-system` joins "Add menus, dialogue, items and saving" after ui-basics; `melee-combat` and
+`knockback-iframes` join "Add enemies, combat and random levels" after enemy-state-machines. There are still thirteen
+goals. How do I…? gains a `dialogue` task (42 in all), and sword-swing, hitboxes, health-damage, iframes-knockback,
+interact, timers, animations and game-feel link the new sections.
 
 ## Around the lessons
 

@@ -119,7 +119,7 @@ Runnable code samples execute in the in-browser Python (Pyodide 0.27, Python 3.1
 
 Available demos (20), in `js/views/demos-game.js`, which uses the canvas helpers that `demos.js` exports as `MLA.demoKit`: `delta-time`, `vector-arrows`, `dot-product`, `aim`, `easing`, `gimbal`, `deadzone`, `forcemode`, `raycast`, `layermask`, `spring`, `jump-forgiveness`, `camera-follow`, `difficulty`, `steering`, `astar-grid`, `shading`, `particles`, `tonemap`, `cave-gen`.
 
-Diagrams (21) are SVG drawings defined in `js/views/diagrams.js` and named `dg-<name>` in a demo section: `engine`, `hub`, `editor-layout`, `method-call`, `references`, `lifecycle`, `components`, `inheritance`, `events`, `hierarchy`, `tilemap`, `prefab`, `data-assets`, `physics-step`, `urp-frame`, `animator`, `meta-guid`, `gi-bake`, `item-data`, `ui-toolkit`, `dev-phases`.
+Diagrams (23) are SVG drawings defined in `js/views/diagrams.js` and named `dg-<name>` in a demo section: `engine`, `hub`, `editor-layout`, `method-call`, `references`, `lifecycle`, `components`, `inheritance`, `events`, `hierarchy`, `tilemap`, `prefab`, `data-assets`, `physics-step`, `urp-frame`, `animator`, `meta-guid`, `gi-bake`, `item-data`, `ui-toolkit`, `dev-phases`, `melee-swing`, `dialogue`.
 
 Step-through walkthroughs (10) are in `js/views/walks-game.js`, drawn by `js/views/walks.js`: `fixed-step`, `wave-spawn`, `sort-sweep`, `coroutine`, `world-position`, `line-of-sight`, `game-states`, `enemy-brain`, `astar`, `frame-smoothing`. ML Atlas's example demos, diagrams and walkthroughs were deleted on 3 December 2026, since no lesson used them.
 
@@ -274,7 +274,7 @@ The text should read as if a careful teacher wrote it:
 - **Two looks.** Style new pages with the theme tokens so they work in both looks. Decorative rules that belong to the Baroque look (gold, rays, clouds, serif type) go in the "Fresco ornaments" section of `css/app.css` with the `:where(:root:not([data-style="classic"]))` prefix.
 - **Keyboard first.** A new demo that reacts to clicks needs a keyboard path too: the `kbCursor` mixin in `js/views/demos.js` gives a canvas an arrow-key cross-hair with Enter to act and a live region for screen readers.
 - **Every common way.** When something can be done in several common ways (moving a character, defining items, generating a map), list each one with when to choose it, here and in How do I…? (`js/data/howto.js`).
-- **Unrealistic on purpose.** Where games bend reality in a lesson's topic so that it feels better (forgiving jumps, generous hitboxes, aim assist, hit stop, telegraphed attacks, ducked music), list those tricks in a text section titled exactly "Unrealistic on purpose", with why each feels better and the Unity calls behind it, and link the section from the `game-feel` task in How do I…?. Thirteen lessons have one so far.
+- **Unrealistic on purpose.** Where games bend reality in a lesson's topic so that it feels better (forgiving jumps, generous hitboxes, aim assist, hit stop, telegraphed attacks, ducked music), list those tricks in a text section titled exactly "Unrealistic on purpose", with why each feels better and the Unity calls behind it, and link the section from the `game-feel` task in How do I…?. Sixteen lessons have one so far.
 
 ## 6b. Case studies and sample projects
 

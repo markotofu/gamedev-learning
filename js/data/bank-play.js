@@ -175,6 +175,42 @@
       { type: 'mcq', q: "Why add an offset chosen from the seed to the coordinates passed to Mathf.PerlinNoise?",
         options: ["Perlin noise has no seed, so the offset makes each seed give a different terrain", "To make the noise smoother", "To keep its values between 0 and 1", "To make it faster"], answer: 0,
         explain: "The same coordinates always give the same noise, so moving to another part of the plane is how a seed changes the map." }
+    ],
+    'melee-combat': [
+      { type: 'mcq', q: "A sword's trigger collider never reports touching a training dummy, and neither object has a Rigidbody. What is missing?",
+        options: ["A Rigidbody on the sword or on the dummy", "A larger collider on the sword", "An Animation Event on the swing clip", "A second collider on the dummy"], answer: 0,
+        explain: "Trigger messages need at least one of the two colliders to belong to a Rigidbody; a kinematic one on the sword is enough." },
+      { type: 'fill', q: "A hitbox is tested on 5 active frames and the attack remembers nothing. How much damage does one 10-damage swing deal to an enemy that stays inside the hitbox the whole time?", answer: ["50"],
+        explain: "Without memory the enemy is found on all 5 frames: 5 × 10 = 50, five times what was meant." },
+      { type: 'tf', q: "While a target stays inside a blade's trigger collider, OnTriggerEnter is sent again in every physics step.", answer: false,
+        explain: "OnTriggerEnter comes once, when the collider enters; OnTriggerStay is the message sent in every step while it stays." },
+      { type: 'mcq', q: "When should a melee attack clear its set of the targets it has already hit?",
+        options: ["When a new swing starts", "When the last active frame ends", "Never: the set keeps growing for the whole level", "In every frame"], answer: 0,
+        explain: "Clearing it at the start means an interrupted swing can never leave old entries behind, and every new swing may hit everyone again." }
+    ],
+    'knockback-iframes': [
+      { type: 'fill', q: "With ForceMode.Impulse, an impulse of 9 newton-seconds pushes a 3 kg body. By how much does its speed change, in m/s?", answer: ["3"],
+        explain: "The change of velocity is the impulse divided by the mass: 9 / 3 = 3 m/s." },
+      { type: 'tf', q: "A Rigidbody2D can use ForceMode2D.VelocityChange for a push that ignores mass.", answer: false,
+        explain: "ForceMode2D has only Force and Impulse; for a push that ignores mass in 2D, set linearVelocity directly or multiply the impulse by the mass." },
+      { type: 'mcq', q: "In which direction should a knockback push a character on the ground?",
+        options: ["From the attacker towards the character, flattened onto the ground", "Straight up", "Towards the attacker", "Along the character's own forward direction"], answer: 0,
+        explain: "Away from the attacker reads as the force of the blow; flattening it keeps a ground character from being lifted." },
+      { type: 'mcq', q: "Why does the lesson's Health clear the horizontal velocity before it adds the knockback?",
+        options: ["So that every hit gives the same push, whether the target was running towards the attacker or away", "Because AddForce does nothing while the body moves", "To switch the invincibility on", "To stop the blink"], answer: 0,
+        explain: "An impulse adds to the current velocity, so a character running at the attacker would barely move back without it." }
+    ],
+    'dialogue-system': [
+      { type: 'mcq', q: "The default Interact action has a Hold interaction. Which call starts a conversation on a quick tap of E?",
+        options: ["WasPressedThisFrame()", "WasPerformedThisFrame()", "ReadValue<Vector2>()", "WasReleasedThisFrame() of the Move action"], answer: 0,
+        explain: "WasPressedThisFrame reacts to the press itself, even before an interaction has performed; WasPerformedThisFrame waits until the key has been held." },
+      { type: 'fill', q: "A typewriter shows 30 letters per second. How many letters are visible 0.5 s after a line appears?", answer: ["15"],
+        explain: "30 × 0.5 = 15 letters." },
+      { type: 'tf', q: "Changing the text of a Dialogue asset in Play mode is undone when Play mode stops.", answer: false,
+        explain: "Changes to assets made in Play mode are kept, unlike changes to objects in the scene." },
+      { type: 'mcq', q: "A conversation must freeze enemies too, so the game sets Time.timeScale to 0 while it runs. Which time should the typewriter use?",
+        options: ["Time.unscaledDeltaTime", "Time.deltaTime", "Time.fixedDeltaTime", "Time.timeScale"], answer: 0,
+        explain: "With timeScale at 0, Time.deltaTime is 0 too and the line would never type; the unscaled time keeps running." }
     ]
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
