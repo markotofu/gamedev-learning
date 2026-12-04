@@ -134,7 +134,7 @@
 
     // ---------------------------------------------------------------- Combat
     { id: 'sword-swing', group: 'Combat', title: 'Swing a sword, or any melee attack', dims: 'both',
-      keywords: ['sword', 'melee', 'attack', 'swing', 'slash', 'punch', 'hit', 'weapon', 'combo', 'axe', 'close combat', 'strike'],
+      keywords: ['sword', 'melee', 'attack', 'swing', 'slash', 'punch', 'hit', 'weapon', 'combo', 'combos', 'attack chain', 'chain attacks', 'axe', 'close combat', 'strike', 'StateMachineBehaviour'],
       intro: 'A melee attack has three parts: the animation, the moment the hit counts, and the test for what it hits. The ways below combine freely, and the melee lesson builds one swing from start to finish.',
       ways: [
         { name: 'Play an attack animation and mark the hit frames', how: 'Fire an Attack trigger in the Animator, and put Animation Events on the swing clip around the frames where the blade connects: one that switches the hitbox on and one that switches it off. The damage then lines up with the picture.', api: ['Animator.SetTrigger', 'AnimationEvent'],
@@ -142,6 +142,9 @@
         { name: 'Time the hit with a timer', when: 'Prototypes, and attacks without an animation yet.',
           how: 'Store the time of the press; the hitbox is on while the time since then is between the wind-up and the wind-up plus the active time.', api: ['Time.time'],
           see: [['melee-combat', 'Wind-up, active frames and recovery'], ['melee-combat', 'A sword swing in Unity']] },
+        { name: 'Time the hit from the Animator state', when: 'Many attacks that share one way of hitting.',
+          how: 'A StateMachineBehaviour on each attack state switches the hitbox on while the state\'s normalizedTime is inside a window set in the Inspector, and off in OnStateExit, so that an interrupted swing switches it off too.', api: ['StateMachineBehaviour', 'AnimatorStateInfo.normalizedTime'],
+          see: [['melee-combat', 'When the hit counts: an Animation Event or a timer']] },
         { name: 'An overlap test in the active frames', when: 'The most common way: simple, and exact about timing.',
           how: 'Ask the physics engine for every collider inside a sphere or a box in front of the attacker, on the enemies\' layer only, and damage each one once.', api: ['Physics.OverlapSphere', 'Physics.OverlapBox', 'Physics2D.OverlapCircleAll'],
           see: [['melee-combat', 'An overlap test or a trigger on the weapon'], ['melee-combat', 'A sword swing in Unity'], ['layers-masks', 'Masks in casts and fields']] },
@@ -160,7 +163,10 @@
           how: 'Put the sword under an empty pivot object and turn the pivot through an arc over a fraction of a second in a coroutine, with easing, testing for hits as above.', api: ['StartCoroutine'],
           see: [['coroutines', 'A method that can pause'], ['transforms-hierarchy', 'Every Transform is relative to its parent'], ['interpolation-easing', 'Easing: changing how t moves']] },
         { name: 'A cooldown between swings', how: 'Store the time of the next allowed attack, and ignore presses until then.',
-          see: [['melee-combat', 'A sword swing in Unity'], ['coroutines', 'Timers that do not drift'], ['first-scene', 'Two kinds of time']] }
+          see: [['melee-combat', 'A sword swing in Unity'], ['coroutines', 'Timers that do not drift'], ['first-scene', 'Two kinds of time']] },
+        { name: 'Combos: two or three swings in a row', when: 'Action games, where pressing again during a swing continues the attack.',
+          how: 'Chain attack states in the Animator on the Attack trigger, or keep a combo step and a time window in code. Buffer a press that comes a little early, and reset the trigger when the chain ends.', api: ['Animator.SetTrigger', 'Animator.ResetTrigger'],
+          see: [['melee-combat', 'Combos: swings in a chain'], ['character-controller', 'Forgiveness: coyote time and jump buffering']] }
       ], related: ['hitboxes', 'iframes-knockback', 'health-damage', 'hit-effects'] },
 
     { id: 'hitboxes', group: 'Combat', title: 'Hitboxes and hurtboxes', dims: 'both',
@@ -202,11 +208,14 @@
       ], related: ['iframes-knockback', 'hitboxes'] },
 
     { id: 'iframes-knockback', group: 'Combat', title: 'Invincibility after a hit, and knockback', dims: 'both',
-      keywords: ['invincibility', 'i-frames', 'iframes', 'invulnerable', 'knockback', 'knock back', 'stagger', 'hit stun', 'blink', 'flash on hit'],
+      keywords: ['invincibility', 'i-frames', 'iframes', 'invulnerable', 'knockback', 'knock back', 'stagger', 'hit stun', 'blink', 'flash on hit', 'pass through enemies', 'walk through enemies', 'excludeLayers'],
       intro: 'Two common reactions to a hit: a short time in which the character cannot be hurt again, and a push away from the attacker. The knockback lesson builds both, with the short stun that keeps the push from being cancelled.',
       ways: [
         { name: 'Invincibility with a timer', how: 'On a hit, store `Time.time + duration` and ignore damage while `Time.time` is smaller. Blink the sprite or flash the material in the meantime, so that the player can see it.', api: ['Time.time', 'Mathf.Repeat', 'Renderer.enabled'],
           see: [['knockback-iframes', 'Invincibility on a timer'], ['knockback-iframes', 'Standing on a spike'], ['first-scene', 'Two kinds of time'], ['materials-shaders', 'A hit flash from a script']] },
+        { name: 'Pass through enemies while invincible', when: 'Platformers and brawlers, where a hit hero should not be trapped between enemies.',
+          how: 'Set the hero collider\'s excludeLayers to the enemy layers while it lasts, or move the hero to a layer that the Layer Collision Matrix keeps apart from enemies. It stops contacts, not queries, so keep the timer check as well.', api: ['Collider.excludeLayers', 'Collider2D.excludeLayers', 'GameObject.layer'],
+          see: [['knockback-iframes', 'Invincibility on a timer'], ['colliders-triggers', 'The Layer Collision Matrix']] },
         { name: 'Knockback with an impulse', when: 'Characters with a Rigidbody or a Rigidbody2D.',
           how: 'Push along the direction from the attacker to the target, flattened onto the ground: `AddForce(direction * strength, ForceMode.Impulse)`, or `ForceMode2D.Impulse` in 2D. ForceMode.VelocityChange gives every mass the same push.', api: ['Rigidbody.AddForce', 'ForceMode.Impulse', 'ForceMode.VelocityChange', 'ForceMode2D.Impulse'],
           see: [['knockback-iframes', 'Knockback: a push away from the attacker'], ['knockback-iframes', 'Hits, knockback and invincibility in Unity'], ['rigidbody', 'Forces and their four modes']] },

@@ -2,9 +2,47 @@
 
 Newest first. Read the first section when resuming work.
 
+## After the melee merge: missing pieces and batch 15 screenshots (4 December 2026)
+
+Not committed. `main` is two commits ahead of GitHub (`4c82c26` and the merge `c24e682`, the section below), and the
+working tree holds this section's changes.
+
+- **CI on `8c4ab43`** (the Linux phone-overflow fix of the section after next) passed every job, Deploy included.
+- **The merge `c24e682` checked:** goals, glossary, banks, How do I…?, the game-feel links, the docs and the chart data
+  all fit together, and with wide Linux-like fonts (Verdana and Courier New) none of the 66 lessons overflows a phone
+  screen or has a diagram label outside its box.
+- **Added after the merge,** each checked in the 6.4 scripting reference installed with the editor:
+  - `melee-combat`: a third way to time the hit, a StateMachineBehaviour on the swing's state (`HitWindow`, with
+    `stateInfo.normalizedTime`, whose integer part counts loops, and `OnStateExit` for interrupted swings); and a new
+    section, "Combos: swings in a chain" (Animator states, a counter in code, an input buffer; `ResetTrigger`).
+  - `knockback-iframes`: invincibility as a layer the enemies ignore (`Collider.excludeLayers`, also on Collider2D,
+    which stops contacts but not queries such as OverlapBox).
+  - How do I…?: three new ways in `sword-swing` and `iframes-knockback`; two bank questions; COURSE_PLAN rows.
+- **Screenshots, ten taken** and added as image sections: the Potion item asset (items-inventory), the generated cave
+  with its component menu (procedural-maps), a greybox (industry-practices), the hitbox gizmo and the two Animation
+  Events (melee-combat), the Gate asset and two Game view moments, typing and choices (dialogue-system), and the menu
+  in the UI Builder with its upper spacer selected (ui-toolkit-menus). Seven needed no clicks, through
+  `ShotCommands.cs`; the events, the UI Builder and the cave's menu needed a few clicks by computer use. Only the
+  Cinemachine picture is left. See `docs/SCREENSHOTS.md`.
+- **`tools/capture-window.ps1`** gained `-Render` (PrintWindow, so windows on top are left out) and `-Popup` (the
+  editor's menus and floating windows drawn at their place), and finds the editor by its title even while a menu is
+  open.
+- **Checks:** `npm test` passes (9 suites) and `npm run test:e2e` passes 16 of 16. On a 375 px phone screen with the wide fonts, the six lessons with new
+  pictures load all ten and none overflows.
+
+### For next time (needs the owner)
+
+1. **Commit and push**: the two commits above and this section's changes.
+2. **Cinemachine 3.1**, the last missing picture: the owner decides whether Unity may download it.
+3. **The readability branch** `refs/heads/claude/inspiring-easley-9169e6` (`fa840e6`, "Make 43 lessons easier for
+   beginners to read") is not merged. Expect conflicts in `js/data/concepts-*.js`, `js/data/catalog.js` and this file;
+   rebuild the catalog afterwards.
+4. GitHub settings: Pages source to GitHub Actions, and the Node 20 actions.
+
 ## Melee, knockback and dialogue (4 December 2026)
 
-Not committed: on branch `claude/funny-wright-2b9dd8`, fast-forwarded to `cef8e00` first.
+Merged into `main` as `c24e682` (from branch `claude/funny-wright-2b9dd8`); not pushed yet. What was added after the
+merge, and the screenshots, are in the section above.
 
 - **Three new lessons (66 in all)** in Gameplay Systems, in a new file, `js/data/concepts-play-more.js` (after
   `concepts-play.js` in `tools/content-files.json`), so that they cannot conflict with edits to `concepts-play.js`:
@@ -35,15 +73,9 @@ Not committed: on branch `claude/funny-wright-2b9dd8`, fast-forwarded to `cef8e0
   Animation Events call a method with no parameter or one on the Animator's GameObject.
 - **Checks:** `npm test` passes (9 suites), `npm run test:e2e` passes 16 of 16, and `node tools/check-links.js` finds
   all 323 links working. The chart and both diagrams were also checked by eye in the browser.
-- **Screenshots:** none taken; four are listed as wishes in `docs/SCREENSHOTS.md` (Animation Events on a swing clip,
-  the hitbox gizmo, a Dialogue asset, the dialogue box in the Game view).
-
-### For next time (needs the owner)
-
-1. **Commit and push** this work; nothing is committed.
-2. **Merging** with the branch of the densest-lessons session (`claude/inspiring-easley-9169e6`): run
-   `node tools/build-catalog.js` afterwards, since both change lesson data.
-3. **The four screenshots** above, with desktop control in a chat that has it.
+- **Screenshots:** none taken in that session; four were listed in `docs/SCREENSHOTS.md` (Animation Events on a swing
+  clip, the hitbox gizmo, a Dialogue asset, the dialogue box in the Game view). Three of them are taken now; see the
+  section above.
 
 ## Random maps, items, menus and industry practices (4 December 2026)
 

@@ -59,14 +59,42 @@ for remember in (False, True):
         print(f"   frame {frame} ({frame / FPS:.3f} s): {name}")
     counts = ", ".join(f"{n} {sum(1 for _, m in hits if m == n)}" for n in ("slime", "bat", "rat"))
     print("   hits per enemy:", counts)`, after: `Without memory, the slime takes damage on all four active frames and the bat on the two after it flies into the circle: one swing hits the slime four times instead of once. Remembering what the swing has already hit leaves one hit each, on the first frame each target was inside. The rat is never inside the circle, because the circle sits in front of the hero, and the wind-up and recovery frames test nothing at all.`, predict: { type: 'mcq', q: 'With no memory of earlier hits, how many times does the slime, which stands inside the circle for the whole swing, take damage?', options: ['4, once per active frame', '1', '22, once per frame of the swing', '0, because it was inside before the swing started'], answer: 0, explain: 'The circle is tested on each of the 4 active frames and finds the slime every time; the wind-up and recovery frames test nothing.', expect: ['hits per enemy: slime 4, bat 2, rat 0'] } },
-      { type: 'text', title: 'When the hit counts: an Animation Event or a timer', md: `The active frames have to match the picture: damage that lands while the sword is still raised feels unfair, and a blade that visibly passes through an enemy without hurting it feels broken. Two common ways switch the hitbox on and off at the right time.
+      { type: 'text', title: 'When the hit counts: an Animation Event or a timer', md: `The active frames have to match the picture: damage that lands while the sword is still raised feels unfair, and a blade that visibly passes through an enemy without hurting it feels broken. Three common ways switch the hitbox on and off at the right time.
 
 - **Animation Events.** In the Animation window, add an event on the swing clip's first active frame that calls a method such as \`HitboxOn\`, and one just after the last active frame that calls \`HitboxOff\`. The method takes no parameter, or one, and must be in a script on the same GameObject as the Animator, as in [the animation lesson](#/concept/animation-animator). The hit then follows the art, even when an animator changes the clip's timing. Choose this once the attack has its animation.
 - **A timer.** Store the time of the press and work out the phase from \`Time.time\`: the hitbox is on while the time since the press is at least the wind-up and less than the wind-up plus the active time. It needs no animation at all, which suits prototypes and attacks without a clip, but the numbers must be kept in step with the clip by hand.
+- **A StateMachineBehaviour on the swing's state.** Select the swing's state in the Animator window and click Add Behaviour in the Inspector. The new script receives \`OnStateEnter\`, \`OnStateUpdate\` and \`OnStateExit\` while the Animator plays that state. In \`OnStateUpdate\`, \`stateInfo.normalizedTime\` says how far the clip has played: 0 at the start, 1 at the end. The hitbox is on while that number lies inside a window you set in the Inspector. One script then serves every attack state, each with its own window, and no clip needs events. Choose this when many attacks share the same way of hitting.
+
+A behaviour for the lesson's MeleeAttack below, with Use Timer unticked:
+
+\`\`\`csharp
+// HitWindow.cs: add it to an attack state with Add Behaviour
+using UnityEngine;
+
+public class HitWindow : StateMachineBehaviour
+{
+    [SerializeField, Range(0f, 1f)] float start = 0.3f, end = 0.5f;   // the part of the clip in which the blade hits
+    MeleeAttack attack;
+
+    public override void OnStateEnter(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+        => attack = animator.GetComponent<MeleeAttack>();
+
+    public override void OnStateUpdate(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+    {
+        float played = stateInfo.normalizedTime;      // 0 at the start of the clip, 1 at its end
+        if (played >= start && played < end) attack.HitboxOn();
+        else attack.HitboxOff();
+    }
+
+    public override void OnStateExit(Animator animator, AnimatorStateInfo stateInfo, int layerIndex)
+        => attack.HitboxOff();                        // also when a hit or a dodge ends the swing early
+}
+\`\`\`
 
 :::warn
-A swing interrupted before its HitboxOff event, by a hit or a dodge, never receives that event: the hitbox stays on and keeps hurting whatever walks into it. Switch the hitbox off in code when a swing is interrupted, as well as in the event.
+A swing interrupted before its HitboxOff event, by a hit or a dodge, never receives that event: the hitbox stays on and keeps hurting whatever walks into it. Switch the hitbox off in code when a swing is interrupted, as well as in the event. A StateMachineBehaviour does this in OnStateExit, which runs whenever the Animator leaves the state.
 :::` },
+      { type: 'image', title: 'Two Animation Events on the swing clip', src: 'assets/images/unity/melee-combat-animation-events.png', alt: "The Animation window with the Hero_Swing clip, its Sword Pivot rotation keys and two event markers in the row under the time ruler, at frames 6 and 10; the first is selected and labelled HitboxOn, and the Inspector beside it shows an Animation Event whose Function is MeleeAttack/Methods/HitboxOn ( ).", after: `The swing clip at 60 frames per second; the ruler counts seconds:frames, so 0:10 is frame 10. The diamonds are the Sword Pivot's rotation keys: drawn back on frame 6, through its arc by frame 10 and at rest again on frame 22, the 6 + 4 + 12 frames of the table at the top of this lesson. The markers in the row above them are the events: HitboxOn on frame 6, the first active frame, and HitboxOff on frame 10, just after the last one. Clicking a marker shows its event in the Inspector, whose Function list offers the methods of the scripts on the Animator's GameObject, here MeleeAttack's. To add one, move the playhead to the frame and click Add Event (the marker with a plus, right of the clip's name), or right-click the event row and choose Add Animation Event.` },
       { type: 'text', title: 'An overlap test or a trigger on the weapon', md: `While the hitbox is on, something has to find what it touches. There are two common ways:
 
 | | Overlap test | Trigger collider on the weapon |
@@ -202,6 +230,7 @@ public class TrainingDummy : MonoBehaviour, IDamageable
         Debug.Log(name + " took " + amount + " damage, hit number " + hits);
     }
 }` },
+      { type: 'image', title: 'The hitbox in the Scene view', src: 'assets/images/unity/melee-combat-hitbox-gizmo.png', alt: "The Scene view with a blue capsule hero selected and a yellow wire box in front of it that overlaps a straw-coloured training dummy, next to the Inspector of the hero's Melee Attack component: Hitbox Size 1.4, 1.2, 1.2, Targets Enemy, Damage 1, Cooldown 0.4, Use Timer ticked, Wind Up 0.1 and Active Time 0.07.", after: `OnDrawGizmosSelected draws the box only while the hero is selected: yellow while the hitbox is off, red during the active frames in Play mode. The Hitbox child sits 1 m in front of the hero, and the dummy stands on the Enemy layer, the only layer ticked in Targets. The hero is on the Player layer, so its own collider never turns up in the overlap test.` },
       { type: 'text', title: 'The same swing in 2D', md: `A 2D hero usually tests a circle instead of a box. Only TestHits changes, plus a \`[SerializeField] float hitRadius = 0.6f;\` field; the 2D overlap tests include trigger colliders while \`Physics2D.queriesHitTriggers\` is true:
 
 \`\`\`csharp
@@ -217,6 +246,17 @@ void TestHits()                                    // 2D: a circle of hitRadius 
 \`\`\`
 
 Move the hitbox child to the side the sprite faces when it turns, and use \`OnTriggerEnter2D(Collider2D other)\` if the weapon carries a trigger instead. \`OverlapCircleAll\` makes a new array on every call; for a test in every frame, the overload of \`Physics2D.OverlapCircle\` that fills a \`List<Collider2D>\` you keep avoids that garbage, as in [the profiling lesson](#/concept/profiling-performance).` },
+      { type: 'text', title: 'Combos: swings in a chain', md: `A combo is a chain of swings. Press again during one swing, and a different swing follows. Stop pressing, and the next press starts the chain again from the first swing. Every common way:
+
+- **A chain of states in the Animator.** Make states Attack1, Attack2 and Attack3. Give each one a transition to the next on the Attack trigger, and a transition back to Idle at the end of its recovery. A press during a swing sets the trigger, and the next swing starts when that transition's exit time comes. Choose this when each swing has its own clip.
+- **A counter in code.** Keep the step (0, 1 or 2) and the time until which another press continues the chain. A press before that time moves to the next step; a later press starts again at step 0. Each step reads its damage, hitbox size, wind-up and push from a list, or from one ScriptableObject per attack, so that a designer can tune the combo in the Inspector. Choose this when the rules of the chain matter more than its clips, or when the swings share one clip.
+- **An input buffer.** Remember a press made during the active or recovery frames of a swing for a short time, such as 0.2 s, and use it as soon as the next swing may start. It works like the jump buffer of [the character controller lesson](#/concept/character-controller). Without it, a press made a little early is lost, and the combo feels unreliable. Add it to either of the two ways above.
+
+:::warn
+An Animator trigger stays set until a transition uses it. A press during the last swing of the chain therefore waits, and the hero swings again by itself as soon as the chain returns to Idle. Call \`animator.ResetTrigger\` on the Attack trigger when the chain ends, to throw that press away.
+:::
+
+The window in which a press continues the chain is usually the recovery of the swing before, so a combo also decides when a recovery may be cut short.` },
       { type: 'text', title: 'Unrealistic on purpose', md: `Melee combat in games is tuned to feel fair and strong, not to match a real fight:
 
 - **The player's attacks start at once, the enemies' do not.** The player's wind-up is a few frames, so that a press feels immediate; an enemy's wind-up is long and exaggerated, a telegraph from [the enemy lesson](#/concept/enemy-state-machines), so that the player can react.
@@ -355,6 +395,7 @@ for window in (0.0, 0.5, 1.0):
 - **A time stamp compared with Time.time,** as above: the simplest, and the one this lesson uses.
 - **A coroutine** that sets a flag, waits with \`WaitForSeconds\`, and clears it: easy to read, but stop the old one before starting it again after the next hit.
 - **Animation Events** that switch it on and off: right for a dodge roll, whose invincible frames should match the animation, like the hitbox of [the melee lesson](#/concept/melee-combat).
+- **A layer the enemies ignore,** when the hero should also pass through enemies while invincible, instead of being trapped between them. Set the hero collider's \`excludeLayers\` to the enemy layers while it lasts, and back to \`0\` afterwards (\`Collider2D\` has the same property). Or move the hero to a layer that the Layer Collision Matrix keeps apart from enemies, as in [the colliders lesson](#/concept/colliders-triggers). This stops contacts: the hero walks through enemies, and damage from touching one stops. It does not stop queries: an enemy's overlap test still finds the hero, so keep the time stamp as well.
 
 While it lasts, make it visible, or the player will think the game ignored a hit by mistake. A blink switches the renderers off and on, read from the clock: for each renderer r, \`r.enabled = Mathf.Repeat(Time.time - hitTime, 0.2f) < 0.1f;\` is on for the first 0.1 s of every 0.2 s. A colour flash, from [the materials lesson](#/concept/materials-shaders), marks the moment of the hit itself.` },
       { type: 'text', title: 'Knockback: a push away from the attacker', md: `Knockback pushes along the direction from the attacker to the target, flattened onto the ground so that a ground character is not lifted, and normalized to length 1. For a Rigidbody, one call does it at once:
@@ -618,11 +659,13 @@ public class Dialogue : ScriptableObject
     public DialogueLine[] lines;                       // at least one
     public DialogueChoice[] choices;                   // shown after the last line; none ends the conversation
 }` },
+      { type: 'image', title: 'The Gate conversation in the Inspector', src: 'assets/images/unity/dialogue-system-asset.png', alt: "The Inspector of a Dialogue asset called Gate: Lines holds one line, with Speaker Guard and Text Halt. Who goes there?, and Choices holds two, A friend with Next set to the Pass asset and Nobody with Next set to the Refuse asset.", after: `The Inspector names each element of a list after its first text field, so the elements read Guard, A friend and Nobody. The Next fields hold other Dialogue assets, dragged in from the Project window: Pass, with two lines and no choices, and Refuse, whose Ask again leads back to Gate.` },
       { type: 'text', title: 'The dialogue box', md: `The box is ordinary uGUI from [the UI lesson](#/concept/ui-basics): a Panel anchored to both bottom corners of the Canvas, so that it stretches with the screen, holding a TextMeshPro text for the speaker's name, a larger one for the line, and a column of choice Buttons in a Vertical Layout Group, each with a TextMeshPro label. The runner shows and hides the whole panel with \`SetActive\`. Every common place to show a line:
 
 - **A box at the bottom of the screen,** as here: the most readable, and the usual choice for conversations.
 - **A speech bubble over the speaker,** on a Canvas set to World Space: good for short remarks that should not stop play.
 - **Subtitles** for voiced lines, timed to the audio clip instead of waiting for a press.` },
+      { type: 'image', title: 'The box with its choices', src: 'assets/images/unity/dialogue-system-choices.png', alt: "The Game view in Play mode: a guard stands in a stone gateway, and a dark box along the bottom of the screen shows the speaker Guard in gold, the line Halt. Who goes there? in white, and a column of two buttons on the right, A friend in amber as the selected one and Nobody in grey.", after: `The last line is complete, so the choices have appeared, and the runner has selected the first one: Submit picks it, and the arrow keys or a stick move to Nobody. The amber is the Selected Color of each Button's Color Tint transition, so a gamepad player can see which choice is current.` },
       { type: 'text', title: 'Typing a line out', md: `Letters that appear one at a time give the eye a place to follow and set a pace. TextMeshPro does it without changing the text: \`maxVisibleCharacters\` draws only the first letters, and the line keeps its final layout, so words never jump to the next row while they type.
 
 $$ shown = min(length, elapsed × speed) $$
@@ -634,6 +677,7 @@ speed — letters per second; 40 in this lesson
 :::
 
 At 40 letters per second, a line of 42 letters takes 1.05 s. Players who read faster press to see the rest at once; the others read along as it types.` },
+      { type: 'image', title: 'A line half typed', src: 'assets/images/unity/dialogue-system-game-view.png', alt: "The Game view in Play mode with the dialogue box at the bottom of the screen: the speaker Guard in gold and the line typed out as far as Halt. Who, the rest of it not shown yet.", after: `About a quarter of a second after the line appeared, at 40 letters per second: 10 of its 21 letters are visible, counting the spaces and the full stop. The whole line is already in the text, laid out in its final place; maxVisibleCharacters hides the rest. A press of Submit now shows the rest of the line, and the next press goes on.` },
       { type: 'code', title: 'A conversation, press by press', md: `Three lines typed at 40 letters per second, played once by a quick reader who presses every 0.3 s and once by a patient one who presses every 1.5 s. Times are kept in milliseconds, so that every sum is exact.`, code: `LINES = [("Guard", "Halt. Nobody enters the castle after dark."),
          ("Hero", "I carry a letter for the queen."),
          ("Guard", "Then hurry, and keep to the torches.")]

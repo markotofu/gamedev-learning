@@ -29,12 +29,33 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
   hides errors and shows timestamps (per-user setting `kMonoEditorConsoleFlagsV2`, value 7554): for a picture that
   needs an error, switch the red error filter on in the Console's toolbar, capture, and switch it off again. Clicks on
   the filter were unreliable during Play mode: stop Play mode, click inside the Console, then click the filter.
-- **Capture**: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/capture-window.ps1 -Title "UnityAtlasShots" [-Crop "x,y,w,h"] -Out assets/images/unity/<file>.png`.
-  The script copies the screen, so during computer use it also picks up the Claude app window and the coloured glow at
-  the screen edges. It suits the Hub, whose window sits clear of both, but not the maximised editor: render the editor
-  with `PrintWindow` and the `PW_RENDERFULLCONTENT` flag instead, which ignores windows on top. Menus and drop-downs
-  are separate windows of the Unity process; render them the same way and draw them at their place. The screen is
-  1920 x 1080 at 100%; full-window captures are scaled to 1600 pixels wide.
+- **Capture**: `powershell -NoProfile -ExecutionPolicy Bypass -File tools/capture-window.ps1 -Title "UnityAtlasShots" -Render [-Popup] [-Crop "x,y,w,h"] -Out assets/images/unity/<file>.png`.
+  Without `-Render` the script copies the screen, so during computer use it also picks up the Claude app window and the
+  coloured glow at the screen edges; that suits the Hub, whose window sits clear of both. `-Render` draws the editor
+  with `PrintWindow` and the `PW_RENDERFULLCONTENT` flag, which ignores windows on top and needs no focus change.
+  `-Popup` adds the Unity process's other visible windows at their place: menus, drop-downs and floating windows such
+  as the Animation window and the UI Builder. While a menu is open, Windows can report the menu as the editor's main
+  window, which has no title; the script then looks through every visible window for the title. The screen is
+  1920 x 1080 at 100%; full-window captures are scaled to 1600 pixels wide unless `-MaxWidth` says otherwise.
+- **Running the builders without clicks** (from batch 15): `Assets/Editor/ShotCommands.cs` runs the menu item named in
+  `shot-command.txt` at the project root and answers in `shot-command.done` (`ok <item>` or `missing <item>`), so a
+  session can run *Tools > Atlas Shots* items, *Window > Layouts > Default*, *Assets > Refresh* (which recompiles
+  edited scripts) and *Window > General > Scene* without computer use. *Edit > Deselect All* does nothing that way,
+  because no window has the focus: use *Select nothing*. *Window from shot-window.txt* moves a floating editor window
+  (`UI Builder|60 100 1300 800`) or closes it (`UI Builder|close`). Work queued with `EditorApplication.delayCall`
+  (*16d* opens the UI Builder that way) runs only once the editor is in front. Three pictures needed computer use: a
+  component's menu, a selected Animation Event and a selected element in the UI Builder (see their rows). Its
+  `open_application` brought the editor forward but also started a second Unity.exe, which opened Unity Hub and quit.
+- **The combat lessons** declare IDamageable and Health, which older lessons in the project declare too, so
+  `Assets/Combat` is an assembly of its own (`Lessons.Combat.asmdef`, Auto Referenced off). ShotSetup reaches its types
+  by name (`System.Type.GetType("MeleeAttack, Lessons.Combat")`) and sets their fields with `SerializedObject`. *16e*
+  adds an **Enemy** layer at index 8.
+- **The UI Builder** keeps each document's canvas size in `Library/UIBuilder/DocumentSettings/<guid>.json` and the open
+  documents in `Library/UIBuilder/UIBuilderDocument.json`. Its default canvas, 350 x 450, is narrower than the lesson's
+  menu, and its checkerboard covers only 512 x 512, so *16d* closes the window, deletes the second file, writes the
+  first with a 512 x 512 canvas and opens Menu.uxml again. An empty spacer cannot be clicked on the canvas: the main
+  screen centres its children (`align-items: center`), which leaves the spacer 0 px wide. Select it in the UI
+  Builder's Hierarchy.
 - **Privacy**: crop away the account button and initials, the user name in any path (the Hub's Location field shows
   `C:\Users\...`), the Hub's project list of the owner's own projects, and any other window. Read every file before
   use. The Hub's title bar holds the account avatar above a rotating banner, so crop below both. The Hub's New project
@@ -49,7 +70,10 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
   Shots9Camera, Shots9Hud and Shots10Animator, with Assets/Animation, Shots11NavMesh, Shots11Material, Shots12Torch,
   Shots12BakedRoom, Shots12Sparks and Shots12Volume, with Assets/Materials and Assets/Settings/Shots12Lighting.lighting
   and Shots12Profile.asset, Shots13Console and Shots13Profile, with Assets/Prefabs/Bullet.prefab, and *15b* to *15f*,
-  which open settings pages and windows; the menu sorts by text, so *10a* to *15f* sit right after *1 First scene*), and **F7**, which frames the Scene
+  which open settings pages and windows; then batch 15's *16a* to *16j*: Assets/Data/Potion.asset, Shots15Cave,
+  Shots15Greybox, Assets/UI/Menu.uxml and Menu.uss, Shots15Melee with Assets/Animation/Hero_Swing.anim and
+  HeroSwing.controller, Assets/Data/Dialogue (Gate, Pass, Refuse) and Shots15Dialogue; the menu sorts by text, so *10a*
+  to *16j* sit right after *1 First scene*), and **F7**, which frames the Scene
   view from `shot-view.txt` in the project folder: pivot x, y and z, pitch, yaw and size.
 - **Packages added for batch 6**: 2D Sprite and 2D Tilemap Editor (`com.unity.2d.sprite`, `com.unity.2d.tilemap`), added to
   `Packages/manifest.json` from the editor's built-in copies, so nothing was downloaded. The 3D template already holds
@@ -157,14 +181,15 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
 | builds | `builds-build-profiles.png` | Build Profiles (*15e*), resized to 1060 x 740 and back: Web active (the last batch build was for the Web), shared Scene List, Platform Settings (Web) | From project to player | 2026-11-29 |
 | unity-tests | `unity-tests-test-runner.png` | The Test Runner (*15f*), resized and back: EditMode after Run All, Alt-click on Tests.dll to open every level, six green tests | Edit Mode tests | 2026-11-29 |
 | cameras-cinemachine | (to take) `cameras-cinemachine-camera.png` | A CinemachineCamera with Position Composer in the Inspector. Needs Cinemachine 3.1, which the editor does not bundle (it bundles 2.10.7): ask the owner before Unity downloads it | Cinemachine 3 | not yet |
-| ui-toolkit-menus | (to take) `ui-toolkit-menus-ui-builder.png` | The UI Builder (Window > UI Toolkit > UI Builder) with the lesson's Menu.uxml open: the Hierarchy of the two screens, the main menu on the canvas, and the Inspector showing flex-grow 2 on the upper spacer. UI Toolkit is built in; nothing to download | A main menu in UXML and USS | not yet |
-| items-inventory | (to take) `items-inventory-item-asset.png` | A Potion ItemData asset made with Assets > Create > Game > Item, in the Inspector: id potion, display name, an icon, max stack 5 | What an item is, and how many you hold | not yet |
-| procedural-maps | (to take) `procedural-maps-generated-cave.png` | The Scene view of a cave built by the lesson's CaveGenerator on a Tilemap (seed 3), with the component's Generate entry in its context menu | A cave generator in Unity | not yet |
-| industry-practices | (to take) `industry-practices-greybox.png` | A greybox level made of untextured cubes and ramps in the Scene view, built from the editor's own 3D objects (no ProBuilder, which would need a download) | Prototypes and greyboxes | not yet |
-| melee-combat | (to take) `melee-combat-animation-events.png` | The Animation window with a swing clip and two Animation Events on its event row, HitboxOn on the first active frame and HitboxOff just after the last, one selected so that the Inspector shows its Function field | When the hit counts: an Animation Event or a timer | not yet |
-| melee-combat | (to take) `melee-combat-hitbox-gizmo.png` | The Scene view with the hero selected: MeleeAttack's yellow wire box in front of it, and the component in the Inspector with Targets set to Enemy and Use Timer ticked | A sword swing in Unity | not yet |
-| dialogue-system | (to take) `dialogue-system-asset.png` | A Gate Dialogue asset made with Assets > Create > Game > Dialogue, in the Inspector: one line (Guard: Halt. Who goes there?) and two choices whose Next fields hold the Pass and Refuse assets | Lines in an asset | not yet |
-| dialogue-system | (to take) `dialogue-system-game-view.png` | The Game view in Play mode with the dialogue box at the bottom: the speaker's name, the line half typed; a second picture after the last line, with the two choice buttons and the first one selected | The dialogue box | not yet |
+| ui-toolkit-menus | `ui-toolkit-menus-ui-builder.png` | The UI Builder with the lesson's Menu.uxml open: #main opened in its Hierarchy, the main menu on the canvas, and the upper spacer selected, with Flex Grow 2 under Inlined Styles > Flex in its Inspector. *16d* opens it on a 512 x 512 canvas (the copy adds `display: flex` to the main screen, which the USS hides). Then, by computer use: the arrow of #main and the first VisualElement in the UI Builder's Hierarchy (a click on the canvas selects #main, because the spacer is 0 px wide), and the Flex foldout. Captured with -Popup, `-Crop "60,100,1300,826"`: the floating window below its title bar | Flexbox: how a column shares its space | 2026-12-04 |
+| items-inventory | `items-inventory-item-asset.png` | The Potion ItemData asset of *16a* in the Inspector: Id potion, Display Name Potion, Icon (a 16 x 16 potion sprite that the builder draws into `Assets/Art/Pixel`), Max Stack 5 | What an item is, and how many you hold | 2026-12-04 |
+| procedural-maps | `procedural-maps-generated-cave.png` | The cave of *16b* (the lesson's CaveGenerator on a Tilemap, seed 3, run by the builder) in the Scene view in 2D mode, in an empty scene without a skybox, and the component in the Inspector with its menu open, Generate last. By computer use, a click on the three dots at the right of the component's header (a right-click on the header opened nothing that time); captured with -Popup, `-Crop "500,136,1420,464"`, then Escape | A cave generator in Unity | 2026-12-04 |
+| industry-practices | `industry-practices-greybox.png` | The greybox of *16c*: scaled cubes with no textures and a darker floor, a 2 m capsule for scale, camera and light moved out of the frame, nothing selected; the Scene view below its toolbar | Prototypes and greyboxes | 2026-12-04 |
+| melee-combat | `melee-combat-animation-events.png` | The Animation window with the swing clip and its two Animation Events, HitboxOn at frame 6 and HitboxOff at frame 10, the first selected so that the Inspector shows its Function field. *16e* then *16f* open Hero_Swing in the floating Animation window; `Animation\|640 80 822 340` in shot-window.txt puts it beside the Inspector. By computer use, one click on the frame-6 marker, and the mouse left over it for the HitboxOn tooltip; captured with -Popup, `-Crop "640,80,1280,368"` | When the hit counts: an Animation Event or a timer | 2026-12-04 |
+| melee-combat | `melee-combat-hitbox-gizmo.png` | The hero of *16e* selected: MeleeAttack's yellow wire box over the training dummy, and the component in the Inspector with Targets Enemy and Use Timer ticked. The builder hides the Move handles (`Tools.hidden`) and folds the Animator; cropped below the Scene toolbar | A sword swing in Unity | 2026-12-04 |
+| dialogue-system | `dialogue-system-asset.png` | The Gate asset of *16g* in the Inspector, its foldouts opened with `SerializedProperty.isExpanded`: one line (Guard: Halt. Who goes there?) and two choices whose Next fields hold the Pass and Refuse assets | Lines in an asset | 2026-12-04 |
+| dialogue-system | `dialogue-system-choices.png` | The Game view after *16i*: the line complete and the two choice buttons, A friend selected (the buttons' Selected Color is amber) | The dialogue box | 2026-12-04 |
+| dialogue-system | `dialogue-system-game-view.png` | The Game view of *16h*, which enters Play mode: ShotDialogue (`Assets/Scripts`, screenshot project only) starts the Gate conversation and calls `Debug.Break` when 10 letters show, and again when the choices appear | Typing a line out | 2026-12-04 |
 
 Each image section needs an `alt` of 20 or more characters that says what the picture shows, and an `after` line that
 says what to notice, for example: `{ type: 'image', title: 'The Inspector of a cube', src: 'assets/images/unity/editor-tour-inspector-cube.png', alt: 'The Inspector of a selected cube, listing its Transform, Mesh Filter, Mesh Renderer and Box Collider components', after: 'Every component is a separate panel that you can fold, reset or remove with its menu.' }`.

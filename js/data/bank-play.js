@@ -186,7 +186,10 @@
         explain: "OnTriggerEnter comes once, when the collider enters; OnTriggerStay is the message sent in every step while it stays." },
       { type: 'mcq', q: "When should a melee attack clear its set of the targets it has already hit?",
         options: ["When a new swing starts", "When the last active frame ends", "Never: the set keeps growing for the whole level", "In every frame"], answer: 0,
-        explain: "Clearing it at the start means an interrupted swing can never leave old entries behind, and every new swing may hit everyone again." }
+        explain: "Clearing it at the start means an interrupted swing can never leave old entries behind, and every new swing may hit everyone again." },
+      { type: 'mcq', q: "A three-swing combo is a chain of Animator states on the Attack trigger. After a press during the last swing, the hero swings again by itself as soon as the chain returns to Idle. What fixes it?",
+        options: ["Call ResetTrigger on Attack when the chain returns to Idle", "Give the last swing a longer clip", "Lengthen the cooldown between swings", "Use a second trigger for the last swing"], answer: 0,
+        explain: "A trigger stays set until a transition uses it, so the late press waited for the transition out of Idle. Resetting it when the chain ends throws that press away." }
     ],
     'knockback-iframes': [
       { type: 'fill', q: "With ForceMode.Impulse, an impulse of 9 newton-seconds pushes a 3 kg body. By how much does its speed change, in m/s?", answer: ["3"],
@@ -198,7 +201,9 @@
         explain: "Away from the attacker reads as the force of the blow; flattening it keeps a ground character from being lifted." },
       { type: 'mcq', q: "Why does the lesson's Health clear the horizontal velocity before it adds the knockback?",
         options: ["So that every hit gives the same push, whether the target was running towards the attacker or away", "Because AddForce does nothing while the body moves", "To switch the invincibility on", "To stop the blink"], answer: 0,
-        explain: "An impulse adds to the current velocity, so a character running at the attacker would barely move back without it." }
+        explain: "An impulse adds to the current velocity, so a character running at the attacker would barely move back without it." },
+      { type: 'tf', q: "While the hero's collider excludes the Enemy layer through excludeLayers, an enemy's Physics.OverlapBox attack can no longer find the hero.", answer: false,
+        explain: "excludeLayers decides which colliders this one may touch, so the hero walks through enemies. An overlap test is a query, not a contact, and still finds the hero: keep the invincibility time stamp in TakeDamage as well." }
     ],
     'dialogue-system': [
       { type: 'mcq', q: "The default Interact action has a Hold interaction. Which call starts a conversation on a quick tap of E?",

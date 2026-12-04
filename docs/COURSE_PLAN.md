@@ -120,8 +120,8 @@ is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a reco
 | balance-curves | Damage, XP and Difficulty Curves | 2 | randomness, scriptable-objects | Curve shapes for XP and damage, time to kill, balance tables | C, D, DS |
 | animation-animator | Animation and the Animator | 2 | gameobjects-components | Clips, sprite-sheet animation, Animator states, parameters and transitions | Dg, S |
 | enemy-state-machines | Enemy AI with State Machines | 2 | cs-classes, vectors, monobehaviour-lifecycle; soft: cs-inheritance-interfaces | Patrol, chase and attack states, steering and arriving | W, D, CS |
-| melee-combat | Melee Attacks and Hitboxes | 2 | layers-masks, animation-animator, cs-inheritance-interfaces; soft: cs-collections | Wind-up, active and recovery frames, Animation Events or a timer, overlap tests against weapon triggers, fast blades, each target once with a HashSet, attack masks | Dg, Pr |
-| knockback-iframes | Knockback and Invincibility Frames | 2 | melee-combat; soft: interpolation-easing | Invincibility on a time stamp with a blink, impulses and Δv = J / m, a hit stun so movement code does not cancel the push, fading knockback for a CharacterController | C, Pr |
+| melee-combat | Melee Attacks and Hitboxes | 2 | layers-masks, animation-animator, cs-inheritance-interfaces; soft: cs-collections | Wind-up, active and recovery frames, Animation Events, a timer or a StateMachineBehaviour, overlap tests against weapon triggers, fast blades, each target once with a HashSet, attack masks, combos | Dg, Pr |
+| knockback-iframes | Knockback and Invincibility Frames | 2 | melee-combat; soft: interpolation-easing | Invincibility on a time stamp with a blink, or a layer the enemies ignore, impulses and Δv = J / m, a hit stun so movement code does not cancel the push, fading knockback for a CharacterController | C, Pr |
 | pathfinding-astar | A* Pathfinding on a Grid | 3 | enemy-state-machines | Open and closed sets, heuristics, rebuilding the path | W, D, C, CS |
 | procedural-maps | Procedural Maps: Caves, Rooms and Noise | 2 | randomness, cs-collections, prefabs; soft: sprites-tilemaps | Random walks, cellular automata, rooms and corridors, noise, hand-made chunks; flood-fill checks; a Tilemap generator | D, Pr |
 | navmesh | NavMesh Navigation | 2 | colliders-triggers, enemy-state-machines; soft: pathfinding-astar | NavMeshSurface, NavMeshAgent, obstacles (AI Navigation package) | S |
@@ -220,11 +220,15 @@ four glossary terms:
   Events or a timer; overlap tests against triggers on the weapon; how far a fast blade's tip jumps between tests
   (0.62 m at 60 frames per second); each target once with a HashSet of characters, not colliders; attack masks
   without the attacker's layer; a 2D version. `IDamageable.TakeDamage` gains a second parameter, where the blow came
-  from. Problem: `swing-damage`.
+  from. Problem: `swing-damage`. Added after the merge: a third way to time the hitbox, a `HitWindow`
+  StateMachineBehaviour that reads `normalizedTime`, and a section on combos (a chain of Animator states, a counter in
+  code, an input buffer, and `ResetTrigger` when the chain ends).
 - **knockback-iframes**: invincibility as a time stamp, with a blink from `Mathf.Repeat`; a spike that lands 75 hits
   in 1.5 s without it; `Δv = J / m` and the two instant force modes (ForceMode2D has no VelocityChange); why movement
   code cancels a push in the next physics step, and the hit stun that prevents it (a chart from
-  `tools/charts/knockback.py`); fading knockback for a CharacterController. Problem: `take-hit`.
+  `tools/charts/knockback.py`); fading knockback for a CharacterController. Problem: `take-hit`. Added after the
+  merge: invincibility through a layer the enemies ignore (`excludeLayers` or a layer swap), which stops contacts but
+  not overlap queries.
 - **dialogue-system**: lines and choices in ScriptableObject assets (the `dialogue` diagram), a uGUI box, typing with
   `maxVisibleCharacters`, four rules that keep one press to one action, the Player action map switched off while
   people talk, and the default Interact action's Hold interaction (read a tap with `WasPressedThisFrame`). Problem:
