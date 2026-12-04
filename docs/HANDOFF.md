@@ -2,6 +2,49 @@
 
 Newest first. Read the first section when resuming work.
 
+## Melee, knockback and dialogue (4 December 2026)
+
+Not committed: on branch `claude/funny-wright-2b9dd8`, fast-forwarded to `cef8e00` first.
+
+- **Three new lessons (66 in all)** in Gameplay Systems, in a new file, `js/data/concepts-play-more.js` (after
+  `concepts-play.js` in `tools/content-files.json`), so that they cannot conflict with edits to `concepts-play.js`:
+  - `melee-combat`, Melee Attacks and Hitboxes: wind-up, active and recovery frames; Animation Events or a timer;
+    overlap tests against triggers on the weapon; how far a fast blade's tip jumps between tests; each target once
+    with a HashSet; attack masks; the same in 2D. Diagram `melee-swing`, problem `swing-damage`.
+  - `knockback-iframes`, Knockback and Invincibility Frames: invincibility as a time stamp with a blink; impulses and
+    Δv = J / m; the hit stun that keeps movement code from cancelling the push; fading knockback for a
+    CharacterController. A chart from `tools/charts/knockback.py`, problem `take-hit`.
+  - `dialogue-system`, A Simple Dialogue System: lines and choices in ScriptableObject assets, a uGUI box, typing with
+    `maxVisibleCharacters`, one press for one action, the Player action map off while people talk. Diagram
+    `dialogue`, problem `follow-dialogue`.
+  Each has an "Unrealistic on purpose" section, six quiz questions and four bank questions; 11 glossary terms in all.
+- **IDamageable in these lessons** is `TakeDamage(int amount, Vector3 from)`, with the attacker's position for
+  knockback. The melee lesson says that it extends the interfaces lesson's version, which is unchanged.
+- **Goals, still thirteen:** `dialogue-system` joins "Add menus, dialogue, items and saving" (was "Add menus, items and
+  saving"), after ui-basics; `melee-combat` and `knockback-iframes` join "Add enemies, combat and random levels" (was
+  "Add enemies and random levels"), after enemy-state-machines. All three are for 2D and 3D, so no label.
+- **How do I…?, 42 tasks:** a new `dialogue` task, and links to the new sections from sword-swing, hitboxes,
+  health-damage, iframes-knockback, interact, timers, animations and game-feel. Sword-swing's first link is still
+  `animation-animator`, which a browser test clicks.
+- **Checked offline, with no downloads:** the 6.4 scripting reference installed with the editor
+  (`Editor/Data/Documentation/en`), and the Input System 1.19 and uGUI 2.0 sources in
+  `UnityAtlasShots/Library/PackageCache`. Facts the lessons rely on: the default Interact action has a Hold interaction
+  (0.4 s by default), and `WasPressedThisFrame` reacts to the press before it performs; Enter is bound to both
+  Player/Attack and UI/Submit; all project-wide actions are enabled in Play mode; ForceMode2D has only Force and
+  Impulse; 3D damping multiplies the velocity by 1 − damping × Δt in each step, 2D by 1 / (1 + damping × Δt);
+  Animation Events call a method with no parameter or one on the Animator's GameObject.
+- **Checks:** `npm test` passes (9 suites), `npm run test:e2e` passes 16 of 16, and `node tools/check-links.js` finds
+  all 323 links working. The chart and both diagrams were also checked by eye in the browser.
+- **Screenshots:** none taken; four are listed as wishes in `docs/SCREENSHOTS.md` (Animation Events on a swing clip,
+  the hitbox gizmo, a Dialogue asset, the dialogue box in the Game view).
+
+### For next time (needs the owner)
+
+1. **Commit and push** this work; nothing is committed.
+2. **Merging** with the branch of the densest-lessons session (`claude/inspiring-easley-9169e6`): run
+   `node tools/build-catalog.js` afterwards, since both change lesson data.
+3. **The four screenshots** above, with desktop control in a chat that has it.
+
 ## Random maps, items, menus and industry practices (4 December 2026)
 
 Committed on top of `a8c47bf`, and both commits pushed to GitHub on 4 December.

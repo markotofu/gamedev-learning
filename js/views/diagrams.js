@@ -358,4 +358,44 @@
     arrow('M200 208 H216') + arrow('M400 208 H416') + arrow('M600 208 H616') +
     label(410, 284, 'Names and borders vary between studios; the order rarely does'),
     'Each phase answers a question before money and time go into the next. A prototype asks whether the idea is fun, with grey boxes and no art. A vertical slice asks whether the team can make it, and how long the rest will take, by finishing one level at final quality. Production builds the content; alpha has every feature in place, however rough; beta fixes and polishes until the game can ship.');
+
+  // One sword swing: its three phases, and the hitbox that tests in front of the hero (lesson melee-combat)
+  diagram('melee-swing', '0 0 820 320', 'Diagram of one sword swing at 60 frames per second: a wind-up of 6 frames (0.10 s), 4 active frames (0.07 s) and a recovery of 12 frames (0.20 s), after which the hero can swing again at 0.40 s. The Attack press starts the swing, and HitboxOn and HitboxOff, from Animation Events or a timer, mark the active frames. Below, seen from above: the hitbox in front of the hero, whose mask holds only the Enemy layer, contains a slime that is hit once; a bat flies in and is hit on frame 8; a rat behind the hero is never hit',
+    label(410, 22, 'ONE SWING AT 60 FRAMES PER SECOND', 'dg-s dg-b') +
+    box(20, 36, 180, 56, 'dg-amb', ['Wind-up'], '6 frames, 0.10 s') +
+    box(204, 36, 124, 56, 'dg-red', ['Active'], '4 frames, 0.07 s') +
+    box(332, 36, 300, 56, 'dg-box', ['Recovery'], '12 frames, 0.20 s') +
+    box(636, 36, 164, 56, 'dg-grn', ['Ready'], 'next swing at 0.40 s') +
+    arrow('M24 118 V96') + label(72, 132, 'Attack pressed') +
+    arrow('M204 118 V96') + label(204, 132, 'HitboxOn') +
+    arrow('M330 118 V96') + label(330, 132, 'HitboxOff') +
+    label(560, 132, 'switched by Animation Events or a timer') +
+    box(20, 196, 130, 56, 'dg-box', ['Rat'], 'behind: never hit') +
+    box(170, 186, 130, 76, 'dg-acc', ['Hero'], 'layer Player') +
+    '<rect x="320" y="166" width="250" height="116" rx="8" class="dg-red" stroke-dasharray="6 4"/>' +
+    label(445, 186, 'hitbox, mask: Enemy') +
+    box(345, 200, 200, 60, 'dg-grn', ['Slime'], 'layer Enemy: hit once') +
+    box(610, 196, 190, 56, 'dg-grn', ['Bat'], 'flies in: hit on frame 8') +
+    arrow('M606 224 H574') +
+    label(410, 306, 'Only the box in front is tested, and the set lets each enemy take one hit per swing'),
+    'The hitbox exists only in the active frames, switched on and off by Animation Events on the swing clip or by a timer. While it is on, one box in front of the hero is tested on every frame: the slime inside takes one hit because the swing remembers it, the bat is hit on the frame it flies in, and the rat behind the hero is never inside. The attack\'s mask holds only the Enemy layer, so the hero cannot hit itself.');
+
+  // Dialogue assets, the scripts that play them, and the presses that drive them (lesson dialogue-system)
+  diagram('dialogue', '0 0 820 310', 'Diagram of a dialogue system: three Dialogue assets in the Project window, Gate with one line and two choices, A friend leading to Pass and Nobody leading to Refuse. In the scene, a Talker on a character calls Begin on the DialogueRunner when the player presses Interact nearby; the runner reads the assets and shows their lines in the dialogue box, one Submit press at a time. While a conversation runs, the Player action map is off',
+    label(140, 24, 'PROJECT: DIALOGUE ASSETS', 'dg-s dg-b') + label(575, 24, 'SCENE: SCRIPTS AND UI', 'dg-s dg-b') +
+    box(20, 40, 240, 64, 'dg-pur', ['Gate'], 'Halt. Who goes there?') +
+    box(20, 150, 110, 56, 'dg-pur', ['Pass'], '2 lines') +
+    box(150, 150, 110, 56, 'dg-pur', ['Refuse'], '1 line') +
+    arrow('M75 104 V146') + label(112, 130, 'A friend') +
+    arrow('M205 104 V146') + label(236, 130, 'Nobody') +
+    box(350, 60, 200, 76, 'dg-acc', ['DialogueRunner'], 'line, letters typed') +
+    arrow('M260 72 H346') + label(303, 64, 'reads') +
+    box(600, 60, 200, 76, 'dg-cyn', ['Dialogue box'], 'name, text, choices') +
+    arrow('M550 98 H596') + label(573, 88, 'shows') +
+    box(350, 200, 200, 64, 'dg-grn', ['Talker'], 'Interact: Begin(dialogue)') +
+    arrow('M450 200 V140') +
+    box(600, 200, 200, 64, 'dg-box', ['Submit'], 'Enter or south button') +
+    arrow('M600 232 H575 V118 H554') +
+    label(410, 296, 'While a conversation runs, the Player action map is off, so the hero stands still'),
+    'Each conversation is an asset: Gate has one line and two choices, and each choice leads to another asset, Pass or Refuse. A Talker on a character starts a conversation when the player presses Interact nearby; the DialogueRunner shows its lines in the dialogue box, one Submit press at a time, and follows the choice the player picks. While it runs, the hero\'s own controls are switched off.');
 })(typeof globalThis !== 'undefined' ? globalThis : window);
