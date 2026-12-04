@@ -107,7 +107,8 @@
     skipBack: '<path d="M6 5v14"/><path d="M19 5 9 12l10 7z"/>',
     skipForward: '<path d="M18 5v14"/><path d="M5 5l10 7-10 7z"/>',
     skip: '<path d="m5 7 5 5-5 5M13 7l5 5-5 5"/>',
-    dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>'
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01"/>',
+    users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.6a3.5 3.5 0 0 1 0 6.8M18 14.2a6.5 6.5 0 0 1 3.5 5.8"/>'
   };
   function iconSvg(name, size) {
     const p = icons[name] || icons.info;

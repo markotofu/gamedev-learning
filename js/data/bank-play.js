@@ -216,6 +216,18 @@
       { type: 'mcq', q: "A conversation must freeze enemies too, so the game sets Time.timeScale to 0 while it runs. Which time should the typewriter use?",
         options: ["Time.unscaledDeltaTime", "Time.deltaTime", "Time.fixedDeltaTime", "Time.timeScale"], answer: 0,
         explain: "With timeScale at 0, Time.deltaTime is 0 too and the line would never type; the unscaled time keeps running." }
+    ],
+    'local-multiplayer': [
+      { type: 'mcq', q: "Which component gives each local player their own copy of the actions, paired with their own devices?",
+        options: ["PlayerInput", "PlayerInputManager", "Input System UI Input Module", "CharacterController"], answer: 0,
+        explain: "PlayerInput belongs to one player. PlayerInputManager only creates players from a prefab and can split the screen between them." },
+      { type: 'fill', q: "Two players stand 14 m apart, one above the other, with 2 m of margin and a smallest size of 5. What orthographic size does the shared camera need?", answer: ["9", "9.0"],
+        explain: "Half the height plus the margin is 7 + 2 = 9. The box has no width, so the width needs only 2 / (16 / 9), about 1.1." },
+      { type: 'mcq', q: "With Enable Split-Screen on, which property of each player's camera does PlayerInputManager set?",
+        options: ["rect, the Viewport Rect", "orthographicSize", "fieldOfView", "targetDisplay"], answer: 0,
+        explain: "Each player's camera draws into its own part of the screen, which Camera.rect gives in fractions of the screen." },
+      { type: 'tf', q: "When a player's gamepad is unplugged and plugged back in, the Input System pairs it with the same player again by itself.", answer: true,
+        explain: "PlayerInput remembers the lost device and calls OnDeviceRegained when it returns. A different gamepad is not paired with that player automatically." }
     ]
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

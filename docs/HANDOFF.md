@@ -2,6 +2,44 @@
 
 Newest first. Read the first section when resuming work.
 
+## Batch 16, part one: two players and phones (4 December 2026)
+
+Not committed: the owner commits and pushes when they ask. `main` is still 5 commits ahead of `origin/main` (the
+section below). The owner approved batch 16 (`docs/COURSE_PLAN.md`, "Batch 16: the biggest gaps") and asked to start
+with the two lessons that need no downloads. The course now has 68 lessons.
+
+- **local-multiplayer**, Two Players on One Computer (Gameplay Systems, in the new `js/data/concepts-play-extra.js`,
+  listed in `tools/content-files.json`): four ways to share a screen, PlayerInput and PlayerInputManager, two players
+  on one keyboard, a camera that frames everyone (Python sample, chart from `tools/charts/shared_camera.py`, demo
+  `shared-camera`), split screen and the layout PlayerInputManager computes (read from the Input System 1.19 source,
+  which also joins players already in the scene), a split that opens when players part, a menu per player, a gamepad
+  that disconnects, "Unrealistic on purpose". Diagram `local-players`, problem `frame-players`, glossary Split screen,
+  Control scheme, Device pairing and Hysteresis, four bank questions in `bank-play.js`, and a fourteenth goal, "Play
+  together" (`together`, with a new `users` icon in `js/core/ui.js`).
+- **touch-mobile**, Phones and Touch Screens (Shipping, after builds in `concepts-ship.js`): six ways to control a game
+  by touch, on-screen sticks and buttons (Movement Range, the three Behaviours, Use Isolated Input Actions, and the
+  default actions' Look and Attack bindings that catch touches), taps, swipes and pinches with enhanced touch, tap to
+  move, tilt, controls the size of a finger (chart from `tools/charts/touch_sizes.py`), the safe area with a SafeArea
+  script, testing without a phone, frame rate and heat, and getting onto a phone. Demo `virtual-stick` (drag the
+  stick with a finger or the mouse; `.demo-canvas.draggable` in `css/app.css`), problem `virtual-stick`, glossary Safe
+  area, Virtual stick and Touch target, four bank questions in `bank-ship.js`, and the goal "Test, measure and ship".
+- **How do I…?**: a new group, "Playing together", with `local-coop`; a new task, `touch-controls`; new ways in
+  read-input, camera-follow, game-feel and share-build (now "builds for Windows, the web and phones").
+- **Screenshots, three**, all without computer use (*17a* to *17g* in the screenshot project; notes in
+  `docs/SCREENSHOTS.md`): the split screen with PlayerInputManager, the on-screen stick in the Inspector, and the HUD
+  on a notched phone in the Device Simulator with its safe area. In captures taken while Unity was in the background,
+  the Game view drew no UI in Edit mode, so the two touch pictures were taken in Play mode.
+- **Checks**: `npm test` passes (9 suites; content 10204, problems 437, narrate 1736), `npm run test:e2e` passes 16
+  of 16, and at 375 px neither lesson scrolls sideways and their pictures load.
+
+### For next time (needs the owner)
+
+1. **Commit and push** batch 16 so far, and the 5 commits below.
+2. **Downloads for the rest of batch 16**: Netcode for GameObjects 2.11.2 with Multiplayer Play Mode 2.0.2
+   (online-multiplayer), a rigged humanoid with animations from the Asset Store (character-animation-3d), optionally
+   the Android Build Support module; and Cinemachine 3.1, which still waits.
+3. The items of the next section's list that are still open: GitHub settings, and the chart tables on phones.
+
 ## After the melee merge: missing pieces and batch 15 screenshots (4 December 2026)
 
 Committed on `main`, not pushed: `4c82c26` and its merge `c24e682` (the melee section below), `09ee369` (this
@@ -45,6 +83,8 @@ section's work), and `fa840e6` with its merge (the readability section, next).
 3. GitHub settings: Pages source to GitHub Actions, and the Node 20 actions.
 4. The chart tables above (four lessons) need to fit a phone when opened, for example by scrolling sideways in their
    own box; no owner decision needed.
+5. **Batch 16**, planned in `docs/COURSE_PLAN.md` ("Batch 16: the biggest gaps"): four lessons for local and online
+   multiplayer, phones and animated 3D characters. Approved since; see the section above.
 
 ## Easier reading for beginners (4 December 2026)
 

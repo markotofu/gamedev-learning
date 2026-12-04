@@ -1,4 +1,4 @@
-/* Shipping: debugging, version control, profiling, playtesting, builds, tests and the two capstones. Lessons for
+/* Shipping: debugging, version control, profiling, playtesting, builds, phones and touch screens, tests and the two capstones. Lessons for
  * Unity 6.4 (6000.4); see docs/COURSE_PLAN.md. */
 (function (global) {
   const MLA = (global.MLA = global.MLA || {});
@@ -980,6 +980,417 @@ Example: \`bump("1.4.2", "minor")\` returns \`"1.5.0"\`.`,
       { title: 'BuildPipeline.BuildPlayer (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/BuildPipeline.BuildPlayer.html' }
     ]
   },
+  // =====================================================================================
+  {
+    id: 'touch-mobile',
+    branch: 'ship',
+    title: 'Phones and Touch Screens',
+    short: 'Touch and phones',
+    level: 2,
+    minutes: 45,
+    prereqs: ['input-system', 'ui-basics', 'builds'],
+    softPrereqs: ['raycasts', 'profiling-performance'],
+    tags: ['touch', 'touchscreen', 'touch screen', 'mobile', 'phone', 'tablet', 'android', 'ios', 'iphone', 'on-screen stick', 'virtual joystick', 'virtual stick', 'OnScreenStick', 'OnScreenButton', 'on-screen controls', 'EnhancedTouch', 'Touch.activeTouches', 'tap', 'swipe', 'pinch', 'gesture', 'tap to move', 'tilt', 'accelerometer', 'safe area', 'Screen.safeArea', 'notch', 'Screen.dpi', 'Canvas Scaler', 'Constant Physical Size', 'Device Simulator', 'TouchSimulation', 'Unity Remote', 'targetFrameRate', 'battery', 'orientation'],
+    summary: 'A phone is played with fingers on glass. On-screen sticks and buttons feed the same actions as a gamepad, taps, swipes and pinches come from the touches themselves, and every control is sized in millimetres and kept inside the safe area. The Device Simulator tests most of it before the game reaches a phone.',
+    why: `A phone has no keys, no stick and no mouse: only a sheet of glass, and the fingers that touch it cover part of the picture. Controls made for a gamepad need a new form, every button has to fit a thumb on a screen only a few centimetres tall, and the corners and the camera cut-out hide parts of the screen. The Input System, the UI and the Device Simulator cover all of this, and a Web build lets you try the game on your own phone without installing anything new.`,
+    objectives: [
+      'Choose between an on-screen stick and buttons, tap to move, one touch anywhere, gestures, tilt and plain buttons for a given game',
+      'Add on-screen controls that feed the existing Move and Jump actions, and read taps, swipes and pinches from the touches',
+      'Size controls in millimetres with Screen.dpi, keep the HUD inside Screen.safeArea, and test in the Device Simulator before building for a phone'
+    ],
+    sections: [
+      { type: 'text', title: 'Six ways to control a game by touch', md: `Every common way to control a game by touch, with when to pick it:
+
+| Way | What the player does | Best for |
+| --- | --- | --- |
+| **An on-screen stick and buttons** | puts their thumbs on a stick and buttons drawn over the game | action games that also play with a gamepad: platformers, shooters, brawlers |
+| **Tap to move** | taps the spot to walk to, or the thing to use | strategy, point-and-click and top-down role-playing games |
+| **One touch anywhere** | taps or holds anywhere on the screen | one-button games: tap to jump, hold to fly |
+| **Swipes, drags and pinches** | draws gestures on the whole screen | runners that change lanes, puzzle pieces, maps that pan and zoom |
+| **Tilt** | turns the phone | steering, rolling a ball |
+| **Plain buttons** | taps buttons in the UI | menus, card games, turn-based games |
+
+Many games mix them: a stick to move and a swipe to dodge, or tap to move with buttons for skills. Two questions decide: how many things the player must do at once, and whether their thumbs may cover the action. Drawn controls hide part of the picture and cannot be felt under the thumb, so games designed for touch from the start often use taps and gestures instead of a stick.` },
+      { type: 'text', title: 'On-screen sticks and buttons', md: `The Input System's **On-Screen Stick** and **On-Screen Button** components turn UI elements into a pretend gamepad. Each has a **Control Path**, the control it stands in for, such as \`<Gamepad>/leftStick\` or \`<Gamepad>/buttonSouth\`, and the Input System creates one virtual Gamepad for all the on-screen controls that name one. The Move and Jump actions of [the Input System lesson](#/concept/input-system) already have gamepad bindings, so the movement script does not change at all.
+
+To make a stick:
+
+1. Add a Canvas whose Canvas Scaler is set to Scale With Screen Size, as in [the UI lesson](#/concept/ui-basics). Unity adds an Event System with it, which the on-screen controls need: they react to the same pointer events as buttons.
+2. Add a UI Image for the stick's knob at the bottom left, and add the **On-Screen Stick** component to it (Add Component > Input).
+3. Set its **Control Path** to \`<Gamepad>/leftStick\`.
+
+For a jump button, add **On-Screen Button** to a UI Button and set its Control Path to \`<Gamepad>/buttonSouth\`: it holds that gamepad button down while a finger is on it.
+
+The stick's other settings:
+
+- **Movement Range:** how far the knob may move, in canvas units. The stick reads full strength when the thumb is that far from where the stick measures from, and in between the value is the distance divided by the range. With a Canvas Scaler, a canvas unit is a different number of millimetres on every screen, as the next sections show.
+- **Behaviour:** where the stick measures from. The three choices, with when to pick each:
+  - **Relative Position With Static Origin**, the default: the stick stays where it is drawn, reads 0 wherever on the knob the thumb lands, and follows the thumb's movement from there. A safe choice for most games.
+  - **Exact Position With Static Origin:** the stick measures the thumb against its fixed centre, so a thumb that lands off the centre already moves the character. Best when one touch should push in a direction at once.
+  - **Exact Position With Dynamic Origin:** the stick starts wherever the thumb lands inside a larger circle, the **Dynamic Origin Range**. Best for phones, where the player cannot feel where the stick is: the thumb never misses it.
+- **Use Isolated Input Actions:** a PlayerInput that switches control schemes when another device is used can cancel the stick in the middle of a drag, because its touches come from the touchscreen while its values go to a gamepad. Tick this if the stick springs back to the centre while the thumb is still down.
+
+The value then passes through the gamepad stick's own deadzone, as a real stick's does: below 0.125 the game reads nothing, and from 0.925 it reads full strength.
+
+One trap in the default actions: Look is bound to \`<Pointer>/delta\` in the Touch scheme too, and a touchscreen is a pointer, so the thumb that steers the stick also turns the camera. Attack is bound to \`<Touchscreen>/primaryTouch/tap\`, so a quick tap anywhere, even on the jump button, attacks. For a game with on-screen controls, remove those two bindings and give Look and Attack controls of their own, such as a second stick on \`<Gamepad>/rightStick\` and a button on \`<Gamepad>/buttonWest\`, which the default Look and Attack actions already read.` },
+      { type: 'image', title: 'A stick and two buttons in the editor', src: 'assets/images/unity/touch-mobile-on-screen-stick.png', alt: 'The Unity editor in Play mode: the Hierarchy shows a Canvas with a Safe Area panel holding Stick Base, Stick, Jump Button and Attack Button; the Game view shows a blue capsule on a path, a white stick at the bottom left and round Attack and Jump buttons at the bottom right; the Inspector shows the Stick with On-Screen Stick set to a Movement Range of 120, the Control Path Left Stick [Gamepad] and the Behaviour Relative Position With Static Origin', after: `The knob, Stick, is the UI Image with On-Screen Stick. Its Control Path, \`<Gamepad>/leftStick\`, shows as Left Stick [Gamepad], and its Movement Range is raised from the default 50 to 120, for the reason given in *How far the thumb moves*, below. Stick Base, the ring around it, only shows how far the knob can go: its Raycast Target is off, so it catches no touches. The Jump Button has On-Screen Button with \`<Gamepad>/buttonSouth\`, and the Attack Button with \`<Gamepad>/buttonWest\`. All of them sit in a Safe Area panel, covered further down. The picture was taken in Play mode, which adds DontDestroyOnLoad to the Hierarchy, and the Canvas Renderer and Image are folded to leave room.` },
+      { type: 'demo', title: 'Drag the stick', demo: 'virtual-stick' },
+      { type: 'code', title: 'How far the thumb moves', md: `The on-screen stick followed by the gamepad deadzone, on a 6.1-inch phone held sideways: 1179 pixels tall at 460 dots per inch, which is 65 mm. With a Canvas Scaler matched to 1080 units of height, a canvas unit is 65 / 1080 of a millimetre.`, code: `import math
+
+def on_screen_stick(dx, dy, movement_range):
+    # OnScreenStick: how far the thumb is from where it landed, at most the Movement Range, divided by it
+    length = math.hypot(dx, dy)
+    if length > movement_range:
+        dx, dy = dx * movement_range / length, dy * movement_range / length
+    return dx / movement_range, dy / movement_range
+
+def stick_deadzone(x, y, low=0.125, high=0.925):
+    # the Stick Deadzone processor on <Gamepad>/leftStick, with the Input System's default min and max
+    length = math.hypot(x, y)
+    if length < low:
+        return 0.0, 0.0
+    new_length = 1.0 if length > high else (length - low) / (high - low)
+    return x * new_length / length, y * new_length / length
+
+# a 6.1-inch phone held sideways: 1179 pixels tall at 460 dpi, and a Canvas Scaler matched to 1080 units of height
+mm_per_unit = 1179 / 460 * 25.4 / 1080
+
+for movement_range in [50, 120]:
+    print(f"Movement Range {movement_range}:")
+    for moved in [5, 10, 25, 45, 60]:
+        x, y = stick_deadzone(*on_screen_stick(moved, 0, movement_range))
+        print(f"  thumb {moved:2d} units ({moved * mm_per_unit:.1f} mm) from where it landed: Move reads {x:.2f}")
+    full = 0.925 * movement_range
+    print(f"  full speed after {full:.1f} units, {full * mm_per_unit:.1f} mm of thumb travel")`, after: `With the default range the whole stick fits in less than 3 mm of thumb movement: a slow walk needs a movement of about a millimetre, and the smallest wobble swings the character from a walk to a run. A range of 120 spreads the same control over 6.7 mm. The right range depends on the game and the screen, so try it on a real phone: if the character reaches full speed before the thumb has really moved, raise the Movement Range. On a tablet 158 mm tall, the same canvas units are more than twice as large.`, predict: { type: 'mcq', q: 'With the default Movement Range of 50, how far does the thumb move on this phone before the character runs at full speed?', options: ['About 3 mm', 'About 7 mm', 'About 15 mm', 'About 46 mm'], answer: 0, explain: 'Full speed comes at 0.925 of the range, 46.25 units, and each unit is 0.06 mm on this phone: 2.8 mm.', expect: ['full speed after 46.2 units, 2.8 mm of thumb travel'] } },
+      { type: 'text', title: 'Taps, swipes and pinches', md: `Gestures come from the touches themselves. Two ways to read them, with when to pick each:
+
+- **Actions bound to the touchscreen**, such as \`<Touchscreen>/primaryTouch/press\` and \`<Touchscreen>/primaryTouch/position\`, or \`<Pointer>/press\` and \`<Pointer>/position\`, which a mouse drives too. Best for one finger: a tap to jump, a hold to charge. The Input System counts a touch as a tap when it lasts at most 0.2 s and moves at most 5 pixels.
+- **Enhanced touch**, for several fingers at once. Call \`EnhancedTouchSupport.Enable()\`, for example in OnEnable, then read \`Touch.activeTouches\` every frame: one entry for each finger touching the screen, and for each finger that lifted this frame. Each has its \`phase\` (Began, Moved, Stationary, Ended or Canceled), \`screenPosition\`, \`startScreenPosition\`, \`delta\` since the last frame, and its \`startTime\` and \`time\` in seconds. Without the Enable call, \`Touch.activeTouches\` throws an InvalidOperationException.
+
+Every gesture is a rule about those numbers:
+
+| Gesture | The rule | Typical use |
+| --- | --- | --- |
+| **Tap** | the finger lifts quickly and has hardly moved | select, jump, shoot |
+| **Hold** | the finger stays down without moving | charge an attack, open a menu |
+| **Swipe** | the finger travels far in a short time | dodge, change lanes, slash |
+| **Drag** | the finger moves while it is down, more slowly | move a piece, aim, pan a map |
+| **Pinch** | two fingers move apart or together | zoom |
+| **Twist** | two fingers turn around each other | turn a map or a piece |
+
+Measure distances in millimetres, not pixels. \`Screen.dpi\` gives the screen's dots per inch, and there are 25.4 mm in an inch. Screen.dpi returns 0 when the screen does not report it, so keep a fallback value; on Android it is the nearest of a few standard densities, close but not exact.` },
+      { type: 'code', title: 'Tap, hold or swipe', md: `Five touches, each with where it started and ended in pixels and how long the finger was down, sorted by rules in millimetres: under 2 mm is a tap or a hold, and 10 mm or more within half a second is a swipe. The same five touches on a phone of 460 dpi and on a screen of 96 dpi.`, code: `import math
+
+def gesture(start, end, seconds, dpi):
+    dx, dy = end[0] - start[0], end[1] - start[1]
+    moved_mm = math.hypot(dx, dy) / dpi * 25.4         # pixels to millimetres
+    if moved_mm < 2:                                   # the finger stayed put
+        return 'tap' if seconds <= 0.2 else 'hold'
+    if moved_mm >= 10 and seconds <= 0.5:              # far and fast: a swipe
+        if abs(dx) > abs(dy):
+            return 'swipe right' if dx > 0 else 'swipe left'
+        return 'swipe up' if dy > 0 else 'swipe down'
+    return 'drag'                                      # anything else: a slow or short move
+
+touches = [                      # (start, end) in pixels, and how long the finger was down
+    ((500, 300), (503, 302), 0.12),
+    ((500, 300), (500, 301), 0.80),
+    ((500, 300), (720, 330), 0.18),
+    ((500, 300), (540, 300), 0.15),
+    ((500, 300), (900, 300), 1.20),
+]
+for dpi in [460, 96]:
+    print(f"{dpi} dpi:", ', '.join(gesture(s, e, t, dpi) for s, e, t in touches))
+print(f"The Input System's tap radius, 5 pixels: {5 / 460 * 25.4:.2f} mm at 460 dpi, {5 / 96 * 25.4:.2f} mm at 96 dpi")`, after: `Written in millimetres, the rules treat a thumb's flick the same on every screen. Written in pixels, the 40-pixel move would be a swipe on one screen and a slip of the finger on the other. The last line shows that the Input System's default tap radius of 5 pixels is strict on a phone, under 0.3 mm; you can raise it as **Tap Radius** in Edit > Project Settings > Input System Package > Settings. The thresholds here, 2 mm, 10 mm and half a second, are starting points to tune in playtests, like every number that decides how a game feels.`, predict: { type: 'mcq', q: 'The fourth touch moves 40 pixels to the right in 0.15 s. What is it on each screen?', options: ['A drag on the phone, a swipe right on the 96-dpi screen', 'A swipe right on both', 'A tap on both', 'A swipe right on the phone, a drag on the 96-dpi screen'], answer: 0, explain: '40 pixels is 2.2 mm at 460 dpi, too far for a tap and too short for a swipe, but 10.6 mm at 96 dpi, a full swipe.', expect: ['460 dpi: tap, hold, swipe right, drag, drag', '96 dpi: tap, hold, swipe right, swipe right, drag'] } },
+      { type: 'code', title: 'Swipes and a pinch to zoom', lang: 'csharp', run: false, md: `The same rules in Unity, with enhanced touch: a swipe when one finger lifts, and a pinch that zooms an orthographic camera while two fingers are down. The alias on the third line picks the Input System's Touch over the older UnityEngine.Touch of the same name.`, code: `// TouchGestures.cs: swipes with one finger, pinch to zoom with two
+using UnityEngine;
+using UnityEngine.InputSystem.EnhancedTouch;
+using Touch = UnityEngine.InputSystem.EnhancedTouch.Touch;
+using TouchPhase = UnityEngine.InputSystem.TouchPhase;
+
+public class TouchGestures : MonoBehaviour
+{
+    public Camera cam;                                   // an orthographic camera
+    public float minSize = 3f, maxSize = 12f;
+
+    void OnEnable() { EnhancedTouchSupport.Enable(); }
+    void OnDisable() { EnhancedTouchSupport.Disable(); }
+
+    void Update()
+    {
+        var touches = Touch.activeTouches;
+        if (touches.Count == 1 && touches[0].phase == TouchPhase.Ended) CheckSwipe(touches[0]);
+        else if (touches.Count == 2) Pinch(touches[0], touches[1]);
+    }
+
+    static float Millimetres(float pixels)
+    {
+        float dpi = Screen.dpi > 0 ? Screen.dpi : 160f;  // Screen.dpi is 0 when the screen does not say
+        return pixels / dpi * 25.4f;
+    }
+
+    void CheckSwipe(Touch t)
+    {
+        Vector2 moved = t.screenPosition - t.startScreenPosition;
+        double seconds = t.time - t.startTime;
+        if (Millimetres(moved.magnitude) < 10f || seconds > 0.5) return;   // too short or too slow
+        if (Mathf.Abs(moved.x) > Mathf.Abs(moved.y))
+            Debug.Log(moved.x > 0 ? "swipe right" : "swipe left");
+        else
+            Debug.Log(moved.y > 0 ? "swipe up" : "swipe down");
+    }
+
+    void Pinch(Touch a, Touch b)
+    {
+        float now = Vector2.Distance(a.screenPosition, b.screenPosition);
+        float before = Vector2.Distance(a.screenPosition - a.delta, b.screenPosition - b.delta);
+        if (now < 1f || before < 1f) return;
+        // fingers twice as far apart: half the size, so the world looks twice as big
+        cam.orthographicSize = Mathf.Clamp(cam.orthographicSize * before / now, minSize, maxSize);
+    }
+}`, after: `The pinch compares the distance between the two fingers now with the distance one frame ago, found by taking each finger's delta away. A ratio, unlike a difference, zooms by the same amount on every screen size. A perspective camera would change its fieldOfView, or move closer, instead of the orthographic size.` },
+      { type: 'text', title: 'Tap to move', md: `In strategy and role-playing games the player taps where the character should go. The tap's position becomes a ray into the world, as in [the raycasts lesson](#/concept/raycasts), and the point the ray hits becomes the destination of a NavMeshAgent, as in [the NavMesh lesson](#/concept/navmesh), which finds the way around walls.
+
+A tap on a button must not also send the character to the spot under the button. Two ways to keep them apart, with when to pick each:
+
+- **A catcher behind the HUD:** a transparent UI Image that fills the screen, placed first in the Canvas so that everything else is drawn over it, with a script that handles the tap. The Event System gives each tap to the topmost UI element under the finger, so taps on buttons never reach the catcher, and every other tap does. Best in most games: no checks in your code, and the mouse does the same in the editor.
+- **Ask the Event System:** \`EventSystem.current.IsPointerOverGameObject(touchId)\` says whether a touch is over the UI. With the Input System, it answers from the last UI update, which may be the previous frame, so a touch that has just begun can get the wrong answer, and calling it from an action's callback only logs a warning. Use it for checks during a drag rather than at the first touch.` },
+      { type: 'code', title: 'A tap catcher that moves the hero', lang: 'csharp', run: false, md: `On the catcher Image. An Image whose colour has an alpha of 0 is invisible but still catches touches, as long as Raycast Target stays ticked.`, code: `// TapToMove.cs: on a transparent Image that fills the screen, first in the Canvas, under the HUD
+using UnityEngine;
+using UnityEngine.AI;
+using UnityEngine.EventSystems;
+
+public class TapToMove : MonoBehaviour, IPointerClickHandler
+{
+    public NavMeshAgent player;
+    public Camera cam;
+    public LayerMask ground;
+
+    // Called only for taps (and mouse clicks) that no button above this image took
+    public void OnPointerClick(PointerEventData eventData)
+    {
+        Ray ray = cam.ScreenPointToRay(eventData.position);
+        if (Physics.Raycast(ray, out RaycastHit hit, 200f, ground))
+            player.SetDestination(hit.point);
+    }
+}`, after: `OnPointerClick arrives when the finger lifts over the same object it went down on, so a drag that ends elsewhere does not move the hero. For a tap that should act on things rather than ground, such as a chest or an enemy, raycast against their layer first, and choose the nearest one within a few millimetres of the touch instead of only the exact one under it.` },
+      { type: 'text', title: 'Tilt', md: `A phone measures how it is held. The **Accelerometer** reports the acceleration it feels in multiples of gravity: lying still, it reads about 1 in total, all of it straight down, and tilting the phone to one side moves part of that into x. Tilted 30 degrees to the right, x reads about 0.5. With the Input System's Compensate Orientation setting, which is on by default, x is the screen's left and right whichever way the phone is held.
+
+Sensors are switched off at the start, to save battery, so turn on the one you use:
+
+\`\`\`csharp
+// TiltSteer.cs: steering from -1 to 1 by tilting the phone
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class TiltSteer : MonoBehaviour
+{
+    public float steer;
+
+    void OnEnable()
+    {
+        if (Accelerometer.current != null) InputSystem.EnableDevice(Accelerometer.current);
+    }
+
+    void OnDisable()
+    {
+        if (Accelerometer.current != null) InputSystem.DisableDevice(Accelerometer.current);
+    }
+
+    void Update()
+    {
+        if (Accelerometer.current == null) { steer = 0f; return; }    // no sensor, as in the editor
+        Vector3 g = Accelerometer.current.acceleration.ReadValue();
+        steer = Mathf.Clamp(g.x * 2f, -1f, 1f);                         // full steering at 30 degrees
+    }
+}
+\`\`\`
+
+The **GravitySensor** gives the direction of gravity alone, without the phone's own shaking, and the **Gyroscope** how fast it turns. Tilt is hard to play while lying down or on a moving bus, so offer a stick or buttons as well. The editor usually has no accelerometer: test tilt on a phone, or with the Unity Remote app described below.` },
+      { type: 'text', title: 'Controls the size of a finger', md: `A fingertip covers several millimetres of glass, and hides what it presses. Apple's guidelines give 44 by 44 points as the default size of a control on iPhone and iPad, 28 at the very least, with about 12 points of space between controls. Android's ask for at least 48 by 48 dp. A dp is about one pixel at 160 dots per inch, so 48 dp is about 7.6 mm, and 44 points come to a similar size on an iPhone. Those are sizes for buttons pressed while looking at them; the controls of an action game, pressed fast and without looking, deserve more room.
+
+A size in millimetres becomes pixels with the screen's density:
+
+$$ pixels = mm × dpi / 25.4 $$
+:::where
+pixels — the size on the screen, in pixels
+mm — the size you want, in millimetres
+dpi — the screen's dots per inch, from Screen.dpi
+25.4 — millimetres in an inch
+:::
+
+The Canvas Scaler's three UI Scale Modes, and what each means for a finger:
+
+- **Constant Pixel Size:** every element is as many pixels as you set. On a sharp phone a 100-pixel button is about 5 mm.
+- **Scale With Screen Size:** the layout keeps its proportions, as in [the UI lesson](#/concept/ui-basics), so a button is always the same fraction of the screen, and its size in millimetres follows the size of the screen.
+- **Constant Physical Size:** sizes are in a physical unit such as millimetres or points, converted with Screen.dpi; when the screen does not report one, the **Fallback Screen DPI** of 96 is used. Best when controls must stay finger-sized on every screen, though the layout no longer stretches with the screen.
+
+A good habit: keep Scale With Screen Size for the layout, and check every control's size in millimetres on the smallest screen you support.` },
+      { type: 'chart', title: 'One button on five screens', md: `A button 100 units wide on a Canvas with a 1920 × 1080 Reference Resolution, on five screens held sideways, in millimetres. The dashed line is Android's 48 dp.`, chart: { kind: 'bar', x: ['24-inch monitor', '14-inch laptop', '10.9-inch tablet', '6.1-inch phone', '5.4-inch phone'], series: [{ name: 'Constant Pixel Size, 100 pixels', y: [27.7, 15.7, 9.6, 5.5, 5.3] }, { name: 'Scale With Screen Size, Match 1', y: [27.7, 17.5, 14.6, 6.0, 5.3] }], xLabel: 'Screen', yLabel: 'Button width (mm)', yMin: 0, hlines: [{ y: 7.6, label: '48 dp' }] }, after: `A button that is a comfortable 28 mm on the monitor where the game was made shrinks to 5 or 6 mm on a phone in both modes, below Android's 7.6 mm. Scale With Screen Size helps on the tablet, but a phone held sideways is simply short: its 1080 units of height are squeezed into 57 to 65 mm. To reach 7.6 mm a control needs 127 units on the 6.1-inch phone and 143 on the 5.4-inch one, at this reference resolution. Numbers from tools/charts/touch_sizes.py.` },
+      { type: 'text', title: 'The safe area', md: `Phones are not quite rectangles. Rounded corners, the cut-out for the front camera and the bar for going home cover parts of the screen, and anything drawn there may be hidden or hard to touch. \`Screen.safeArea\` is the part that is fully usable: a Rect in pixels, measured from the bottom-left corner of the screen. It changes when the phone turns, and on a screen with nothing in the way it is the whole screen.
+
+Let the game's picture fill the whole screen, so that the world reaches the edges, but keep the HUD, the buttons and the stick inside the safe area. The usual way is one panel under the Canvas, fitted to the safe area by a small script, with everything else inside it.` },
+      { type: 'code', title: 'A HUD inside the safe area', lang: 'csharp', run: false, md: `On a panel that fills the Canvas; put the HUD's elements inside it. Anchors are fractions of the parent from (0, 0) at the bottom left to (1, 1) at the top right, the same corner Screen.safeArea starts from, so the script only divides by the screen's size.`, code: `// SafeArea.cs: on a full-screen panel under the Canvas. Put the HUD inside this panel.
+using UnityEngine;
+
+[RequireComponent(typeof(RectTransform))]
+public class SafeArea : MonoBehaviour
+{
+    RectTransform panel;
+    Rect applied;
+    Vector2Int size;
+
+    void Awake()
+    {
+        panel = GetComponent<RectTransform>();
+        Apply();
+    }
+
+    void Update()
+    {
+        // the safe area changes when the phone turns
+        if (Screen.safeArea != applied || Screen.width != size.x || Screen.height != size.y) Apply();
+    }
+
+    void Apply()
+    {
+        applied = Screen.safeArea;
+        size = new Vector2Int(Screen.width, Screen.height);
+        Vector2 min = applied.min, max = applied.max;          // pixels, from the bottom-left corner
+        panel.anchorMin = new Vector2(min.x / size.x, min.y / size.y);
+        panel.anchorMax = new Vector2(max.x / size.x, max.y / size.y);
+        panel.offsetMin = Vector2.zero;                         // the panel's edges sit on its anchors
+        panel.offsetMax = Vector2.zero;
+    }
+}`, after: `The Device Simulator draws the safe area of the phone it shows, so you can check the HUD without one. UI Toolkit measures from the top-left corner instead, so a UI Toolkit HUD has to turn the rectangle upside down before using it.` },
+      { type: 'image', title: 'The HUD on a simulated phone', src: 'assets/images/unity/touch-mobile-device-simulator.png', alt: 'The Device Simulator showing iOS Notch Device (1170x2532) turned on its side with the notch on the right: the game fills the whole screen, a yellow line marks the safe area, and the stick and the Attack and Jump buttons sit inside the line', after: `The same scene in Play mode, in the Device Simulator: the drop-down at the top left is switched from Game to Simulator, the device is iOS Notch Device, one of the generic phones and tablets that come with Unity, turned on its side with Rotate, and Safe Area draws the yellow line. SafeArea.cs has fitted the HUD's panel to that line, so the stick and the buttons keep clear of the notch and the rounded corners, while the path and the grass still reach the edges of the screen.` },
+      { type: 'text', title: 'Testing without a phone', md: `Most of a touch game can be tested in the editor. Every common way, with when to pick it:
+
+- **The Device Simulator.** In the Game view's drop-down at the top left, switch from Game to Simulator, or open **Window > General > Device Simulator**. It shows the game on a chosen phone or tablet, at its resolution, with its corners and cut-out; **Rotate** turns the device, and **Safe Area** draws a line around the safe area. In Play mode the mouse becomes one finger. Best for layouts, the safe area and simple touch. It does not simulate the phone's speed, its graphics, its gyroscope, or a second finger.
+- **Touch simulation.** \`TouchSimulation.Enable()\` in a script, or **Simulate Touch Input From Mouse or Pen** in the Options menu of the Input Debugger (**Window > Analysis > Input Debugger**), turns the mouse into a touchscreen in the ordinary Game view. Best for testing touch code, such as enhanced touch, without switching views.
+- **Unity Remote.** The Unity Remote 5 app, on a phone connected by USB, sends the phone's touches and sensors to the editor and shows the Game view on the phone at a low frame rate. Choose the phone in **Edit > Project Settings > Editor**, under Unity Remote; an Android phone needs the Android SDK on the computer and USB debugging turned on. Best for several fingers and tilt without a build. The game still runs on the computer, so it says nothing about speed.
+- **A build on the phone.** The only test of speed, heat, battery and the real feel of the controls under a thumb. Do it early, and again whenever the game grows.` },
+      { type: 'text', title: 'Frame rate, battery and heat', md: `A phone runs on a battery and has no fan. On Android and iOS, a game that leaves \`Application.targetFrameRate\` at its default of -1 renders at a fixed 30 frames per second, to save power. For 60, ask for it once, at the start:
+
+\`\`\`csharp
+void Awake()
+{
+    Application.targetFrameRate = 60;   // Android and iOS run at 30 unless asked
+}
+\`\`\`
+
+The choice, with when to pick each:
+
+- **30 frames per second:** 33.3 ms for each frame, and about half the work. Best for slow games, puzzles and long play on a battery.
+- **60:** 16.7 ms for each frame. Best for fast action, where smoother motion and a shorter wait from touch to picture matter.
+- **Switching as you go:** 60 while playing, 30 in menus and while paused.
+
+Twice the frames is about twice the work, so more battery and more heat, and a phone that gets hot slows itself down to cool off: a game that holds 60 for the first minutes can drop later. Measure on the phone with the Profiler, as in [the profiling lesson](#/concept/profiling-performance), for at least as long as a real session lasts. On the Web platform the default works differently: there, -1 renders at the display's own refresh rate.` },
+      { type: 'text', title: 'Getting it onto a phone', md: `Three ways to play the game on a real phone, with when to pick each:
+
+- **A Web build in the phone's browser.** Nothing new to install: build for the Web as in [the builds lesson](#/concept/builds), upload it, and open its address on the phone. Unity 6.4's Web platform supports Safari 15 and newer on iPhone and iPad, and Chrome 58 and newer on Android; Safari 18.2 and newer allow a web page more memory. Best for trying the game early and sharing it with testers, as long as it fits in a browser's memory.
+- **Android.** Add the **Android Build Support** module in Unity Hub, with **OpenJDK** and **Android SDK & NDK Tools**. On the phone, turn on the developer options and **USB debugging**, connect it by USB, choose it as the **Run Device** in File > Build Profiles, and press **Build And Run**: Unity builds the app, installs it and starts it. Best for testing speed and heat on a real device, and for publishing on Android.
+- **iOS.** Add the **iOS Build Support** module. Unity writes an Xcode project, and Xcode, which runs only on macOS, builds it into the app; Build And Run on a Mac also installs it on a connected iPhone. Without a Mac, Unity Build Automation can build it in the cloud.
+
+Which ways the screen may turn is set in the Player settings, under **Resolution and Presentation**: **Default Orientation** is Portrait, Portrait Upside Down, Landscape Right, Landscape Left or Auto Rotation, and with Auto Rotation, **Allowed Orientations for Auto Rotation** lists the ones the game accepts. For a game with a stick and buttons, allow both landscape orientations, so that players can hold the phone either way round.` },
+      { type: 'text', title: 'Unrealistic on purpose', md: `Touch games bend reality to make up for the glass:
+
+- **Touch areas larger than the picture.** A finger hides what it presses and lands a little off. Make each button's touch area bigger than the button drawn: put the Button on a larger, transparent Image, and draw the visible picture as its child with **Raycast Target** unticked, so that the picture never takes the touch itself.
+- **A stick that comes to the thumb.** A real stick stays where it is built. Exact Position With Dynamic Origin puts the stick wherever the thumb lands, so the player never misses it.
+- **Taps that find what you meant.** Instead of only the object exactly under the finger, pick the nearest thing that can be tapped within a few millimetres of it.
+- **Aim that helps.** A thumb on glass aims less precisely than a mouse. Aim assist, as in [the aiming lesson](#/concept/trig-aiming), pulls the aim towards targets, and some mobile shooters fire by themselves while the crosshair is on an enemy.
+- **Gestures with generous rules.** A swipe 30 degrees off its direction still counts, because the larger of the two movements decides, and a tap may slide a little.` },
+      { type: 'check', question: { type: 'tf', q: 'An On-Screen Stick with the Control Path `<Gamepad>/leftStick` moves the character through the same Move action as a real gamepad, with no change to the movement script.', answer: true, explain: 'The on-screen controls create a virtual Gamepad, and Move already has a binding to its left stick. The value even passes through the same stick deadzone.' } }
+    ],
+    when: `- Use an on-screen stick and buttons for action games that also play with a gamepad, tap to move for strategy and role-playing games, one touch anywhere for one-button games, gestures for runners, puzzles and maps, tilt for steering, and plain buttons for menus and turn-based games.
+- Use Exact Position With Dynamic Origin when the player cannot look at the stick, and Relative Position With Static Origin when it should stay where it is drawn.
+- Read one finger through actions, and several fingers, swipes and pinches through enhanced touch.
+- Test layouts and the safe area in the Device Simulator, touch code with touch simulation, several fingers and tilt with Unity Remote, and speed and heat in a build on a phone.`,
+    pitfalls: `- A Movement Range left at 50, which on a phone puts the whole stick inside 3 mm of thumb travel.
+- The default actions' Look and Attack bindings for touch, which turn the camera with the stick's thumb and attack on every tap.
+- Buttons sized in pixels, or checked only on a monitor, which shrink to about 5 mm on a phone.
+- A HUD outside Screen.safeArea, under the camera cut-out or the rounded corners.
+- Thresholds for taps and swipes in pixels, which mean less than a millimetre on a sharp phone.
+- Reading Touch.activeTouches without calling EnhancedTouchSupport.Enable(), which throws an exception.
+- Dividing by Screen.dpi without a fallback, when it returns 0.
+- A tap on a button that also sends the character to the spot under it.
+- Judging speed in the editor: the Device Simulator does not simulate the phone's performance.`,
+    takeaways: [
+      'On-Screen Stick and On-Screen Button feed a virtual gamepad, so the existing Move and Jump actions work unchanged.',
+      'Movement Range is in canvas units: on a phone held sideways, the default 50 is under 3 mm of thumb travel.',
+      'Read several fingers with EnhancedTouchSupport.Enable() and Touch.activeTouches, and measure gestures in millimetres with Screen.dpi.',
+      'Size controls in millimetres, at least about 7.6 mm (48 dp), and keep the HUD inside Screen.safeArea.',
+      'Test layouts in the Device Simulator and speed only on a phone; Android and iOS run at 30 frames per second unless the game asks for more.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'A game moves its hero with the Move action, which has a binding to `<Gamepad>/leftStick`. What does a touch version need?', options: ['An On-Screen Stick with the Control Path `<Gamepad>/leftStick`, and no change to the movement script', 'A new movement script that reads Touch.activeTouches', 'A second Move action bound to `<Touchscreen>/primaryTouch/position`', 'The Touch control scheme selected in the movement script'], answer: 0, explain: 'The on-screen controls create a virtual Gamepad, so the existing binding to its left stick picks the stick up.' },
+      { type: 'fill', q: 'A phone held sideways is 60 mm tall, and the Canvas Scaler matches 1080 units of height. How many millimetres from where it landed must the thumb move to reach the edge of a Movement Range of 90 units?', answer: ['5', '5.0'], display: '5', explain: 'Each unit is 60 / 1080 mm, so 90 units are 90 × 60 / 1080 = 5 mm. Full speed comes a little earlier, at 0.925 of that: 4.6 mm.' },
+      { type: 'mcq', q: 'Players cannot see the stick under their thumb, and keep missing it. Which Behaviour helps?', options: ['Exact Position With Dynamic Origin', 'Relative Position With Static Origin', 'Exact Position With Static Origin', 'Use Isolated Input Actions'], answer: 0, explain: 'With a dynamic origin, the stick starts wherever the thumb lands inside the Dynamic Origin Range, so there is nothing to miss.' },
+      { type: 'tf', q: 'Screen.safeArea is measured from the top-left corner of the screen, so a uGUI panel has to turn it upside down before setting its anchors.', answer: false, explain: 'It is measured in pixels from the bottom-left corner, the same corner a RectTransform\'s anchors start from, so dividing by the screen\'s width and height is enough. UI Toolkit, which measures from the top, is the one that needs it turned over.' },
+      { type: 'mcq', q: 'An Android game leaves Application.targetFrameRate at -1. How fast does it render on the phone?', options: ['30 frames per second', 'At the display\'s refresh rate, often 60 or more', 'As fast as the phone can', '24 frames per second'], answer: 0, explain: 'On Android and iOS the default renders at a fixed 30 frames per second to save power. Set targetFrameRate to 60 to ask for more.' },
+      { type: 'order', q: 'Put the steps of an on-screen stick that moves the hero in order.', items: ['Add a Canvas with a Canvas Scaler, and the Event System that comes with it', 'Add a UI Image at the bottom left for the knob', 'Add the On-Screen Stick component to the Image', 'Set its Control Path to `<Gamepad>/leftStick`', 'Raise the Movement Range until the stick feels right on a real phone'], explain: 'The stick needs the Canvas and the Event System for its pointer events, and the Control Path decides which gamepad control it feeds. The range can only be judged under a real thumb.' }
+    ],
+    problems: [
+      {
+        id: 'virtual-stick',
+        title: 'The Virtual Stick',
+        difficulty: 'medium',
+        prompt: `Write \`virtual_stick(landed, thumb, movement_range)\`: what Move reads from an On-Screen Stick set to Relative Position With Static Origin, after the gamepad stick's deadzone. \`landed\` is where the thumb first touched and \`thumb\` where it is now, both \`(x, y)\` in canvas units.
+
+1. The offset is \`thumb - landed\`. If it is longer than \`movement_range\`, shorten it to exactly \`movement_range\`, in the same direction.
+2. Divide it by \`movement_range\`: the raw value, at most 1 long.
+3. Apply the stick deadzone, min 0.125 and max 0.925, to its length. Below 0.125 the result is \`(0.0, 0.0)\`; above 0.925 the length becomes 1; in between it becomes \`(length - 0.125) / 0.8\`. The direction never changes.
+4. Return \`(x, y)\` with each part rounded to 3 decimals.
+
+Example: \`virtual_stick((100, 100), (125, 100), 50)\` returns \`(0.469, 0.0)\`: the raw value is 0.5 long, and (0.5 - 0.125) / 0.8 = 0.46875.`,
+        starter: `def virtual_stick(landed, thumb, movement_range):
+    x = (thumb[0] - landed[0]) / movement_range     # no limit: a long drag gives more than 1
+    y = (thumb[1] - landed[1]) / movement_range
+    return (round(x, 3), round(y, 3))               # and no deadzone yet`,
+        solution: `import math
+
+def virtual_stick(landed, thumb, movement_range):
+    dx = thumb[0] - landed[0]
+    dy = thumb[1] - landed[1]
+    length = math.hypot(dx, dy)
+    if length > movement_range:                  # the knob stops at the edge of its range
+        dx, dy = dx * movement_range / length, dy * movement_range / length
+    x, y = dx / movement_range, dy / movement_range
+    raw = math.hypot(x, y)
+    if raw < 0.125:                              # inside the deadzone
+        return (0.0, 0.0)
+    new = 1.0 if raw > 0.925 else (raw - 0.125) / (0.925 - 0.125)
+    return (round(x * new / raw, 3), round(y * new / raw, 3))`,
+        hints: ['Shorten the offset only when it is longer than the range: multiply both parts by movement_range / length, which keeps the direction.', 'The deadzone works on the length of the raw value, not on x and y separately: find the new length, then scale x and y by new / raw.', 'Check the deadzone before dividing by the raw length, so that a thumb that has not moved never divides by zero.'],
+        explain: `This is OnScreenStick.MoveStick followed by the Stick Deadzone processor on the gamepad's left stick, the path every value of an on-screen stick takes before Move reads it. The clamp stops the knob at the edge of its range, and the deadzone then turns lengths from 0.125 to 0.925 into 0 to 1 without changing the direction, as on a real gamepad. In a game, Movement Range is the number to tune: its canvas units become millimetres under the thumb.`,
+        tests: [
+          { call: 'virtual_stick((100, 100), (127, 100), 50)', expect: '(0.519, 0.0)' },
+          { call: 'virtual_stick((100, 100), (103, 104), 50)', expect: '(0.0, 0.0)' },
+          { call: 'virtual_stick((0, 0), (0, -200), 50)', expect: '(0.0, -1.0)' },
+          { name: 'a diagonal inside the range', call: 'virtual_stick((0, 0), (30, 40), 110)', expect: '(0.247, 0.33)', hidden: true },
+          { name: 'just past the deadzone max', call: 'virtual_stick((10, 10), (10, 57), 50)', expect: '(0.0, 1.0)', hidden: true },
+          { name: 'to the left with a larger range', call: 'virtual_stick((500, 200), (430, 200), 120)', expect: '(-0.573, 0.0)', hidden: true },
+          { name: 'a long diagonal drag', call: 'virtual_stick((0, 0), (-90, 90), 100)', expect: '(-0.707, 0.707)', hidden: true },
+          { name: 'just outside the deadzone', call: 'virtual_stick((40, 60), (40, 64), 30)', expect: '(0.0, 0.01)', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'On-screen controls (Input System 1.19 manual)', url: 'https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/OnScreen.html' },
+      { title: 'Touch support, with enhanced touch and touch simulation (Input System 1.19 manual)', url: 'https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/Touch.html' },
+      { title: 'Sensors (Input System 1.19 manual)', url: 'https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/Sensors.html' },
+      { title: 'Screen.safeArea (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Screen-safeArea.html' },
+      { title: 'Screen.dpi (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Screen-dpi.html' },
+      { title: 'Application.targetFrameRate (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Application-targetFrameRate.html' },
+      { title: 'The Device Simulator (Unity manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/device-simulator-introduction.html' },
+      { title: 'The Canvas Scaler (Unity UI 2.0 manual)', url: 'https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/script-CanvasScaler.html' },
+      { title: 'Unity Remote (Unity manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/UnityRemote5.html' },
+      { title: 'Getting started with Android (Unity manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/android-getting-started.html' },
+      { title: 'Accessibility: control sizes (Apple Human Interface Guidelines)', url: 'https://developer.apple.com/design/human-interface-guidelines/accessibility' },
+      { title: 'Make apps more accessible: touch target sizes (Android developers)', url: 'https://developer.android.com/guide/topics/ui/accessibility/apps' }
+    ]
+  },
+
   // =====================================================================================
   {
     id: 'unity-tests',

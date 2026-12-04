@@ -43,7 +43,7 @@ K capstone checkpoints.
 The colours are ML Atlas's, already checked for contrast in all six themes. A branch is added when its first lesson
 is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a recommended prerequisite (`softPrereqs`).
 
-## Lessons (66)
+## Lessons (68)
 
 ### Start Here
 
@@ -125,6 +125,7 @@ is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a reco
 | pathfinding-astar | A* Pathfinding on a Grid | 3 | enemy-state-machines | Open and closed sets, heuristics, rebuilding the path | W, D, C, CS |
 | procedural-maps | Procedural Maps: Caves, Rooms and Noise | 2 | randomness, cs-collections, prefabs; soft: sprites-tilemaps | Random walks, cellular automata, rooms and corridors, noise, hand-made chunks; flood-fill checks; a Tilemap generator | D, Pr |
 | navmesh | NavMesh Navigation | 2 | colliders-triggers, enemy-state-machines; soft: pathfinding-astar | NavMeshSurface, NavMeshAgent, obstacles (AI Navigation package) | S |
+| local-multiplayer | Two Players on One Computer | 2 | character-controller, cameras-cinemachine, prefabs; soft: ui-basics | A shared camera, a fixed split, a split that opens as players part, taking turns; PlayerInputManager and one PlayerInput per player, two players on one keyboard, a camera that frames everyone (by script or a CinemachineTargetGroup), Camera.rect, a menu per player, gamepads that disconnect | Dg, D, C, S, Pr |
 
 ### Graphics
 
@@ -146,6 +147,7 @@ is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a reco
 | profiling-performance | Profiling and Performance | 2 | debugging | The Profiler, frame budgets, garbage collection, object pooling | S, C, W (L), DS |
 | playtesting-telemetry | Playtesting with Numbers | 2 | debugging; soft: game-state-saving | Logging play sessions and reading them with pandas | DS, C, Pr |
 | builds | Builds for Each Platform | 2 | scenes | Build Profiles, Windows and Web builds, the settings that matter | S |
+| touch-mobile | Phones and Touch Screens | 2 | input-system, ui-basics, builds; soft: raycasts, profiling-performance | Six ways to control a game by touch: on-screen sticks and buttons, tap to move, one touch anywhere, swipes and pinches, tilt; finger-sized controls from Screen.dpi; the safe area; the Device Simulator, touch simulation and Unity Remote; 30 or 60 frames per second; a Web build in the phone's browser, Android or iOS | D, T, C, S, Pr |
 | unity-tests | Tests with the Unity Test Framework | 3 | debugging, cs-classes | Edit Mode and Play Mode tests for game rules | S |
 | industry-practices | Industry Practices: How Game Teams Work | 2 | version-control, builds; soft: playtesting-telemetry, unity-tests | Production phases, prototypes and greyboxes, scope and estimates, folders and naming, reviews and CI, bug reports | Dg, Pr |
 | capstone-platformer | Capstone: A 2D Platformer | 3 | character-controller, physics-2d, sprites-tilemaps, ui-basics, game-state-saving, enemy-state-machines, builds | Movement, collisions, enemies, UI, saving, a build | K, P |
@@ -239,6 +241,137 @@ Goals: `dialogue-system` joins "Add menus, dialogue, items and saving" after ui-
 goals. How do I…? gains a `dialogue` task (42 in all), and sword-swing, hitboxes, health-damage, iframes-knockback,
 interact, timers, animations and game-feel link the new sections.
 
+## Batch 16: the biggest gaps (approved on 4 December 2026)
+
+Status (4 December 2026): local-multiplayer and touch-mobile are written, with their demos, diagram, charts, editor
+screenshots, glossary terms, bank questions, goals and How do I…? tasks, and pass every check; the course has 68
+lessons. character-animation-3d and online-multiplayer come next; their pictures, and the editor check of the online
+lesson's scripts, need the downloads listed under "Screenshots, and what needs the owner's OK".
+
+On 4 December 2026 the owner asked what kinds of games the 66 lessons let a learner make, then asked for a plan for the
+biggest gaps. Three kinds of game that beginners often want are out of reach: games played with friends, games for
+phones, and 3D games whose character walks and runs with animations that match its movement. Four lessons would fill
+them. Each follows "How each lesson is built" above: a Python sample whose numbers come from a real run, predict-first
+questions, C# checked against the 6.4 scripting reference and the package sources, every common approach with when to
+pick it, an "Unrealistic on purpose" section, a quiz of six, a practice problem with hidden tests, four bank questions
+and three or four glossary terms.
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| local-multiplayer | Two Players on One Computer | 2 | character-controller, cameras-cinemachine, prefabs; soft: ui-basics | Shared screen, split screen, a split that opens as players part, hot seat; joining with PlayerInputManager, one PlayerInput per player, two players on one keyboard, a camera that frames everyone, Camera.rect, a menu per player, gamepads that disconnect | Dg, D, C, S, Pr |
+| touch-mobile | Phones and Touch Screens | 2 | input-system, ui-basics, builds; soft: raycasts, profiling-performance | On-screen sticks and buttons, tap to move, swipes and pinches, tilt; finger-sized targets from Screen.dpi; the safe area; the Device Simulator; 30 or 60 frames per second; a Web build in the phone's browser, Android or iOS | D, T, C, S, Pr |
+| character-animation-3d | Animated 3D Characters | 2 | animation-animator, character-controller, assets-import; soft: rotations-quaternions | Where characters come from, Humanoid or Generic rigs, retargeting, blend trees by speed and direction, matching playback to movement so feet do not slide, in-place animation or root motion, layers and Avatar Masks, look-at and foot IK | Dg, D, C, S, Pr |
+| online-multiplayer | Online Multiplayer: How It Works | 3 | local-multiplayer, cs-events, game-state-saving; soft: profiling-performance | Latency, packet loss and bandwidth; authority; host, dedicated server and relay; state, events or inputs only; interpolation, prediction and reconciliation, lag compensation; Netcode for GameObjects 2.11, Multiplayer Play Mode, the Multiplayer Center | Dg, W, D, C, S, Pr |
+
+These prerequisites were tried on the lesson graph with the four lessons added as stubs: no cycles, and every
+recommended prerequisite sits earlier in the tree, as the content test requires. character-controller is a required
+prerequisite of local-multiplayer, not a recommended one, because at the same depth it would fail that test.
+
+### What each lesson covers
+
+- **local-multiplayer** (Gameplay Systems, 2D and 3D). Four ways to share one game, each with when to pick it: one
+  camera that frames everyone, a fixed split screen, a split that opens only when players move apart, and taking
+  turns on one device (playing over a network is online-multiplayer). Joining: PlayerInputManager's three join
+  behaviours (Join Players When Button Is Pressed, Join Players When Join Action Is Triggered, and Join Players
+  Manually, for players made by script with `PlayerInput.Instantiate` and a device); Max Player Count; a Player Prefab
+  with one PlayerInput each, paired to its own devices; two control schemes so two players can share a keyboard. A
+  camera that frames everyone, made by a script (Python sample: the orthographic size that frames every player with a
+  margin, at the screen's aspect ratio, and the distance at which a split screen takes over; chart from
+  `tools/charts/shared_camera.py`) or by Cinemachine (a CinemachineTargetGroup with Group Framing, checked against the
+  Cinemachine 3.1 documentation when written). Split screen with Enable Split-Screen and `PlayerInput.camera`, or
+  `Camera.rect` by hand, with the rectangles for one to four players. A menu each player navigates with
+  MultiplayerEventSystem and its Player Root. A gamepad that disconnects pauses its player (`onDeviceLost`,
+  `onDeviceRegained`). Unrealistic on purpose: invisible walls at the shared camera's edges, catch-up help
+  (balance-curves), friendly fire off. Demo `shared-camera`: drag two players apart and watch the camera widen, then
+  split. Diagram `local-players`. Problem: `frame-players`. How do I…?: a new task, "Two players on one computer";
+  camera-follow and read-input link to it.
+- **touch-mobile** (Shipping, 2D and 3D). Five ways to control a game by touch, with when to pick each: an on-screen
+  stick and buttons (OnScreenStick and OnScreenButton report as gamepad controls, so the Move action and its code stay
+  the same; the stick's three modes: Relative Position With Static Origin, Exact Position With Static Origin, Exact
+  Position With Dynamic Origin), tap to move (a ray from the touch to the ground, then a NavMesh destination), swipes
+  and pinches (`EnhancedTouchSupport.Enable` and `Touch.activeTouches`), tilt (the accelerometer), and plain uGUI
+  buttons. Python sample: a virtual stick's output from the thumb's offset, with a dead zone and a radius, and swipes
+  told apart from taps by distance and time. Targets sized for fingers: millimetres to pixels with `Screen.dpi`
+  (chart from `tools/charts/touch_sizes.py`), the Canvas Scaler, and a SafeArea script that fits the HUD inside
+  `Screen.safeArea`. Testing without a phone: Window > General > Device Simulator, and the Input System's
+  TouchSimulation, which turns the mouse into a simulated touchscreen. Power and heat: `Application.targetFrameRate`,
+  the frame budget at 30 and 60 frames per second, texture sizes. Three ways onto a phone: a Web build opened in the
+  phone's browser (the 6.4 Web platform supports iOS Safari 15 and newer, and Chrome 58 and newer on Android, and
+  needs no new module), Android (the Android Build Support module and a phone with USB debugging), and iOS (the iOS
+  module is installed, but its Xcode project has to be built on a Mac). Unrealistic on purpose: touch areas larger
+  than the buttons drawn, aim assist, a stick that appears where the thumb lands. Demo `virtual-stick`. Problem:
+  `virtual-stick`. How do I…?: a new task, "Touch controls for phones"; share-build gains a way, "On a phone".
+- **character-animation-3d** (Gameplay Systems, 3D). Where characters come from, with when to pick each: an asset pack
+  with a rigged character and animations (Unity's free Starter Assets on the Asset Store, for one), an online
+  auto-rigging service, a model rigged in Blender, or a robot built from primitives and animated in Unity. Rigs: the
+  Rig tab's Humanoid (an Avatar maps the bones to a standard skeleton, so animations can be shared between characters
+  and IK works), Generic (any skeleton: animals, robots, machines) and Legacy. Blend trees: 1D by speed (Python: the
+  weights of idle, walk and run at each speed; the 6.4 manual draws each motion's weight as a pyramid that reaches 1
+  at its own threshold, so between two thresholds the two motions share the weight in a straight line) and 2D
+  Freeform Directional for strafing. Feet that do not slide: a clip's own speed is its stride length over its cycle
+  time, and the Animator's speed is the ground speed divided by it (chart from `tools/charts/foot_slide.py`).
+  In-place animation moved by code, or root motion (`applyRootMotion`, `OnAnimatorMove` handing the motion to a
+  CharacterController), with when to pick each. Layers and Avatar Masks: an upper-body attack while the legs run,
+  faded in with `SetLayerWeight`. IK: `SetLookAtPosition` and `SetIKPosition` from `OnAnimatorIK`, with IK Pass on the
+  layer (Humanoid only), or the Animation Rigging package (1.4.1 for 6.4) for any rig. C#: Speed from the
+  controller's velocity with `SetFloat` and a damp time, and a head that looks at the nearest enemy. Unrealistic on
+  purpose: turns faster than a body could, attacks that cut animations short, a run that slows in narrow places. Demo
+  `blend-tree`. Diagram `character-rig`. Problem: `blend-weights`. How do I…?: animations gains a 3D way.
+- **online-multiplayer** (Gameplay Systems, 2D and 3D). What changes online: latency, lost packets, bandwidth and
+  cheating. Who decides (authority): the server, or each object's owner. Topologies with when to pick each: a host
+  that also plays, a dedicated server, a relay for players behind home routers, and peer to peer for games that send
+  only inputs. Three things to send, with when to pick each: state (snapshots, NetworkVariable, NetworkTransform),
+  events (RPCs), or inputs only, for a deterministic simulation that every machine runs the same way (lockstep in
+  strategy games, rollback in fighting games). Hiding latency: snapshot interpolation (remote players shown about
+  100 ms in the past), client-side prediction and reconciliation for the player's own character, lag compensation for
+  hits. Python samples: a remote player sent at 20 snapshots per second over 80 ms of latency, drawn with and without
+  an interpolation buffer; bandwidth as bytes per snapshot times rate times players (chart from
+  `tools/charts/net_bandwidth.py`). Walkthrough `prediction`: one input from the press to the server's answer and the
+  correction. Unity's tools: Netcode for GameObjects 2.11.2 (NetworkManager, NetworkObject, NetworkBehaviour,
+  NetworkVariable, RPCs, NetworkTransform), Multiplayer Play Mode 2.0.2 to run several players on one computer, the
+  Multiplayer Center window (a core package of 6.4, already in the screenshot project), and Netcode for Entities 1.13
+  for fast competitive games with many players. C#: a networked player that the server moves from its owner's input,
+  and a score in a NetworkVariable. Unrealistic on purpose: hits judged as the shooter saw them, corrections smoothed
+  over a few frames instead of snapping. Demo `net-lag`: latency and send-rate sliders on a remote player. Diagram
+  `net-authority`. Problem: `interpolate-snapshots`. How do I…?: a new task, "Play online with friends". Every
+  Netcode name is checked against the package's 2.11 documentation when the lesson is written.
+
+### Goals, tracks and order
+
+- A fourteenth goal, "Play together", after "Add enemies, combat and random levels", holds local-multiplayer and
+  online-multiplayer. touch-mobile joins "Test, measure and ship" after builds; character-animation-3d joins "Make a
+  playable character" after animation-animator and is labelled 3D in `lessonDims`. The "Your First 3D Game" track
+  gains character-animation-3d as a second goal. `CLAUDE.md`, `docs/UNITY_COURSE_PROMPT.md` and the comments in
+  `js/data/goals.js` and `js/views/map-view.js` say thirteen goals and change to fourteen; no test fixes the number.
+- Order: local-multiplayer and touch-mobile first (no downloads), then character-animation-3d, then
+  online-multiplayer. All four branches already exist; touch-mobile is in Shipping and the others in Gameplay
+  Systems, so the placement test (start, csharp, math, unity, physics) does not change.
+- Files: the three Gameplay Systems lessons go in a new file, `js/data/concepts-play-extra.js` (listed in
+  `tools/content-files.json`), and touch-mobile in `js/data/concepts-ship.js`; demos in `js/views/demos-game.js`,
+  diagrams in `js/views/diagrams.js`, the walkthrough in `js/views/walks-game.js`, bank questions in
+  `js/data/bank-play.js` and `js/data/bank-ship.js`. Glossary terms, none of them in the glossary yet: split screen,
+  control scheme, device pairing; safe area, virtual stick, touch target; rig, Avatar, retargeting, blend tree, root
+  motion, Avatar Mask; authority, latency, tick rate, snapshot interpolation, client-side prediction, RPC.
+
+### Screenshots, and what needs the owner's OK
+
+- **No download:** PlayerInputManager with Enable Split-Screen and a Game view split in two; an OnScreenStick in the
+  Inspector; the Device Simulator with a phone's safe area (these three were taken on 4 December 2026, without
+  computer use); the Multiplayer Center window; a Generic robot's Animator with a blend tree.
+- **Needs the owner's OK before Unity downloads anything:**
+  1. Netcode for GameObjects 2.11.2 and Multiplayer Play Mode 2.0.2 in the screenshot project, for the NetworkManager
+     picture and to compile the lesson's scripts in the editor.
+  2. A rigged humanoid with animations (for example Unity's free Starter Assets). The Asset Store needs the owner's
+     Unity account, so the owner adds it; without it, the Humanoid pictures (Rig tab, Avatar, Avatar Mask) are left
+     out and the lesson uses the primitive robot.
+  3. Optional: the Android Build Support module, only for a picture of an Android build profile. The lesson's own
+     route to a phone is the Web build, which needs nothing new.
+- Cinemachine 3.1, already waiting for the owner's OK for the cameras-cinemachine picture, would also give
+  local-multiplayer a picture of a Target Group.
+
+Still not planned: VFX Graph, Timeline and cutscenes, Terrain and large open worlds, Addressables, XR, DOTS and ECS,
+localisation beyond a mention, vehicles, ragdolls, turn-based games, rhythm games, behaviour trees and ML-Agents.
+
 ## Around the lessons
 
 - **Tracks:** "Your first 2D game" (goal: capstone-platformer), "Your first 3D game" (goal: capstone-arena),
@@ -314,3 +447,7 @@ to install the Unity extension for VS Code. The `basics` track is replaced by fi
 12. lights-shadows, global-illumination, particles, post-processing
 13. debugging, version-control, profiling-performance, playtesting-telemetry
 14. builds, unity-tests, capstone-platformer, capstone-arena, then tracks, projects and the final clean-up
+15. (4 December 2026) procedural-maps, items-inventory, ui-toolkit-menus, industry-practices, then melee-combat,
+    knockback-iframes and dialogue-system, with their screenshots (see "Additions on 4 December 2026")
+16. (approved on 4 December 2026) local-multiplayer and touch-mobile, written with their screenshots; then
+    character-animation-3d and online-multiplayer (see "Batch 16: the biggest gaps")

@@ -398,4 +398,20 @@
     arrow('M600 232 H575 V118 H554') +
     label(410, 296, 'While a conversation runs, the Player action map is off, so the hero stands still'),
     'Each conversation is an asset: Gate has one line and two choices, and each choice leads to another asset, Pass or Refuse. A Talker on a character starts a conversation when the player presses Interact nearby; the DialogueRunner shows its lines in the dialogue box, one Submit press at a time, and follows the choice the player picks. While it runs, the hero\'s own controls are switched off.');
+
+  // Local multiplayer: the devices, the manager that joins players, and each player's own PlayerInput (lesson local-multiplayer)
+  diagram('local-players', '0 0 820 300', 'Diagram of local multiplayer: on the left three devices, Gamepad A, Gamepad B and a keyboard that nobody uses yet. In the middle, a PlayerInputManager creates a new player from the Player Prefab for each free device that presses a button. On the right, Player 1 has a PlayerInput paired with Gamepad A, uses the project-wide actions and gets the left half of the screen; Player 2 has a PlayerInput paired with Gamepad B, gets its own copy of the actions and the right half',
+    label(110, 24, 'DEVICES', 'dg-s dg-b') + label(370, 24, 'JOINS PLAYERS', 'dg-s dg-b') + label(682, 24, 'PLAYERS', 'dg-s dg-b') +
+    box(20, 40, 180, 50, 'dg-box', ['Gamepad A']) +
+    box(20, 115, 180, 50, 'dg-box', ['Gamepad B']) +
+    box(20, 190, 180, 50, 'dg-box', ['Keyboard'], 'not used yet') +
+    arrow('M200 65 H222 V125 H246') + arrow('M200 140 H222 V155 H246') +
+    box(250, 95, 240, 90, 'dg-acc', ['PlayerInputManager'], 'a new player for each free device') +
+    arrow('M490 125 H525 V82 H556') + arrow('M490 155 H525 V202 H556') +
+    box(560, 40, 245, 84, 'dg-grn', ['Player 1: PlayerInput'], 'Gamepad A, left half of the screen') +
+    label(682, 142, 'uses the project-wide actions') +
+    box(560, 160, 245, 84, 'dg-grn', ['Player 2: PlayerInput'], 'Gamepad B, right half of the screen') +
+    label(682, 262, 'gets its own copy of the actions') +
+    label(410, 290, 'Each player\'s scripts read playerInput.actions, so Gamepad B moves only Player 2'),
+    'A device that presses a button while no player uses it makes PlayerInputManager create a player from the Player Prefab, paired with that device. The first player uses the project-wide actions asset itself, and every later player gets a copy; pairing limits each set of actions to its own devices. With Enable Split-Screen on, the manager also gives each player\'s camera its part of the screen.');
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -258,7 +258,14 @@
     G('Ledge check', 'A short raycast down from just ahead of a walking character\'s feet; when it finds no ground, the character turns instead of walking off.', 'ship', 'capstone-platformer'),
     G('Respawn point', 'Where the player returns after falling or being hurt: usually the furthest checkpoint reached.', 'ship', 'capstone-platformer'),
     G('Camera-relative movement', 'Input turned into movement along the camera\'s flattened forward and right directions, so that up on the stick moves away from the camera.', 'ship', 'capstone-arena'),
-    G('Invulnerability window', 'A short time after the player is hit during which further hits do no damage, so that a crowd cannot take all its health at once.', 'ship', 'capstone-arena')
+    G('Invulnerability window', 'A short time after the player is hit during which further hits do no damage, so that a crowd cannot take all its health at once.', 'ship', 'capstone-arena'),
+    G('Split screen', 'Dividing the screen so that each local player sees the game through their own camera; in Unity each camera gets its part of the screen through its Viewport Rect.', 'play', 'local-multiplayer'),
+    G('Control scheme', 'A named group of bindings with the devices they need, such as Keyboard&Mouse or Gamepad; two schemes on one keyboard let two players share it.', 'play', 'local-multiplayer'),
+    G('Device pairing', 'Linking input devices to one player, so that the player\'s actions answer only to those devices; PlayerInput pairs each player with their own gamepad or keyboard.', 'play', 'local-multiplayer'),
+    G('Hysteresis', 'Switching a state on at one value and off at another, such as splitting the screen above a camera size of 9 and joining it again only below 8, so that it does not flicker at the boundary.', 'play', 'local-multiplayer'),
+    G('Safe area', 'The part of a phone\'s screen that rounded corners, the camera cut-out and the home bar leave free; Screen.safeArea gives it in pixels from the bottom-left corner, and the HUD belongs inside it.', 'ship', 'touch-mobile'),
+    G('Virtual stick', 'A stick drawn on a touch screen and moved with the thumb; Unity\'s On-Screen Stick feeds its value to the stick of a virtual gamepad, so the game reads it like a real one.', 'ship', 'touch-mobile'),
+    G('Touch target', 'The area of the screen that answers to a finger, which may be larger than the button drawn; guidelines ask for at least 48 by 48 dp on Android, about 7.6 mm, and 44 by 44 points on iPhone and iPad.', 'ship', 'touch-mobile')
   ];
 
   MLA.data.flashcards = MLA.data.glossary.map(g => ({ id: 'g-' + g.term.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''), deck: g.branch, front: g.term, back: g.def, concept: g.concept }));

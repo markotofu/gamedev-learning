@@ -72,8 +72,10 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
   and Shots12Profile.asset, Shots13Console and Shots13Profile, with Assets/Prefabs/Bullet.prefab, and *15b* to *15f*,
   which open settings pages and windows; then batch 15's *16a* to *16j*: Assets/Data/Potion.asset, Shots15Cave,
   Shots15Greybox, Assets/UI/Menu.uxml and Menu.uss, Shots15Melee with Assets/Animation/Hero_Swing.anim and
-  HeroSwing.controller, Assets/Data/Dialogue (Gate, Pass, Refuse) and Shots15Dialogue; the menu sorts by text, so *10a*
-  to *16j* sit right after *1 First scene*), and **F7**, which frames the Scene
+  HeroSwing.controller, Assets/Data/Dialogue (Gate, Pass, Refuse) and Shots15Dialogue; then batch 16's *17a* to *17g*:
+  Shots16SplitScreen with Assets/Prefabs/Split Player.prefab, and Shots16Touch with Assets/Art/Touch (Disc and Ring,
+  drawn by the builder) and the lesson's SafeArea.cs; the menu sorts by text, so *10a* to *17g* sit right after
+  *1 First scene*), and **F7**, which frames the Scene
   view from `shot-view.txt` in the project folder: pivot x, y and z, pitch, yaw and size.
 - **Packages added for batch 6**: 2D Sprite and 2D Tilemap Editor (`com.unity.2d.sprite`, `com.unity.2d.tilemap`), added to
   `Packages/manifest.json` from the editor's built-in copies, so nothing was downloaded. The 3D template already holds
@@ -101,6 +103,18 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
   TestResults.xml under `AppData\LocalLow\DefaultCompany\UnityAtlasShots` and prints that path in the Console, so keep
   the Console out of those pictures. The batch builds of `Assets/Editor/BuildSizes.cs` ended with the Web, so the
   project's active platform is Web; switching back to Windows in Build Profiles reimports assets.
+- **Batch 16**, taken without computer use: *Repaint all views* rebuilds the Inspector
+  (`ActiveEditorTracker.sharedTracker.ForceRebuild`) and redraws every window; without it, a capture right after a
+  builder can show an empty Inspector. In captures taken while Unity was in the background, the Game view drew no UI
+  in Edit mode (neither *17b*'s canvas nor *11d*'s, which drew in an earlier session), although the canvas was laid
+  out and the 3D scene redrew; in Play mode it draws, so *Enter Play mode* comes before such a capture and *16j* stops
+  it. *Window > General > Device Simulator* opens a small floating window. *17c* instead swaps the docked Game view for
+  the Simulator, as the Game view's drop-down does (`PlayModeView.SwapMainWindow`, called by reflection); *17d* picks
+  the device named in `shot-device.txt` and sets Rotate, Safe Area and Fit to Screen through the window's internal
+  fields; *17g* swaps back. Unity 6.4 comes with generic devices only (Foldable Device, Punch Hole Center, Left and
+  Right, Tablet Large and Small, Wide Pill Cutout, iOS Classic, and iOS Notch Device with its Large and Small
+  versions); the Simulator's install button for more devices would be a download. *Dump the simulator's devices*
+  lists them, and *Dump the Device Simulator* writes the window's internal types and members to `shot-dump.txt`.
 - **Known noise**: Windows Smart App Control blocks the DLLs that Burst compiles (error code 4551), so the log shows
   *Unexpected error in Burst compilation* and the status bar keeps a Burst progress bar. Crop above the status bar.
   It is a Windows security setting, so it stays as it is.
@@ -190,6 +204,9 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
 | dialogue-system | `dialogue-system-asset.png` | The Gate asset of *16g* in the Inspector, its foldouts opened with `SerializedProperty.isExpanded`: one line (Guard: Halt. Who goes there?) and two choices whose Next fields hold the Pass and Refuse assets | Lines in an asset | 2026-12-04 |
 | dialogue-system | `dialogue-system-choices.png` | The Game view after *16i*: the line complete and the two choice buttons, A friend selected (the buttons' Selected Color is amber) | The dialogue box | 2026-12-04 |
 | dialogue-system | `dialogue-system-game-view.png` | The Game view of *16h*, which enters Play mode: ShotDialogue (`Assets/Scripts`, screenshot project only) starts the Gate conversation and calls `Debug.Break` when 10 letters show, and again when the choices appear | Typing a line out | 2026-12-04 |
+| local-multiplayer | `local-multiplayer-split-screen.png` | Two instances of the Split Player prefab (*17a*: a capsule with a CharacterController, a PlayerInput and a child camera without an Audio Listener) and a Player Input Manager, selected, with Limit Number of Players (4) and Enable Split-Screen ticked; the builder sets the cameras' Viewport Rects to the halves the manager gives two players. Edit mode, after *Repaint all views*; cropped below the toolbar and above the Project window | Split screen | 2026-12-04 |
+| touch-mobile | `touch-mobile-on-screen-stick.png` | The runner's course of *17b*: a Canvas (Scale With Screen Size, 1920 x 1080, Match 1) with a Safe Area panel, the Stick knob with On-Screen Stick (Movement Range 120, `<Gamepad>/leftStick`) inside a ring, and Jump and Attack buttons with On-Screen Button. Stick selected, its Canvas Renderer and Image folded by the builder (*17e* unfolds them). Taken in Play mode, because the Game view drew no UI in Edit mode | On-screen sticks and buttons | 2026-12-04 |
+| touch-mobile | `touch-mobile-device-simulator.png` | The same scene in the Simulator: *17c*, then *17d* with `iOS Notch Device (1170x2532)\|90` in shot-device.txt (landscape, Safe Area and Fit to Screen on), then Play mode, so that SafeArea.cs fits the HUD inside the yellow line. Cropped to the Simulator; *17g* swaps back to the Game view | A HUD inside the safe area | 2026-12-04 |
 
 Each image section needs an `alt` of 20 or more characters that says what the picture shows, and an `after` line that
 says what to notice, for example: `{ type: 'image', title: 'The Inspector of a cube', src: 'assets/images/unity/editor-tour-inspector-cube.png', alt: 'The Inspector of a selected cube, listing its Transform, Mesh Filter, Mesh Renderer and Box Collider components', after: 'Every component is a separate panel that you can fold, reset or remove with its menu.' }`.

@@ -65,6 +65,18 @@
         options: ["1.4.3", "1.5.0", "2.0.0", "1.4.2.1"], answer: 0,
         explain: "A patch release raises the last number." }
     ],
+    'touch-mobile': [
+      { type: 'mcq', q: "Which call must come before a script reads Touch.activeTouches?",
+        options: ["EnhancedTouchSupport.Enable()", "TouchSimulation.Enable()", "InputSystem.EnableDevice(Touchscreen.current)", "Application.targetFrameRate = 60"], answer: 0,
+        explain: "Enhanced touch is off until it is enabled, and reading activeTouches before that throws an InvalidOperationException. TouchSimulation only turns the mouse into a touchscreen." },
+      { type: 'fill', q: "A phone has 400 dots per inch. How many pixels wide is a button 8 mm wide, to the nearest pixel?", answer: ["126"],
+        explain: "pixels = mm × dpi / 25.4 = 8 × 400 / 25.4 = 126." },
+      { type: 'tf', q: "The Device Simulator shows how fast the game will run on the phone it simulates.", answer: false,
+        explain: "It simulates the screen, the safe area, rotation and one finger, but not the phone's speed or its graphics; only a build on a real phone shows those." },
+      { type: 'mcq', q: "A game uses the default project-wide actions, and a tap on its on-screen jump button also attacks. Why?",
+        options: ["Attack is bound to `<Touchscreen>/primaryTouch/tap`, which fires for a quick tap anywhere", "The On-Screen Button presses two gamepad buttons at once", "Jump and Attack share the south button", "The Event System sends every tap to every button"], answer: 0,
+        explain: "Remove that binding and give Attack an on-screen button of its own, for example on `<Gamepad>/buttonWest`." }
+    ],
     'unity-tests': [
       { type: 'mcq', q: "Why can a test assembly not test a script in Assets/Scripts that has no assembly definition?",
         options: ["Assembly definitions cannot reference Assembly-CSharp, where such scripts go", "Tests only run in builds", "The script is not public", "Scripts must be in a Tests folder"], answer: 0,

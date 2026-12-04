@@ -27,7 +27,10 @@ python tools/charts/game_loop.py      # prints the spec of the chart in the less
 | `light_falloff.py` | `lights-shadows` | What the Range keeps |
 | `particle_count.py` | `particles` | Particles alive over time |
 | `frame_times.py` | `profiling-performance` | Second by second |
+| `knockback.py` | `knockback-iframes` | Pushed back over one second |
 | `playtest_funnel.py` | `playtesting-telemetry` | The funnel |
+| `shared_camera.py` | `local-multiplayer` | How far apart before the split |
+| `touch_sizes.py` | `touch-mobile` | One button on five screens |
 
 A script can print the chart spec as JSON for you to paste into the lesson, or write a lesson patch with an
 `### INSERT … @@ chart` block for `node tools/lesson-patch.js` (see docs/CONTENT_GUIDE.md).

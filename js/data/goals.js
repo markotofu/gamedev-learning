@@ -1,4 +1,4 @@
-/* Learning goals: thirteen milestones, from installing Unity to finishing a whole game. Each is a few lessons long and ends
+/* Learning goals: fourteen milestones, from installing Unity to finishing a whole game. Each is a few lessons long and ends
  * in something you can do. Every lesson belongs to exactly one goal, and its prerequisites sit in the same goal or an
  * earlier one (tests/content.test.js checks both), so taking the goals in order is a valid learning order for beginners.
  * The map's Goals view, the dashboard and the "Up next" recommendation follow them.
@@ -40,12 +40,15 @@
     G('enemies-levels', 'route', 'Add enemies, combat and random levels',
       'Enemies patrol, chase and find their way around; attacks hit each target once, knock it back and leave it briefly invincible; and levels can be generated from a seed: different on every run, and checked so that every one can be finished.',
       ['enemy-state-machines', 'melee-combat', 'knockback-iframes', 'pathfinding-astar', 'navmesh', 'procedural-maps']),
+    G('together', 'users', 'Play together',
+      'Two to four friends play on one computer, each with their own gamepad or half of the keyboard, on one shared screen that widens to keep everyone in view or on a split screen.',
+      ['local-multiplayer']),
     G('graphics', 'palette', 'Make it look good',
       'You can set up the render pipeline, write materials and shaders, light a scene, bake light, and add particles and post-processing.',
       ['urp-basics', 'materials-shaders', 'lights-shadows', 'global-illumination', 'particles', 'post-processing']),
     G('ship', 'download', 'Test, measure and ship',
-      'Your project is under version control, measured with the Profiler, tried by players, checked by tests and built for other people to play, and you plan and work the way game teams do.',
-      ['version-control', 'profiling-performance', 'playtesting-telemetry', 'unity-tests', 'builds', 'industry-practices']),
+      'Your project is under version control, measured with the Profiler, tried by players, checked by tests and built for other people to play on computers, in browsers and on phones, and you plan and work the way game teams do.',
+      ['version-control', 'profiling-performance', 'playtesting-telemetry', 'unity-tests', 'builds', 'touch-mobile', 'industry-practices']),
     G('capstone', 'trophy', 'Finish a whole game',
       'You put everything together, step by step, into a complete 2D platformer or a 3D arena game.',
       ['capstone-platformer', 'capstone-arena'])

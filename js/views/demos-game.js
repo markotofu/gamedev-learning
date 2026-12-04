@@ -3,8 +3,8 @@
  * deadzone, what each ForceMode does to a velocity, a raycast with its hit, a layer mask, a damped spring, coyote time and
  * jump buffering on a ledge, a follow camera with a dead zone, a difficulty curve of time to kill over 30 levels, and
  * seek and arrive steering, A* on a grid the learner can edit, diffuse and specular light on a sphere, a particle
- * emitter with its count of particles alive, exposure and tonemapping on seven lamps, and a cave grown by a cellular
- * automaton with its unreachable pockets. They use the canvas helpers that js/views/demos.js exports as MLA.demoKit. Each canvas
+ * emitter with its count of particles alive, exposure and tonemapping on seven lamps, a cave grown by a cellular
+ * automaton with its unreachable pockets, a shared camera that frames two players until it splits the screen, and an on-screen stick dragged with a finger or the mouse. They use the canvas helpers that js/views/demos.js exports as MLA.demoKit. Each canvas
  * carries its own text alternative (aria-label), and every control is a labelled slider, checkbox or button, so the
  * demos work from the keyboard. */
 (function (global) {
@@ -1465,6 +1465,195 @@
       <label class="checkbox"><input type="checkbox" v-model="pockets"> mark the pockets that the largest region cannot reach</label>
       <div class="btn-row"><button class="btn sm ghost" @click="nextSeed">Next seed</button></div>
       <p class="small muted mt">With 0 smoothing steps the map is noise. Each step turns a cell into wall when more than 4 of its 8 neighbours are walls and into floor when fewer than 4 are, so noise settles into caves within three or four steps. Raise the fill and the caves break into pockets; lower it and they open into one hall. The same seed always gives the same cave.</p>
+    </div>`
+  };
+
+  // 21 ---------- A shared camera for two players, and the split screen when they part ----------
+  const SC = { aspect: 16 / 9, minSize: 5, worldW: 72, splitSize: 6, halfAspect: 8 / 9 };
+  function sharedFrame(apart, angleDeg, margin) {       // two players placed around the origin, and the size that frames both
+    const a = angleDeg * Math.PI / 180, dx = apart * Math.cos(a), dy = apart * Math.sin(a);
+    const size = Math.max(SC.minSize, Math.abs(dy) / 2 + margin, (Math.abs(dx) / 2 + margin) / SC.aspect);
+    return { p1: [-dx / 2, -dy / 2], p2: [dx / 2, dy / 2], size };
+  }
+  C['demo-shared-camera'] = {
+    mixins: [redrawOnChange],
+    data() { return { apart: 12, angle: 0, margin: 2, maxSize: 9, allowSplit: true }; },
+    computed: {
+      fr() { return sharedFrame(this.apart, this.angle, this.margin); },
+      tooBig() { return this.fr.size > this.maxSize; },
+      split() { return this.allowSplit && this.tooBig; },
+      px() { return Math.round(1080 / (2 * (this.split ? SC.splitSize : this.fr.size))); },
+      status() {
+        if (this.split) return 'Split screen: each player has a camera of their own, size ' + SC.splitSize + ', on half of the screen';
+        return 'One shared camera, size ' + f2(this.fr.size) + (this.tooBig ? ', more than the largest size' : '');
+      },
+      label() {
+        return 'Two players ' + this.apart + ' m apart, ' + this.angle + ' degrees from side by side, with ' + this.margin + ' m of margin. The shared camera needs an orthographic size of ' + f2(this.fr.size) + ' and the largest size is ' + this.maxSize + '. ' +
+          (this.split ? 'So the screen is split, and each player has a camera of their own on half of the screen.' : this.tooBig ? 'The split is switched off, so the shared view keeps growing.' : 'One shared camera frames both players.') +
+          ' A character 1 m tall is ' + this.px + ' pixels tall on a screen 1080 pixels high.';
+      }
+    },
+    methods: {
+      f2,
+      draw() {
+        const cv = this.$refs.cv; if (!cv) return;
+        const W = 560, H = 315, ctx = setup(cv, W, H), P = palette(), fr = this.fr;
+        const s = W / SC.worldW, SX = x => W / 2 + x * s, SY = y => H / 2 - y * s;
+        ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.globalAlpha = 0.45;    // a grid of 4 m squares
+        for (let x = -36; x <= 36; x += 4) { ctx.beginPath(); ctx.moveTo(SX(x), 0); ctx.lineTo(SX(x), H); ctx.stroke(); }
+        for (let y = -20; y <= 20; y += 4) { ctx.beginPath(); ctx.moveTo(0, SY(y)); ctx.lineTo(W, SY(y)); ctx.stroke(); }
+        ctx.globalAlpha = 1;
+        const view = (cx, cy, half, aspect, color, text) => {      // a camera's view: half is its orthographic size
+          const hw = half * aspect, x = SX(cx - hw), y = SY(cy + half), w = 2 * hw * s, h = 2 * half * s;
+          ctx.fillStyle = color; ctx.globalAlpha = 0.08; ctx.fillRect(x, y, w, h); ctx.globalAlpha = 1;
+          ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.setLineDash([]); ctx.strokeRect(x, y, w, h);
+          tag(ctx, P, text, x + 6, y + 12, color, 'left', 11);
+        };
+        const [x1, y1] = fr.p1, [x2, y2] = fr.p2;
+        if (this.split) {
+          view(x1, y1, SC.splitSize, SC.halfAspect, P.accent, 'P1 camera');
+          view(x2, y2, SC.splitSize, SC.halfAspect, P.amber, 'P2 camera');
+        } else {
+          const m = this.margin;                                    // the box that has to fit: both players plus the margin
+          ctx.strokeStyle = P.muted; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]);
+          ctx.strokeRect(SX(Math.min(x1, x2) - m), SY(Math.max(y1, y2) + m), (Math.abs(x2 - x1) + 2 * m) * s, (Math.abs(y2 - y1) + 2 * m) * s);
+          ctx.setLineDash([]);
+          view(0, 0, fr.size, SC.aspect, this.tooBig ? P.red : P.green, 'shared camera, size ' + f2(fr.size));
+        }
+        const r = Math.max(5, 0.6 * s);
+        dot(ctx, SX(x1), SY(y1), r, P.accent, P.text); tag(ctx, P, 'P1', SX(x1) - r - 4, SY(y1), P.accent, 'right', 12);
+        dot(ctx, SX(x2), SY(y2), r, P.amber, P.text); tag(ctx, P, 'P2', SX(x2) + r + 4, SY(y2), P.amber, 'left', 12);
+      }
+    },
+    template: `
+    <div class="card demo-card">
+      <div class="small muted">{{ status }} · a character 1 m tall is <b>{{ px }}</b> pixels tall on a 1080-pixel screen</div>
+      <canvas ref="cv" class="demo-canvas" role="img" :aria-label="label"></canvas>
+      <div class="demo-controls">
+        <label>Distance apart <b>{{ apart }} m</b><input type="range" min="2" max="32" step="1" v-model.number="apart"></label>
+        <label>Direction <b>{{ angle }} degrees from side by side</b><input type="range" min="0" max="90" step="5" v-model.number="angle"></label>
+        <label>Margin <b>{{ margin }} m</b><input type="range" min="0" max="4" step="0.5" v-model.number="margin"></label>
+        <label>Largest size <b>{{ maxSize }}</b><input type="range" min="6" max="14" step="0.5" v-model.number="maxSize"></label>
+      </div>
+      <label class="checkbox"><input type="checkbox" v-model="allowSplit"> split the screen above the largest size</label>
+      <p class="small muted mt">The grid squares are 4 m. The green frame is what the shared camera shows: a 16:9 view centred between the players, just big enough for the dashed box, which is both players plus the margin. Turn the direction towards one above the other and the frame grows much sooner, because the screen is wider than it is tall. Past the largest size the screen splits, and each player gets a camera of their own on half of the screen, a view 8 by 9 in shape; with the split switched off, the frame turns red and keeps growing while the players shrink. A game would join the screen again only below a smaller size, so that it does not flicker.</p>
+    </div>`
+  };
+
+  // 22 ---------- An on-screen stick: its three behaviours, the Movement Range, the deadzone and the size in millimetres ----------
+  // Canvas units as on a Canvas Scaler with a 1920 x 1080 Reference Resolution matched to the height, so a screen held
+  // sideways is 1080 units tall whatever its size. VS.k is canvas pixels per unit in the drawing.
+  const VS = { W: 560, H: 315, k: 0.9, cx: 172, cy: 165, knob: 30, dyn: 100, panel: 340 };
+  const VS_SCREENS = { small: { name: '5.4-inch phone', mm: 57.5 }, phone: { name: '6.1-inch phone', mm: 65.1 }, tablet: { name: '10.9-inch tablet', mm: 158.0 } };
+  const VS_MODES = { relative: 'Relative Position With Static Origin', exact: 'Exact Position With Static Origin', dynamic: 'Exact Position With Dynamic Origin' };
+  C['demo-virtual-stick'] = {
+    mixins: [redrawOnChange],
+    data() { return { mode: 'relative', range: 50, screen: 'phone', landX: 0, landY: 0, moveX: 25, moveY: 0, touching: true, dragging: false }; },
+    computed: {
+      modes() { return VS_MODES; },
+      mmPerUnit() { return VS_SCREENS[this.screen].mm / 1080; },
+      // Where the knob's travel is measured from, and the offset that becomes the stick's value (OnScreenStick.MoveStick).
+      st() {
+        const land = [this.landX, this.landY], move = [this.moveX, this.moveY];
+        const reach = this.mode === 'dynamic' ? VS.dyn : VS.knob;
+        const missed = this.touching && Math.hypot(land[0], land[1]) > reach;
+        const centre = this.mode === 'dynamic' && !missed ? land : [0, 0];
+        let off = !this.touching || missed ? [0, 0] : this.mode === 'exact' ? [land[0] + move[0], land[1] + move[1]] : move;
+        const len = Math.hypot(off[0], off[1]);
+        if (len > this.range) off = [off[0] * this.range / len, off[1] * this.range / len];
+        const raw = [off[0] / this.range, off[1] / this.range];
+        return { land, move, missed, centre, off, raw, value: stickDeadzone(raw[0], raw[1], 0.125, 0.925) };
+      },
+      speed() { return Math.round(100 * Math.hypot(this.st.value[0], this.st.value[1])); },
+      fullMm() { return 0.925 * this.range * this.mmPerUnit; },
+      thumbMm() { return Math.hypot(this.st.off[0], this.st.off[1]) * this.mmPerUnit; },
+      status() {
+        if (!this.touching) return 'No thumb on the screen: the stick springs back to its centre and Move reads (0, 0)';
+        if (this.st.missed) return this.mode === 'dynamic' ? 'The thumb landed outside the Dynamic Origin Range, so the stick ignores it' : 'The thumb landed beside the knob, so the stick ignores it';
+        return 'Move reads (' + f2(this.st.value[0]) + ', ' + f2(this.st.value[1]) + '), ' + this.speed + '% of full speed';
+      },
+      label() {
+        return 'An on-screen stick set to ' + VS_MODES[this.mode] + ' with a Movement Range of ' + this.range + ' units, on a ' + VS_SCREENS[this.screen].name + '. ' +
+          (this.touching ? 'The thumb landed ' + Math.round(this.landX) + ' units right and ' + Math.round(this.landY) + ' units up from the stick\'s centre, then moved ' + Math.round(this.moveX) + ' right and ' + Math.round(this.moveY) + ' up. ' : '') +
+          this.status + '. Full speed needs ' + this.fullMm.toFixed(1) + ' mm of thumb travel on this screen.';
+      }
+    },
+    methods: {
+      f2,
+      units(e) {                                        // a pointer position in canvas units around the stick's home
+        const [px, py] = canvasPoint(this.$refs.cv, e, VS.W, VS.H);
+        return { px, ux: (px - VS.cx) / VS.k, uy: (VS.cy - py) / VS.k };
+      },
+      down(e) {
+        const p = this.units(e);
+        if (p.px > VS.panel) return;
+        this.landX = Math.round(p.ux); this.landY = Math.round(p.uy); this.moveX = 0; this.moveY = 0;
+        this.touching = true; this.dragging = true;
+        try { this.$refs.cv.setPointerCapture(e.pointerId); } catch (err) { /* capture is optional */ }
+      },
+      move(e) {
+        if (!this.dragging) return;
+        const p = this.units(e);
+        this.moveX = Math.max(-150, Math.min(150, Math.round(p.ux - this.landX)));
+        this.moveY = Math.max(-150, Math.min(150, Math.round(p.uy - this.landY)));
+      },
+      up() {
+        if (!this.dragging) return;
+        this.dragging = false; this.touching = false;
+        this.landX = 0; this.landY = 0; this.moveX = 0; this.moveY = 0;
+      },
+      draw() {
+        const cv = this.$refs.cv; if (!cv) return;
+        const { W, H, k } = VS, ctx = setup(cv, W, H), P = palette(), st = this.st;
+        const SX = x => VS.cx + x * k, SY = y => VS.cy - y * k;
+        const ring = (x, y, r, color, dash, width) => { ctx.strokeStyle = color; ctx.lineWidth = width || 1.5; ctx.setLineDash(dash || []); ctx.beginPath(); ctx.arc(SX(x), SY(y), r * k, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); };
+        ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.strokeRect(4, 4, VS.panel - 8, H - 8);
+        tag(ctx, P, 'left side of the screen', 12, 18, P.muted, 'left', 11);
+        // where a touch may land
+        ctx.fillStyle = P.muted; ctx.globalAlpha = 0.1; ctx.beginPath();
+        ctx.arc(SX(0), SY(0), (this.mode === 'dynamic' ? VS.dyn : VS.knob) * k, 0, 2 * Math.PI); ctx.fill(); ctx.globalAlpha = 1;
+        if (this.mode === 'dynamic') { ring(0, 0, VS.dyn, P.muted, [3, 4], 1); tag(ctx, P, 'Dynamic Origin Range', SX(0), SY(-VS.dyn) + 12, P.muted, 'center', 11); }
+        // the stick: its travel, the deadzone and the full-speed circle, around the centre the value is measured from
+        const [cx, cy] = st.centre;
+        ctx.fillStyle = P.red; ctx.globalAlpha = 0.16; ctx.beginPath(); ctx.arc(SX(cx), SY(cy), 0.125 * this.range * k, 0, 2 * Math.PI); ctx.fill(); ctx.globalAlpha = 1;
+        ring(cx, cy, this.range, P.text, [], 2);
+        ring(cx, cy, 0.125 * this.range, P.red, [4, 3]);
+        ring(cx, cy, 0.925 * this.range, P.green, [4, 3]);
+        tag(ctx, P, 'Movement Range', SX(cx), SY(cy + this.range) - 8, P.text, 'center', 11);
+        // the knob, and the thumb where the finger really is
+        const kx = cx + st.off[0], ky = cy + st.off[1];
+        if (this.touching) {
+          const tx = st.land[0] + st.move[0], ty = st.land[1] + st.move[1];
+          ctx.fillStyle = P.amber; ctx.globalAlpha = 0.22; ctx.beginPath(); ctx.arc(SX(tx), SY(ty), 11, 0, 2 * Math.PI); ctx.fill(); ctx.globalAlpha = 1;
+          ctx.strokeStyle = P.amber; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(SX(tx), SY(ty), 11, 0, 2 * Math.PI); ctx.stroke();
+          tag(ctx, P, 'thumb', SX(tx) + 14, SY(ty) - 14, P.amber, 'left', 11);
+          const lx = SX(st.land[0]), ly = SY(st.land[1]);           // where it landed
+          ctx.strokeStyle = P.muted; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(lx - 5, ly - 5); ctx.lineTo(lx + 5, ly + 5); ctx.moveTo(lx + 5, ly - 5); ctx.lineTo(lx - 5, ly + 5); ctx.stroke();
+        }
+        dot(ctx, SX(kx), SY(ky), 7, P.accent, P.text);
+        // the character, moved by what the game reads
+        const ax = VS.panel + 110, ay = 150, R = 80, v = st.value;
+        ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.strokeRect(VS.panel + 10, 30, 200, 240);
+        tag(ctx, P, 'what Move gives the character', VS.panel + 110, 18, P.muted, 'center', 11);
+        ring((ax - VS.cx) / k, (VS.cy - ay) / k, R / k, P.border, [2, 4], 1);
+        if (Math.hypot(v[0], v[1]) > 0.005) arrow(ctx, ax, ay, ax + v[0] * R, ay - v[1] * R, P.accent, 3.5);
+        dot(ctx, ax, ay, 8, P.green, P.text);
+        tag(ctx, P, this.speed + '% speed', VS.panel + 110, 262, P.text, 'center', 12);
+      }
+    },
+    template: `
+    <div class="card demo-card">
+      <div class="small muted">{{ status }} · full speed after <b>{{ fullMm.toFixed(1) }} mm</b> of thumb travel on the {{ screen === 'tablet' ? 'tablet' : 'phone' }}<span v-if="touching && !st.missed">; the thumb is {{ thumbMm.toFixed(1) }} mm from the centre</span></div>
+      <canvas ref="cv" class="demo-canvas draggable" role="img" :aria-label="label" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
+      <div class="demo-controls">
+        <label>Behaviour <select v-model="mode"><option v-for="(name, id) in modes" :key="id" :value="id">{{ name }}</option></select></label>
+        <label>Screen, and its height held sideways <select v-model="screen"><option value="small">5.4-inch phone (57 mm)</option><option value="phone">6.1-inch phone (65 mm)</option><option value="tablet">10.9-inch tablet (158 mm)</option></select></label>
+        <label>Movement Range <b>{{ range }} units</b><input type="range" min="25" max="120" step="5" v-model.number="range"></label>
+        <label>Thumb landed, right of the centre <b>{{ landX }} units</b><input type="range" min="-90" max="90" step="5" v-model.number="landX" @input="touching = true"></label>
+        <label>Then moved right <b>{{ moveX }} units</b><input type="range" min="-150" max="150" step="5" v-model.number="moveX" @input="touching = true"></label>
+        <label>Then moved up <b>{{ moveY }} units</b><input type="range" min="-150" max="150" step="5" v-model.number="moveY" @input="touching = true"></label>
+      </div>
+      <p class="small muted mt">Drag on the left of the picture with a finger or the mouse, or use the sliders. The blue knob is where the stick is drawn, the amber circle is the thumb, and the cross is where the thumb landed. Inside the red circle Move reads nothing; past the green one it reads full strength. With Relative Position the value starts at 0 wherever the thumb lands on the knob; with Exact Position and a static origin, landing off the centre already moves the character; with a dynamic origin the stick starts wherever the thumb lands inside the larger area. Units are those of a Canvas Scaler matched to 1080 units of height, so the same stick is a few millimetres on a phone and more than twice that on a tablet.</p>
     </div>`
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

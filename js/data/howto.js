@@ -9,7 +9,7 @@
   const MLA = (global.MLA = global.MLA || {});
   MLA.data = MLA.data || {};
 
-  MLA.data.howtoGroups = ['Moving and controls', 'Camera', 'Combat', 'Enemies', 'Items and the world', 'Look and sound', 'Game feel', 'Menus, saving and levels', 'Making and shipping'];
+  MLA.data.howtoGroups = ['Moving and controls', 'Camera', 'Combat', 'Enemies', 'Items and the world', 'Look and sound', 'Game feel', 'Menus, saving and levels', 'Playing together', 'Making and shipping'];
 
   MLA.data.howto = [
     // ---------------------------------------------------------------- Moving and controls
@@ -46,8 +46,43 @@
           see: [['what-is-engine', 'The same split in Unity']] },
         { name: 'Deadzones and rebinding', when: 'Gamepad sticks that drift, and players who want their own keys.',
           how: 'A deadzone on stick bindings ignores small drift; interactive rebinding lets players pick keys in a controls menu.',
-          see: [['input-system', 'Sticks and deadzones'], ['input-system', 'Rebinding a control']] }
-      ] },
+          see: [['input-system', 'Sticks and deadzones'], ['input-system', 'Rebinding a control']] },
+        { name: 'Several players, each with their own device', when: 'Local multiplayer: two to four players on one computer.',
+          how: 'Give each player a PlayerInput and read the actions from it. Once players are paired with their own devices, the project-wide actions follow only the first player\'s.', api: ['PlayerInput'],
+          see: [['local-multiplayer', 'One PlayerInput per player']] },
+        { name: 'Touch', when: 'Phones and tablets.',
+          how: 'On-screen sticks and buttons act as a virtual gamepad, so the same actions work; gestures come from the touches themselves.', api: ['OnScreenStick'],
+          see: [['touch-mobile', 'On-screen sticks and buttons'], ['touch-mobile', 'Taps, swipes and pinches']] }
+      ], related: ['local-coop', 'touch-controls'] },
+
+    { id: 'touch-controls', group: 'Moving and controls', title: 'Touch controls for phones and tablets', dims: 'both',
+      keywords: ['touch', 'touchscreen', 'touch screen', 'mobile', 'phone', 'tablet', 'android', 'ios', 'virtual joystick', 'on-screen stick', 'virtual stick', 'on-screen button', 'swipe', 'pinch', 'tap', 'tap to move', 'tilt', 'accelerometer', 'safe area', 'notch', 'gesture'],
+      intro: 'A phone has only its screen. Pick a way to control the game by touch, size every control for a finger, and keep the controls clear of the corners and the camera cut-out.',
+      ways: [
+        { name: 'An on-screen stick and buttons', when: 'Action games that also play with a gamepad: platformers, shooters, brawlers.',
+          how: 'Add On-Screen Stick to a UI Image with the Control Path `<Gamepad>/leftStick`, and On-Screen Button to UI Buttons. They act as a virtual gamepad, so the existing Move and Jump actions work unchanged. Raise the Movement Range until the stick feels right on a phone.', api: ['OnScreenStick', 'OnScreenButton'],
+          see: [['touch-mobile', 'On-screen sticks and buttons'], ['touch-mobile', 'Drag the stick'], ['touch-mobile', 'How far the thumb moves'], ['problem', 'virtual-stick']] },
+        { name: 'Tap to move', when: 'Strategy, point-and-click and top-down role-playing games.',
+          how: 'Turn the tap into a ray into the world and send a NavMeshAgent to the point it hits. A transparent Image behind the HUD catches the taps, so taps on buttons never move the hero.', api: ['IPointerClickHandler', 'NavMeshAgent.SetDestination'],
+          see: [['touch-mobile', 'Tap to move'], ['touch-mobile', 'A tap catcher that moves the hero']] },
+        { name: 'One touch anywhere', when: 'One-button games: tap to jump, hold to fly.',
+          how: 'Bind an action to `<Pointer>/press`, which the mouse drives too, and read it like any button.',
+          see: [['touch-mobile', 'Taps, swipes and pinches']] },
+        { name: 'Swipes, drags and pinches', when: 'Runners that change lanes, puzzle pieces, maps that pan and zoom.',
+          how: 'Enable enhanced touch, read `Touch.activeTouches` every frame, and turn distances into millimetres with `Screen.dpi`, so that a gesture means the same on every screen.', api: ['EnhancedTouchSupport.Enable', 'Touch.activeTouches', 'Screen.dpi'],
+          see: [['touch-mobile', 'Taps, swipes and pinches'], ['touch-mobile', 'Tap, hold or swipe'], ['touch-mobile', 'Swipes and a pinch to zoom']] },
+        { name: 'Tilt', when: 'Steering and rolling a ball, with a stick or buttons as well.',
+          how: 'Turn the accelerometer on with `InputSystem.EnableDevice`, since sensors start switched off, and steer with the x of its reading.', api: ['Accelerometer', 'InputSystem.EnableDevice'],
+          see: [['touch-mobile', 'Tilt']] },
+        { name: 'Controls the size of a finger, inside the safe area', when: 'Every touch game.',
+          how: 'Check each control in millimetres on the smallest phone you support: at least about 7.6 mm, which is 48 dp. Put the HUD in a panel fitted to `Screen.safeArea`.', api: ['Screen.safeArea', 'Screen.dpi'],
+          see: [['touch-mobile', 'Controls the size of a finger'], ['touch-mobile', 'One button on five screens'], ['touch-mobile', 'A HUD inside the safe area']] },
+        { name: 'Test without a phone', when: 'Every day while building, before each build for the phone.',
+          how: 'The Device Simulator for layouts and the safe area, touch simulation for touch code, and Unity Remote for several fingers and tilt. Only a build on the phone shows its speed.', api: ['TouchSimulation.Enable'],
+          see: [['touch-mobile', 'Testing without a phone']] },
+        { name: 'Touch that forgives', how: 'Touch areas larger than the buttons drawn, a stick that comes to the thumb, taps that find the nearest target, and aim assist.',
+          see: [['touch-mobile', 'Unrealistic on purpose']] }
+      ], related: ['read-input', 'share-build', 'ui-hud'] },
 
     { id: 'jump', group: 'Moving and controls', title: 'Jump', dims: 'both',
       keywords: ['jump', 'double jump', 'gravity', 'coyote time', 'jump buffer', 'platformer', 'air control', 'variable jump', 'hop'],
@@ -115,8 +150,11 @@
         { name: 'Fit the view to the level or to pixel art', how: 'Set the size of an orthographic camera from the screen height and the sprites\' pixels per unit, so that pixel art stays crisp.',
           see: [['cameras-cinemachine', 'Fitting an arena and a pixel-art screen']] },
         { name: 'Look-ahead, steady jumps, shake and a wider view at speed', how: 'Show more room ahead, keep the horizon still through ordinary jumps, shake on impacts, and widen the view a little while sprinting.', api: ['Camera.fieldOfView'],
-          see: [['cameras-cinemachine', 'Unrealistic on purpose'], ['cameras-cinemachine', 'Dead zones']] }
-      ], related: ['look-around', 'hit-effects', 'game-feel'] },
+          see: [['cameras-cinemachine', 'Unrealistic on purpose'], ['cameras-cinemachine', 'Dead zones']] },
+        { name: 'Keep several players in view', when: 'Local co-op on one screen.',
+          how: 'Frame the box around all the players: its middle gives the position and its size the camera size. Split the screen when the players get too far apart.', api: ['Bounds.Encapsulate'],
+          see: [['local-multiplayer', 'A camera that frames everyone'], ['local-multiplayer', 'A split that opens when players part']] }
+      ], related: ['look-around', 'hit-effects', 'game-feel', 'local-coop'] },
 
     { id: 'look-around', group: 'Camera', title: 'A third-person or first-person camera', dims: '3d',
       keywords: ['mouse look', 'first person', 'fps camera', 'look around', 'third person', 'orbit camera', 'yaw', 'pitch', 'camera relative'],
@@ -550,6 +588,10 @@
           see: [['items-inventory', 'Unrealistic on purpose']] },
         { name: 'Generated levels that are fair', how: 'A generator that rules out starts that cannot be won and puts help before the hardest room.',
           see: [['procedural-maps', 'Checking the map']] },
+        { name: 'Touch that forgives', how: 'Touch areas larger than the buttons drawn, a stick that appears where the thumb lands, and taps that find the nearest target.',
+          see: [['touch-mobile', 'Unrealistic on purpose']] },
+        { name: 'Friends who stay together', how: 'Invisible walls at the edges of a shared view, catch-up help for whoever falls behind, attacks that pass through teammates, and revives instead of a game over.',
+          see: [['local-multiplayer', 'Unrealistic on purpose']] },
         { name: 'UI that knows more than a person could', how: 'Health bars, damage numbers, markers through walls and outlines on what can be picked up.',
           see: [['ui-toolkit-menus', 'Health bars over enemies']] }
       ], related: ['jump', 'hit-effects', 'iframes-knockback', 'loot'] },
@@ -665,6 +707,39 @@
           see: [['procedural-maps', 'A cave generator in Unity'], ['procedural-maps', 'Seeds, loading and tests']] }
       ], related: ['tile-levels', 'spawn-waves', 'loot'] },
 
+    // ---------------------------------------------------------------- Playing together
+    { id: 'local-coop', group: 'Playing together', title: 'Let two to four players play on one computer', dims: 'both',
+      keywords: ['local multiplayer', 'local co-op', 'couch co-op', 'co-op', 'coop', 'two players', '2 players', 'second player', 'split screen', 'splitscreen', 'shared screen', 'shared camera', 'hot seat', 'versus', 'party game', 'playerinput', 'player input manager', 'join'],
+      intro: 'First pick how the players share the screen, then make every input reach the right player. Everything here runs on one machine; playing over a network is a different problem.',
+      ways: [
+        { name: 'One shared camera that frames everyone', when: 'Co-op games where the players stay close: platformers, brawlers, puzzle games.',
+          how: 'Each frame, take the box around all the players and add a margin. Put the camera over the middle of the box and make its size the larger of the box\'s half height and its half width divided by the aspect ratio. In 3D, a Cinemachine Target Group with the Group Framing extension does the same.', api: ['Bounds.Encapsulate', 'Camera.orthographicSize', 'CinemachineTargetGroup'],
+          see: [['local-multiplayer', 'A camera that frames everyone'], ['local-multiplayer', 'Move the players apart'], ['problem', 'frame-players']] },
+        { name: 'A fixed split screen', when: 'Racing games, and any game where the players go their own way.',
+          how: 'Tick Enable Split-Screen on the PlayerInputManager and put each player\'s camera in the Camera field of their PlayerInput, which sets each camera\'s Viewport Rect. Keep one Audio Listener and give each player their own HUD.', api: ['PlayerInputManager', 'Camera.rect'],
+          see: [['local-multiplayer', 'Split screen'], ['local-multiplayer', 'Where PlayerInputManager puts each view']] },
+        { name: 'A split that opens when players part', when: 'Co-op adventures where the players are mostly together but now and then go separate ways.',
+          how: 'Use the shared camera until it would pass a largest size, then split. Join the views again only below a smaller size, so that the screen does not flicker between the two.',
+          see: [['local-multiplayer', 'A split that opens when players part'], ['local-multiplayer', 'Splitting without flicker'], ['local-multiplayer', 'A shared camera that splits']] },
+        { name: 'Taking turns on one device', when: 'Turn-based games passed from hand to hand, often called hot seat.',
+          how: 'No new input code: the same controls act for whoever\'s turn it is, and the game keeps track of whose turn that is.',
+          see: [['local-multiplayer', 'Four ways to share one screen']] },
+        { name: 'One PlayerInput per player, joined by a PlayerInputManager', when: 'Two to four players, each with their own gamepad: the usual setup.',
+          how: 'Put a PlayerInput on the player prefab and read the actions from it, not from `InputSystem.actions`. A PlayerInputManager adds a player for each new device when someone presses a button, when a join action fires, or when your script calls JoinPlayer.', api: ['PlayerInput', 'PlayerInputManager'],
+          see: [['local-multiplayer', 'One PlayerInput per player'], ['local-multiplayer', 'Each player reads their own actions'], ['local-multiplayer', 'Joining: who plays with which device']] },
+        { name: 'Two players on one keyboard', when: 'Only when there are no gamepads: many keyboards miss some combinations of keys held together.',
+          how: 'Give each player a control scheme with their own keys, such as WASD and the arrow keys, and spawn each one with `PlayerInput.Instantiate`, their scheme and the keyboard.', api: ['PlayerInput.Instantiate'],
+          see: [['local-multiplayer', 'Two players on one keyboard'], ['local-multiplayer', 'Two keyboard players, by script']] },
+        { name: 'A menu for each player', when: 'Character select screens, where every player moves their own cursor.',
+          how: 'Give each player a Multiplayer Event System whose Player Root is their own panel, and put its UI input module in the UI Input Module field of their PlayerInput, so that each gamepad moves only its own selection.', api: ['MultiplayerEventSystem'],
+          see: [['local-multiplayer', 'A menu for each player']] },
+        { name: 'A gamepad that disconnects', when: 'Every local multiplayer game: batteries run out.',
+          how: 'Pause and say which player has to reconnect when `OnDeviceLost` arrives. The same gamepad is paired with its player again when it comes back.',
+          see: [['local-multiplayer', 'When a gamepad disconnects']] },
+        { name: 'Keep friends together', how: 'Invisible walls at the edges of the view, catch-up help for a player left behind, attacks that pass through teammates, and revives instead of a game over.',
+          see: [['local-multiplayer', 'Unrealistic on purpose']] }
+      ], related: ['read-input', 'camera-follow', 'game-feel'] },
+
     // ---------------------------------------------------------------- Making and shipping
     { id: 'performance', group: 'Making and shipping', title: 'Find out why the game is slow', dims: 'both',
       keywords: ['performance', 'lag', 'slow', 'fps drop', 'stutter', 'optimise', 'optimize', 'profiler', 'garbage', 'memory', 'frame rate'],
@@ -690,13 +765,16 @@
           see: [['industry-practices', 'Bug reports anyone can repeat']] }
       ], related: ['team-workflow'] },
 
-    { id: 'share-build', group: 'Making and shipping', title: 'Share your game: builds for Windows and the web', dims: 'both',
-      keywords: ['build', 'export', 'publish', 'share', 'exe', 'webgl', 'web build', 'release', 'itch'],
+    { id: 'share-build', group: 'Making and shipping', title: 'Share your game: builds for Windows, the web and phones', dims: 'both',
+      keywords: ['build', 'export', 'publish', 'share', 'exe', 'webgl', 'web build', 'release', 'itch', 'android', 'ios', 'apk', 'phone', 'mobile'],
       intro: 'Turn the project into something other people can play.',
       ways: [
         { name: 'Build Profiles', see: [['builds', 'The Build Profiles window'], ['builds', 'Player settings that matter']] },
         { name: 'A web build', see: [['builds', 'Downloading a Web build'], ['builds', 'Serving a Web build']] },
         { name: 'A build from a script', see: [['builds', 'A build from a script']] },
+        { name: 'On a phone', when: 'Touch games, and testing speed and heat on a real device.',
+          how: 'A Web build opens in the phone\'s browser with nothing new to install. Android needs the Android Build Support module and USB debugging; iOS needs the iOS Build Support module and a Mac with Xcode.',
+          see: [['touch-mobile', 'Getting it onto a phone'], ['touch-mobile', 'Frame rate, battery and heat']] },
         { name: 'Version control and a release checklist', see: [['version-control', 'What to commit'], ['builds', 'Versions and a release checklist']] }
       ], related: ['team-workflow'] },
 
