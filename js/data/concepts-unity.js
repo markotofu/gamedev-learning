@@ -14,8 +14,15 @@
     minutes: 35,
     prereqs: ['first-scene', 'cs-classes'],
     tags: ['GameObject', 'component', 'composition', 'Transform', 'GetComponent', 'TryGetComponent', 'AddComponent', 'RequireComponent', 'tag', 'CompareTag', 'FindWithTag', 'FindAnyObjectByType', 'Destroy', 'null', 'MissingReferenceException'],
-    summary: 'Everything in a Unity scene is a GameObject, and everything a GameObject does comes from its components. Scripts reach other components with GetComponent, find objects by tag or by type, and must handle destroyed objects with care: they compare equal to null, but only once the frame is over.',
-    why: `In Unity you do not write a Player class that inherits from a Character class. You take a GameObject and add components to it: a Rigidbody for physics, a collider for collisions, your movement script, your health script. This composition is the heart of how Unity games are built, and nearly every script you write starts by finding the components and objects it works with.`,
+    summary: 'Build objects in Unity by combining parts: a shape, physics, sound and your own scripts. You will reach the other parts of an object from a script, find other objects in the scene, and handle objects that have been destroyed.',
+    why: `In Unity you do not build a player by writing a Player class that takes over everything from a Character class, the approach called [inheritance](#/concept/cs-inheritance-interfaces). You take a GameObject and add components to it:
+
+- a Rigidbody for physics;
+- a collider for collisions;
+- your movement script;
+- your health script.
+
+This composition is the heart of how Unity games are built. Nearly every script you write starts by finding the components and objects it works with.`,
     objectives: [
       'Explain how a GameObject gets its behaviour from components, and build an object out of components',
       'Reach other components and objects with GetComponent, TryGetComponent, tags and FindAnyObjectByType, and keep what you find',
@@ -32,7 +39,7 @@
 | Audio Source | sounds that come from it |
 | Your scripts | your rules: movement, health, pickups |
 
-This is **composition**: a player and an enemy can share one Health script, and a crate becomes a physics crate the moment it gets a Rigidbody. *GameObject > 3D Object > Cube* only creates a GameObject with four ready-made components.` },
+This is **composition**: a player and an enemy can share one Health script, and a crate becomes a physics crate the moment it gets a Rigidbody. Even *GameObject > 3D Object > Cube* only creates a GameObject with four ready-made components.` },
       { type: 'demo', title: 'A player built from components', md: `One GameObject, six components, and the calls that connect them.`, demo: 'dg-components' },
       { type: 'text', title: 'Reaching other components', md: `A script reaches the other components of its GameObject with \`GetComponent<T>()\`, where T is the component type:
 
@@ -46,7 +53,7 @@ if (TryGetComponent(out Health health))           // the Try form: a bool and an
 - \`AddComponent<T>()\` adds a component from code and returns it.
 - \`[RequireComponent(typeof(Rigidbody))]\` above a class adds a Rigidbody when the script is added, and stops anyone from removing it while the script is there.
 
-GetComponent searches the object's components every time it runs, so look a component up once, in Awake, and keep it in a field instead of calling GetComponent in every Update.` },
+GetComponent searches the object's components every time it runs. So look a component up once, in Awake, and keep it in a field, instead of calling GetComponent in every Update.` },
       { type: 'image', title: 'Adding a component by name', src: 'assets/images/unity/gameobjects-components-add-component.png', alt: 'The Add Component search window open in the Inspector, with rigid typed in the search box and Rigidbody, Rigidbody 2D and New script listed below it', after: `**Add Component**, at the bottom of the Inspector, searches every component by name, your own scripts included, and Enter adds the highlighted one. **New script** creates a script with the name you typed and adds it in one step.` },
       { type: 'text', title: 'Tags and finding objects', md: `A **tag** is a label you give a GameObject in the Inspector, such as Player or Enemy. Test it with \`CompareTag("Player")\` rather than \`tag == "Player"\`: reading \`tag\` creates a new string every time, which CompareTag avoids.
 
@@ -58,7 +65,9 @@ To find objects from code:
 | \`GameObject.FindGameObjectsWithTag("Enemy")\` | an array of every active GameObject with the tag |
 | \`FindAnyObjectByType<ScoreBoard>()\` | any one active object with that component, or null |
 
-They all search the whole scene, so call them in Awake or Start and keep the result, never in Update. Better still, give your script a \`[SerializeField]\` field and drag the object into it in the Inspector: there is no search at all, and the link is visible in the editor.` },
+They all search the whole scene, so call them in Awake or Start and keep the result, never in Update.
+
+Better still, give your script a \`[SerializeField]\` field and drag the object into it in the Inspector. Then there is no search at all, and the link is visible in the editor.` },
       { type: 'image', title: 'The Tag drop-down', src: 'assets/images/unity/gameobjects-components-tags.png', alt: 'The Tag drop-down list of a GameObject in the Inspector, offering Untagged (ticked), Respawn, Finish, EditorOnly, MainCamera, Player, GameController and Add Tag', after: `Every project starts with these tags. Pick one to tag the selected object, or choose **Add Tag** to create your own, such as Enemy. EditorOnly is special: objects with that tag are left out of builds.` },
       { type: 'text', title: 'Destroyed objects and null', md: `\`Destroy(gameObject)\` removes an object, but not at once: Unity destroys it after the current frame's updates, before the frame is drawn. Code that runs later in the same frame still sees it.
 
@@ -188,21 +197,42 @@ Example: with an Untagged crate at (1, 0, 0), a Grunt tagged Enemy at (8, 0, 6),
     minutes: 30,
     prereqs: ['gameobjects-components'],
     tags: ['Inspector', 'serialization', 'SerializeField', 'public field', 'Range', 'Header', 'Tooltip', 'Min', 'HideInInspector', 'NonSerialized', 'FormerlySerializedAs', 'Reset', 'Play mode', 'scene file', 'default value'],
-    summary: 'The Inspector shows a script\'s serialized fields: public fields, and private ones marked [SerializeField], of types Unity can save. The values live in the scene or prefab, not in the script, so a new default in the code changes no object that is already placed, and changes made in Play mode are undone when it stops.',
-    why: `Designers tune a game in the Inspector: speeds, jump heights, damage, colours. Those numbers are not stored in your script but in the scene and prefab files, through a process called serialization. Knowing what Unity saves, where it saves it and when it throws it away explains three common surprises: a field that does not appear, a new default that changes nothing, and an evening of tuning lost in Play mode.`,
+    summary: "Make your script's settings appear in the Inspector, so that you can tune speeds and other values without touching the code. You will also learn where those values are saved, so that a changed default or a stopped game never surprises you.",
+    why: `Designers tune a game in the Inspector: speeds, jump heights, damage, colours. Those numbers are not stored in your script but in the scene and prefab files, through a process called serialization: saving objects to a file and loading them back.
+
+Knowing what Unity saves, where it saves it and when it throws it away explains three common surprises:
+
+- a field that does not appear;
+- a new default that changes nothing;
+- an evening of tuning lost in Play mode.`,
     objectives: [
       'Make fields appear in the Inspector with [SerializeField], and know which members and types Unity serializes',
       'Shape the Inspector with Header, Range, Min and Tooltip',
       'Predict which value an object uses after a script default changes, after a field is renamed and after Play mode ends'
     ],
     sections: [
-      { type: 'text', title: 'What the Inspector shows', md: `When you add a script to a GameObject, the Inspector shows its **serialized** fields: the ones Unity saves with the scene. A field is serialized when it is
+      { type: 'text', title: 'What the Inspector shows', md: `When you add a script to a GameObject, the Inspector shows its **serialized** fields: the ones Unity saves with the scene. A field is serialized when both of these hold:
 
-- **public**, or **private** with the attribute \`[SerializeField]\` (keep fields private and add the attribute, so that other scripts cannot change them by accident); and
-- of a type Unity can save: numbers, bool, string, enums, Vector3, Color and the other Unity structs, references to assets and components, arrays and \`List<T>\` of these, and your own classes and structs marked \`[System.Serializable]\`.
+- it is **public**, or **private** with the attribute \`[SerializeField]\`, a label in square brackets placed before the field;
+- its type is one that Unity can save.
+
+Keep fields private and add the attribute, so that other scripts cannot change them by accident. The types Unity can save are:
+
+- numbers, bool, string and enums;
+- Vector3, Color and the other Unity structs;
+- references to assets and components;
+- arrays and \`List<T>\` of these;
+- your own classes and structs marked \`[System.Serializable]\`.
 
 Unity does **not** serialize properties, static fields, const and readonly fields, or dictionaries. \`[System.NonSerialized]\` keeps a public field out, and \`[HideInInspector]\` saves a field without showing it.` },
-      { type: 'code', title: 'Attributes that shape the Inspector', lang: 'csharp', run: false, md: `Header puts a bold title above the fields that follow, Range turns a number into a slider between two limits, Min stops it going below a value, and Tooltip shows a help text when the pointer rests on the field's name. Several attributes can share one pair of brackets.`, code: `using UnityEngine;
+      { type: 'code', title: 'Attributes that shape the Inspector', lang: 'csharp', run: false, md: `Four attributes shape how fields look:
+
+- Header puts a bold title above the fields that follow;
+- Range turns a number into a slider between two limits;
+- Min stops it going below a value;
+- Tooltip shows a help text when the pointer rests on the field's name.
+
+Several attributes can share one pair of brackets.`, code: `using UnityEngine;
 
 public class PlayerMover : MonoBehaviour
 {
@@ -229,10 +259,12 @@ public class PlayerMover : MonoBehaviour
     public bool CanJump(int jumpsUsed) => jumpsUsed < maxJumps && groundCheck != null;
 }` },
       { type: 'image', title: 'The attributes in the Inspector', src: 'assets/images/unity/inspector-serialization-attributes.png', alt: 'The Player Mover component in the Inspector, with Movement and Jumping headers, Speed and Jump Height shown as sliders, Acceleration, Max Jumps and an empty Ground Check field', after: `Each Header became a bold title, and the two Range fields became sliders with the value beside them. Ground Check shows None until a Transform is dragged into it. The private currentSpeed field is not there, because it is not serialized. Resting the pointer on Speed shows its tooltip.` },
-      { type: 'text', title: 'Where the values live', md: `The numbers you see in the Inspector are saved in the scene file, or in the prefab file, and not in your script. The value written in the code, such as \`speed = 6f\`, is only the **default**: Unity uses it when the component is first added, and again when you choose **Reset** from the component's menu. After that, the saved value wins.
+      { type: 'text', title: 'Where the values live', md: `The numbers you see in the Inspector are saved in the scene file, or in the prefab file, and not in your script.
+
+The value written in the code, such as \`speed = 6f\`, is only the **default**. Unity uses it when the component is first added, and again when you choose **Reset** from the component's menu. After that, the saved value wins.
 
 Changing the default in the script later therefore changes no object that is already saved: each keeps its stored value. That is usually what you want, since values tuned in the editor survive edits to the code, but it surprises everyone once.` },
-      { type: 'code', title: 'A new default changes nothing that is saved', md: `A model of what Unity does when it loads a component from a scene: every saved value wins, and a field that did not exist when the scene was saved gets its default.`, code: `defaults_v1 = {"speed": 5.0, "jumpHeight": 2.0}          # the field initialisers in the script
+      { type: 'code', title: 'A new default changes nothing that is saved', md: `A model of what Unity does when it loads a component from a scene. Every saved value wins, and a field that did not exist when the scene was saved gets its default.`, code: `defaults_v1 = {"speed": 5.0, "jumpHeight": 2.0}          # the field initialisers in the script
 scene = {"Hero": dict(defaults_v1), "Scout": dict(defaults_v1)}
 scene["Scout"]["speed"] = 9.0                              # tuned in the Inspector, then the scene is saved
 
@@ -244,9 +276,11 @@ def load(saved, defaults):
 
 for name, saved in scene.items():
     print(name, load(saved, defaults_v2))
-print("a new Hero added now:", load({}, defaults_v2))`, after: `Hero was saved with the old default, 5, and keeps it although the script now says 8. Scout keeps its tuned 9. Only maxJumps, which did not exist when the scene was saved, takes its default, and so does every component added from now on. To give existing objects a new default, change them in the Inspector, or choose Reset, which sets every field of that component back to its default.`, predict: { type: 'mcq', q: 'A script declares speed = 5f, and an enemy is saved in a scene with that value. You change the script to speed = 8f. What speed does the saved enemy use now?', options: ['5', '8', '0', 'The average, 6.5'], answer: 0, explain: 'The value saved in the scene wins. The new default is used only for components added from now on, or after Reset.', expect: ["Hero {'speed': 5.0, 'jumpHeight': 2.0, 'maxJumps': 2}"] } },
+print("a new Hero added now:", load({}, defaults_v2))`, after: `Hero was saved with the old default, 5, and keeps it although the script now says 8. Scout keeps its tuned 9. Only maxJumps, which did not exist when the scene was saved, takes its default, and so does every component added from now on.
+
+To give existing objects a new default, change them in the Inspector, or choose Reset, which sets every field of that component back to its default.`, predict: { type: 'mcq', q: 'A script declares speed = 5f, and an enemy is saved in a scene with that value. You change the script to speed = 8f. What speed does the saved enemy use now?', options: ['5', '8', '0', 'The average, 6.5'], answer: 0, explain: 'The value saved in the scene wins. The new default is used only for components added from now on, or after Reset.', expect: ["Hero {'speed': 5.0, 'jumpHeight': 2.0, 'maxJumps': 2}"] } },
       { type: 'check', question: { type: 'mcq', q: 'Which of these fields appears in the Inspector?', options: ['[SerializeField] private int lives = 3;', 'private int lives = 3;', 'public int Lives { get; set; }', 'public static int lives;'], answer: 0, explain: 'A private field needs [SerializeField]. Unity does not serialize properties or static fields, so neither appears.' } },
-      { type: 'text', title: 'Play mode changes are undone', md: `When you press Play, the editor runs your game on the scene as it is, and when you stop, the scene goes back to how it was before: anything you changed in the Inspector during Play mode is thrown away. The editor is tinted while it plays as a reminder.
+      { type: 'text', title: 'Play mode changes are undone', md: `When you press Play, the editor runs your game on the scene as it is. When you stop, the scene goes back to how it was before: anything you changed in the Inspector during Play mode is thrown away. The editor is tinted while it plays, as a reminder.
 
 To keep values you found while playing, open the component's menu (the three dots on its header) and choose **Copy Component** while the game is still running. Stop, then choose **Paste Component Values** from the same menu.` },
       { type: 'image', title: 'The component menu', src: 'assets/images/unity/inspector-serialization-component-menu.png', alt: 'The menu of the Player Mover component open in the Inspector, listing Reset, Remove Component, Move Up, Move Down, Copy Component, Paste Component As New, Paste Component Values, Find References In Scene, Properties and Edit Script', after: `The three dots on a component's header open this menu. Copy Component while the game runs and Paste Component Values after stopping keep the values you tuned. Reset puts every field back to its default from the code.` },
@@ -340,8 +374,10 @@ Example: \`load_fields({"speed": 8.0, "maxJumps": 2}, {"speed": 5.0, "oldFlag": 
     minutes: 30,
     prereqs: ['editor-tour'],
     tags: ['asset', 'Project window', 'Assets folder', 'Library folder', '.meta file', 'GUID', 'import settings', 'texture', 'compression', 'Max Size', 'mipmaps', 'Package Manager', 'manifest.json', 'package', 'AssetPostprocessor'],
-    summary: 'Everything in the Assets folder is an asset that Unity imports into a form of its own. Every asset has a .meta file with its GUID and import settings, and assets refer to each other by GUID, so the .meta file must stay with its asset. Import settings such as the texture format and Max Size decide how much memory a texture takes, and packages, listed in Packages/manifest.json and managed in the Package Manager, add engine features.',
-    why: `Every texture, model, sound and script in a game passes through Unity's importer, and the import settings decide its quality, its size in the build and the memory it takes on a player's device. The bookkeeping behind it, the .meta files, is also the most common way to break a project: move a file in File Explorer, or leave its .meta file out of version control, and every material, prefab and scene that used it loses the reference.`,
+    summary: 'Learn what Unity does with the files you add to a project, and how to move and share them without breaking anything. You will also choose how much memory a texture takes, and add engine features as packages.',
+    why: `Every texture, model, sound and script in a game passes through Unity's importer. Its settings decide how good each file looks, how much it adds to the size of the game, and how much memory it takes on a player's device.
+
+Unity also writes a small bookkeeping file, a **.meta file**, next to every asset. Mishandling these files is the most common way to break a project. Move a picture in File Explorer without its .meta file, and everything that used the picture loses it. The same happens when the .meta file is left out of version control (the tool that records and shares every change to a project).`,
     objectives: [
       'Explain what the Assets, Packages, ProjectSettings and Library folders hold, and why every asset has a .meta file with a GUID',
       'Move, rename and share assets without breaking the references to them',
@@ -349,7 +385,13 @@ Example: \`load_fields({"speed": 8.0, "maxJumps": 2}, {"speed": 5.0, "oldFlag": 
       'Find, add and remove packages in the Package Manager, and read Packages/manifest.json'
     ],
     sections: [
-      { type: 'text', title: 'What Unity does with your files', md: `The Project window shows the **Assets** folder of the project on disk. When a file appears there, whether you dragged it in, saved it from a paint program or downloaded it, Unity **imports** it: it reads the source file, converts it into a form the engine can load quickly, and keeps the result in the **Library** folder. Your source file stays as it is.
+      { type: 'text', title: 'What Unity does with your files', md: `The Project window shows the **Assets** folder of the project on disk. A file can arrive there in many ways: you drag it in, save it from a paint program or download it. However it arrives, Unity **imports** it:
+
+1. it reads the source file;
+2. it converts it into a form the engine can load quickly;
+3. it keeps the result in the **Library** folder.
+
+Your source file stays as it is.
 
 | Folder | Holds | In version control |
 | --- | --- | --- |
@@ -359,9 +401,17 @@ Example: \`load_fields({"speed": 8.0, "maxJumps": 2}, {"speed": 5.0, "oldFlag": 
 | Library | imported copies and caches, which Unity rebuilds when it is missing | no |
 
 Deleting the Library folder is safe, only slow: the next time the project opens, Unity imports everything again.` },
-      { type: 'text', title: '.meta files and GUIDs', md: `For every file and folder in Assets, Unity writes a **.meta file** next to it, such as crate.png.meta beside crate.png. It holds two things: the asset's **GUID**, an identifier of 32 hexadecimal digits that no other asset has, and the asset's import settings.
+      { type: 'text', title: '.meta files and GUIDs', md: `For every file and folder in Assets, Unity writes a **.meta file** next to it, such as crate.png.meta beside crate.png. It holds two things:
 
-Whenever one asset uses another, the reference is stored as a GUID, not as a path: a material records the GUID of its texture, and a scene records the GUIDs of its prefabs and scripts. That is why renaming and moving files is safe in the Project window, where Unity moves the .meta file along. Outside Unity, in File Explorer or a version control tool, the .meta file has to go with its asset. If it does not, Unity sees a new file, gives it a new GUID, and every reference to the old one is broken.
+- the asset's **GUID** (globally unique identifier): 32 hexadecimal digits, from 0 to 9 and a to f, that no other asset has;
+- the asset's import settings, described below.
+
+Whenever one asset uses another, Unity stores the reference as a GUID, not as a path. For example:
+
+- a **material** (the asset that says how a surface looks, such as its colour and texture) records the GUID of its texture;
+- a scene records the GUIDs of its [prefabs](#/concept/prefabs) (saved objects you can reuse) and its scripts.
+
+That is why renaming and moving files is safe in the Project window: Unity moves the .meta file along. Outside Unity, in File Explorer or a version control tool, the .meta file has to go with its asset. If it does not, Unity sees a new file and gives it a new GUID, and every reference to the old one is broken.
 
 :::warn
 Unity hides .meta files in the Project window, but they are real files. Keep them in version control next to their assets, and never delete them by hand.
@@ -394,8 +444,8 @@ meta["Assets/Art/Props/crate.png"] = meta.pop("Assets/Art/crate.png")      # mov
 print("after a move in the Project window:", find(material_texture))
 del meta["Assets/Art/Props/crate.png"]                                       # moved in File Explorer ...
 meta["Assets/Textures/crate.png"] = new_guid()                               # ... without its .meta file
-print("after a move outside Unity, .meta left behind:", find(material_texture))`, after: `Inside Unity the GUID travels with the file, so the material still finds its texture at the new path. Moved outside Unity without its .meta file, the same picture comes back with a new GUID, and the material's reference points at nothing: in the Inspector it shows as Missing.`, predict: { type: 'mcq', q: 'Crate.mat uses crate.png. Someone moves crate.png to another folder in File Explorer and leaves its .meta file behind. What does the material show as its texture?', options: ['Missing', 'The texture at its new path', 'The texture at its old path', 'A copy of the texture'], answer: 0, explain: 'Without its .meta file, the moved picture is imported as a new asset with a new GUID. The material still stores the old GUID, which no asset has any more.', expect: ['after a move outside Unity, .meta left behind: Missing'] } },
-      { type: 'text', title: 'Import settings', md: `Select an asset in the Project window and the Inspector shows its **import settings**; change them and press **Apply**, and Unity imports the asset again. The source file never changes.
+print("after a move outside Unity, .meta left behind:", find(material_texture))`, after: `Inside Unity, the GUID travels with the file, so the material still finds its texture at the new path. Moved outside Unity without its .meta file, the same picture comes back with a new GUID. The material's reference then points at nothing, and the Inspector shows it as Missing.`, predict: { type: 'mcq', q: 'Crate.mat uses crate.png. Someone moves crate.png to another folder in File Explorer and leaves its .meta file behind. What does the material show as its texture?', options: ['Missing', 'The texture at its new path', 'The texture at its old path', 'A copy of the texture'], answer: 0, explain: 'Without its .meta file, the moved picture is imported as a new asset with a new GUID. The material still stores the old GUID, which no asset has any more.', expect: ['after a move outside Unity, .meta left behind: Missing'] } },
+      { type: 'text', title: 'Import settings', md: `Select an asset in the Project window, and the Inspector shows its **import settings**. Change them and press **Apply**, and Unity imports the asset again. The source file never changes.
 
 For a texture, the settings that matter most:
 
@@ -408,8 +458,12 @@ For a texture, the settings that matter most:
 | Max Size | the largest width or height Unity keeps; bigger sources are scaled down |
 | Format and Compression | how the pixels are stored on the graphics card |
 
-Models have their own settings, such as the scale factor and whether to import materials and animations, and so do sounds, such as how they are loaded and compressed.` },
-      { type: 'image', title: "The import settings of a texture", src: 'assets/images/unity/assets-import-texture-settings.png', alt: "The Inspector showing the import settings of crate.png: Texture Type Default, sRGB ticked, Wrap Mode Repeat, Filter Mode Bilinear, Max Size 2048, Format Automatic and Compression Normal Quality, with a preview of the crate below reading 512x512 RGB Compressed DXT1|BC1 sRGB 170.7 KB.", after: `The settings of a 512 x 512 crate texture straight after import. Generate Mipmaps sits under Advanced, and the tabs above Max Size hold the settings for each platform: Default for all of them, then Windows, iOS and Web. The line under the preview shows what Format Automatic with Normal Quality chose for this opaque texture, BC1 (DXT1), and the memory it takes: 512 × 512 × 4 bits / 8 = 128 KB, plus a third for the mipmaps, is 170.7 KB.` },
+Models and sounds have settings of their own. A model's include the scale factor and whether to import materials and animations; a sound's include how it is loaded and compressed.` },
+      { type: 'image', title: "The import settings of a texture", src: 'assets/images/unity/assets-import-texture-settings.png', alt: "The Inspector showing the import settings of crate.png: Texture Type Default, sRGB ticked, Wrap Mode Repeat, Filter Mode Bilinear, Max Size 2048, Format Automatic and Compression Normal Quality, with a preview of the crate below reading 512x512 RGB Compressed DXT1|BC1 sRGB 170.7 KB.", after: `The settings of a 512 x 512 crate texture straight after import:
+
+- Generate Mipmaps sits under Advanced.
+- The tabs above Max Size hold the settings for each platform: Default for all of them, then Windows, iOS and Web.
+- The line under the preview shows what Format Automatic with Normal Quality chose for this opaque texture: BC1 (DXT1). It also shows the memory it takes: 512 × 512 × 4 bits / 8 = 128 KB, plus a third for the mipmaps, is 170.7 KB.` },
       { type: 'text', title: 'How much memory a texture takes', md: `A texture lives in the graphics card's memory in its imported format, not as the PNG file on disk:
 
 $$ bytes = width × height × bits per pixel / 8 $$
@@ -436,10 +490,25 @@ for name, bits in [("RGBA32, uncompressed", 32), ("BC7, compressed", 8), ("BC1 (
 print(f"1024 x 1024 BC7 with mipmaps:      {texture_bytes(1024, 1024, 8) / MB:5.2f} MB")`, after: `Uncompressed, the texture takes 16 MB, and 21.33 MB with its mipmaps. BC7 cuts that to a quarter and BC1 to an eighth, and every format gains the same 33% from mipmaps. Halving Max Size to 1024 divides the memory by four again: 1.33 MB.` },
       { type: 'chart', title: 'One texture, five import settings', md: `The memory of the same 2048 x 2048 picture under five import settings.`, chart: { kind: 'bar', x: ['RGBA32', 'RGBA32 + mips', 'BC7 + mips', 'BC1 + mips', 'BC7 + mips, Max Size 1024'], series: [{ name: 'Memory (MB)', y: [16.0, 21.33, 5.33, 2.67, 1.33] }], xLabel: 'Import settings', yLabel: 'Memory (MB)' }, after: `From 21.33 MB to 1.33 MB without touching the source file: compression and Max Size are the first settings to check when a game uses too much memory. Numbers from tools/charts/texture_memory.py.` },
       { type: 'check', question: { type: 'mcq', q: 'A 1024 x 1024 texture is stored as uncompressed RGBA32, without mipmaps. How much memory does it take?', options: ['4 MB', '1 MB', '16 MB', '32 MB'], answer: 0, explain: '1024 × 1024 pixels × 32 bits / 8 = 4 194 304 bytes, which is 4 MB.' } },
-      { type: 'text', title: 'Packages and the Package Manager', md: `Many engine features are **packages**: the Universal Render Pipeline, the Input System, Cinemachine, the 2D Tilemap Editor. **Packages/manifest.json** lists the packages a project uses and their versions, and the **Package Manager** window (**Window > Package Management > Package Manager**) adds, updates and removes them for you. Its lists show the packages in the project, the ones in the Unity Registry, the Asset Store assets you own and the editor's built-in features.
+      { type: 'text', title: 'Packages and the Package Manager', md: `Many engine features come as **packages**: add-ons that a project includes only if it needs them. Examples are the Universal Render Pipeline (which draws the picture), the Input System (keyboards and controllers), Cinemachine (cameras) and the 2D Tilemap Editor (levels painted from tiles).
 
-Packages do not go into Assets: they appear under **Packages** in the Project window, and Unity keeps the downloaded files in a cache shared by your projects.` },
-      { type: 'image', title: "The Package Manager", src: 'assets/images/unity/assets-import-package-manager.png', alt: "The Package Manager window listing the packages of a project, from 2D Sprite and 2D Tilemap Editor to Unity Version Control, with the Input System 1.19.0 selected and its details on the right: from the Unity Registry, technical name com.unity.inputsystem.", after: `All Packages, under Project, lists what the project uses. Under Sources, Unity Registry lists what you can add, My Assets your Asset Store purchases and Built-in the features of the editor itself. The technical name on the right, com.unity.inputsystem, is the name the manifest uses. A tick marks a package the project asked for, a chain link one that another package brought in, and an arrow, as next to AI Navigation, a newer version that can be installed.` },
+- **Packages/manifest.json** lists the packages a project uses and their versions.
+- The **Package Manager** window (**Window > Package Management > Package Manager**) adds, updates and removes them for you.
+
+Its lists show the packages in the project, the ones in the Unity Registry, the Asset Store assets you own and the editor's built-in features.
+
+Packages do not go into Assets. They appear under **Packages** in the Project window, and Unity keeps the downloaded files in a cache that all your projects share.` },
+      { type: 'image', title: "The Package Manager", src: 'assets/images/unity/assets-import-package-manager.png', alt: "The Package Manager window listing the packages of a project, from 2D Sprite and 2D Tilemap Editor to Unity Version Control, with the Input System 1.19.0 selected and its details on the right: from the Unity Registry, technical name com.unity.inputsystem.", after: `All Packages, under Project, lists what the project uses. Under Sources:
+
+- Unity Registry lists what you can add;
+- My Assets lists your Asset Store purchases;
+- Built-in lists the features of the editor itself.
+
+The technical name on the right, com.unity.inputsystem, is the name the manifest uses. The marks beside the names mean:
+
+- a tick: a package the project asked for;
+- a chain link: a package that another package brought in;
+- an arrow, as next to AI Navigation: a newer version that can be installed.` },
       { type: 'code', title: 'A few lines of Packages/manifest.json', lang: 'json', run: false, md: `Part of the manifest of a project made from the Universal 3D template, with the 2D Sprite and 2D Tilemap Editor packages added. Each line is a package name and its version.`, code: `{
   "dependencies": {
     "com.unity.2d.sprite": "1.0.0",
@@ -450,7 +519,7 @@ Packages do not go into Assets: they appear under **Packages** in the Project wi
     "com.unity.modules.tilemap": "1.0.0"
   }
 }` },
-      { type: 'code', title: 'Import settings set by a script', lang: 'csharp', run: false, md: `An **AssetPostprocessor** runs while Unity imports files. This one gives every texture in Assets/Art/Pixel the settings pixel art needs, so nobody has to set them by hand. It uses the editor's own API, so it must sit in a folder named Editor.`, code: `using UnityEditor;
+      { type: 'code', title: 'Import settings set by a script', lang: 'csharp', run: false, md: `An **AssetPostprocessor** is a script that runs while Unity imports files. This one gives every texture in Assets/Art/Pixel the settings pixel art needs, so nobody has to set them by hand. It uses the editor's own API (the commands the editor offers to scripts), so it must sit in a folder named Editor.`, code: `using UnityEditor;
 using UnityEngine;
 
 // Every texture imported into Assets/Art/Pixel becomes a sharp, uncompressed sprite at 16 pixels per unit.
@@ -546,8 +615,14 @@ Example: \`mip_chain(8, 2)\` returns \`[(8, 2), (4, 1), (2, 1), (1, 1)]\`.`,
     minutes: 35,
     prereqs: ['assets-import', 'gameobjects-components'],
     tags: ['sprite', 'Sprite Renderer', 'Pixels Per Unit', 'pixel art', 'Filter Mode', 'Point', 'sorting layer', 'Order in Layer', 'Transparency Sort Mode', 'tilemap', 'Tile Palette', 'Grid', 'WorldToCell', 'SetTile', '2D'],
-    summary: 'A sprite is a texture imported for 2D. Its Pixels Per Unit decides its size in the world, and point filtering keeps pixel art sharp. Sprites are drawn in the order of their sorting layer, then their order in layer, then their distance from the camera. A tilemap is a grid of cells painted with tiles from the Tile Palette, which scripts read and change with WorldToCell and SetTile.',
-    why: `2D games are built from sprites, and three settings decide most of how they look: the pixels per unit that sets their size, the filter mode that keeps pixel art crisp or blurs it, and the sorting that decides who is drawn in front of whom. Levels made of tiles add a grid on top, and the step from a world position to a cell is where off-by-one bugs with negative coordinates hide.`,
+    summary: 'Make a 2D game look right: sprites at the size you want, pixel art that stays sharp, and characters drawn in front of or behind each other correctly. Then build a level from tiles, and change it from a script.',
+    why: `2D games are built from sprites: the flat images of characters, items and scenery. Three settings decide most of how they look:
+
+- the pixels per unit, which sets their size;
+- the filter mode, which keeps pixel art crisp or blurs it;
+- the sorting, which decides who is drawn in front of whom.
+
+Levels made of tiles add a grid on top. The step from a position in the world to a cell of that grid is where off-by-one bugs with negative coordinates hide.`,
     objectives: [
       'Import a sprite with the right Pixels Per Unit and filter mode, and work out its size in world units',
       'Control which sprite is drawn in front with sorting layers, the order in layer and a custom sorting axis',
@@ -563,7 +638,9 @@ pixels per unit — how many pixels make one world unit, 100 unless you change i
 size in units — how wide or tall the sprite is in the scene
 :::
 
-Pixel art is usually drawn on a grid of 16 or 32 pixels, so a PPU of 16 or 32 makes one tile exactly one unit. Give every sprite of a game the same PPU, or their pixels come out in different sizes. For pixel art, also set **Filter Mode** to **Point (no filter)** and **Compression** to **None**: smoothing and compression blur the hard edges between pixels.` },
+Pixel art is usually drawn on a grid of 16 or 32 pixels, so a PPU of 16 or 32 makes one tile exactly one unit. Give every sprite of a game the same PPU, or their pixels come out in different sizes.
+
+For pixel art, also set **Filter Mode** to **Point (no filter)** and **Compression** to **None**. Smoothing and compression blur the hard edges between pixels.` },
       { type: 'code', title: 'Sizes in units and on screen', md: `Sprite sizes at two PPU values, then how many screen pixels one art pixel covers with an orthographic camera on a screen 1080 pixels high.`, code: `def size_in_units(pixels, ppu):
     return pixels / ppu
 
@@ -573,15 +650,26 @@ for name, (w, h), ppu in [("hero", (32, 32), 16), ("hero", (32, 32), 100), ("tre
 screen_height, ppu = 1080, 16
 for ortho_size in [5, 5.625, 4.5]:
     art_pixels = 2 * ortho_size * ppu            # the camera shows 2 x size units, each ppu art pixels high
-    print(f"orthographic size {ortho_size:5}: one art pixel is {screen_height / art_pixels:.2f} screen pixels tall")`, after: `At the default 100 PPU, a 32-pixel hero is only 0.32 units tall, a third of a default cube; at 16 PPU it is 2 units. On screen, an orthographic camera of size 5 shows 10 units, which is 160 art pixels, so each covers 6.75 screen pixels: some rows of the art are drawn 6 pixels tall and others 7, and the art looks uneven. A size of 5.625 gives exactly 6, which is what the Pixel Perfect Camera component works out for you.`, predict: { type: 'mcq', q: 'A hero sprite is 32 x 32 pixels, and its Pixels Per Unit is left at 100, the default. How many units wide is it?', options: ['0.32', '32', '3.2', '1'], answer: 0, explain: '32 pixels / 100 pixels per unit = 0.32 units: a third of a default cube.', expect: ['hero 32 x 32 px at 100 pixels per unit -> 0.32 x 0.32 units'] } },
-      { type: 'image', title: "A pixel-art sprite's import settings", src: 'assets/images/unity/sprites-tilemaps-import.png', alt: "The Inspector showing the import settings of hero.png: Texture Type Sprite (2D and UI), Sprite Mode Single, Pixels Per Unit 16, Filter Mode Point (no filter) and Compression None, with an Open Sprite Editor button.", after: `These settings came from the AssetPostprocessor of [the assets lesson](#/concept/assets-import), which handles every file in Assets/Art/Pixel: one sprite per file, 16 pixels per unit, point filtering and no compression. Open Sprite Editor, from the 2D Sprite package, sets the pivot and cuts a sheet that holds several sprites into separate ones.` },
+    print(f"orthographic size {ortho_size:5}: one art pixel is {screen_height / art_pixels:.2f} screen pixels tall")`, after: `At the default 100 PPU, a 32-pixel hero is only 0.32 units tall, a third of a default cube. At 16 PPU it is 2 units.
+
+On screen, an orthographic camera (a camera without perspective, as most 2D games use) of size 5 shows 10 units, which is 160 art pixels. So each art pixel covers 6.75 screen pixels: some rows of the art are drawn 6 pixels tall and others 7, and the art looks uneven.
+
+A size of 5.625 gives exactly 6, which is what the Pixel Perfect Camera component works out for you.`, predict: { type: 'mcq', q: 'A hero sprite is 32 x 32 pixels, and its Pixels Per Unit is left at 100, the default. How many units wide is it?', options: ['0.32', '32', '3.2', '1'], answer: 0, explain: '32 pixels / 100 pixels per unit = 0.32 units: a third of a default cube.', expect: ['hero 32 x 32 px at 100 pixels per unit -> 0.32 x 0.32 units'] } },
+      { type: 'image', title: "A pixel-art sprite's import settings", src: 'assets/images/unity/sprites-tilemaps-import.png', alt: "The Inspector showing the import settings of hero.png: Texture Type Sprite (2D and UI), Sprite Mode Single, Pixels Per Unit 16, Filter Mode Point (no filter) and Compression None, with an Open Sprite Editor button.", after: `These settings came from the AssetPostprocessor of [the assets lesson](#/concept/assets-import), which handles every file in Assets/Art/Pixel: one sprite per file, 16 pixels per unit, point filtering and no compression.
+
+Open Sprite Editor, from the 2D Sprite package, sets the pivot and cuts a sheet that holds several sprites into separate ones.` },
       { type: 'text', title: 'Which sprite is drawn in front', md: `Sprites are see-through at their edges, so Unity draws them from back to front, and the order decides what covers what. It compares, in this order:
 
 | First | Then | Then |
 | --- | --- | --- |
 | **Sorting Layer**: layers higher in the list in **Project Settings > Tags and Layers** are drawn first, behind | **Order in Layer**: within a layer, lower numbers are drawn first | **distance**: the sprite further from the camera is drawn first |
 
-Use sorting layers for the big bands of a scene, such as Background, Ground, Characters and Effects, and the order in layer for details within one band, such as a shadow at -1 under its character at 0. A top-down game needs one more rule: a character further up the screen should be behind one lower down. In a Universal 2D project, set **Transparency Sort Mode** to **Custom Axis** with the axis (0, 1, 0) on the project's 2D Renderer Data asset, and sprites with a higher y are drawn first.` },
+Use:
+
+- sorting layers for the big bands of a scene, such as Background, Ground, Characters and Effects;
+- the order in layer for details within one band, such as a shadow at -1 under its character at 0.
+
+A top-down game needs one more rule: a character further up the screen should be behind one lower down. In a Universal 2D project, set **Transparency Sort Mode** to **Custom Axis** with the axis (0, 1, 0) on the project's 2D Renderer Data asset. Sprites with a higher y are then drawn first.` },
       { type: 'image', title: "Sorting layers", src: 'assets/images/unity/sprites-tilemaps-sorting-layers.png', alt: "Project Settings open at Tags and Layers, with the Sorting Layers list showing Default, Background, Ground, Characters and Effects as layers 0 to 4.", after: `The + button under the list adds a layer, and dragging a layer by its handle changes the order. Default is drawn first and Effects last, on top of everything else.` },
       { type: 'code', title: 'Sorting sprites like Unity', md: `Six sprites sorted by the three rules, with the custom axis (0, 1, 0) for the distance.`, code: `LAYERS = ["Background", "Ground", "Characters", "Effects"]    # the Sorting Layers list, top to bottom
 
@@ -596,18 +684,39 @@ sprites = [            # name, sorting layer, order in layer, y position
 # Drawn first: the layer higher in the list, then the lower order in layer, then (Transparency Sort Mode set to
 # Custom Axis (0, 1, 0), as in many top-down games) the sprite further up the screen.
 for i, (name, layer, order, y) in enumerate(sorted(sprites, key=lambda s: (LAYERS.index(s[1]), s[2], -s[3])), 1):
-    print(f"{i}. {name:6} {layer:10} order {order:2}   y {y}")`, after: `The sky and the grass come first, because their layers are higher in the list. Within Characters the shadow goes first because of its order of -1, then the tree, which stands further up the screen, and the hero last, in front of the tree. The spark is on Effects, so it covers everything, wherever it is.`, predict: { type: 'mcq', q: 'The hero, the tree and the shadow are all on the Characters layer. The shadow has Order in Layer -1, the others 0; the tree stands at y = 2.5 and the hero at y = 1.0, with the custom axis (0, 1, 0). Which of the three is drawn last, in front?', options: ['The hero', 'The tree', 'The shadow', 'They flicker, because the order is undefined'], answer: 0, explain: 'The shadow goes first because of its lower order. The tree and the hero share an order, so the axis decides: the tree is further up, so it is drawn first, and the hero covers it.', expect: ['5. hero   Characters order  0   y 1.0'] } },
-      { type: 'demo', title: 'From sprite to tilemap', md: `How tiles, the Tile Palette and the Tilemaps in a scene fit together.`, demo: 'dg-tilemap' },
-      { type: 'text', title: 'Tilemaps and the Tile Palette', md: `A **tilemap** builds a level from small images on a grid. **GameObject > 2D Object > Tilemap > Rectangular** adds a **Grid**, which sets the cell size, with a **Tilemap** under it, which stores one tile per cell and draws them with its **Tilemap Renderer**. A level often has several tilemaps under one Grid, such as Ground to walk on and Walls that block, each on its own sorting layer.
+    print(f"{i}. {name:6} {layer:10} order {order:2}   y {y}")`, after: `The sky and the grass come first, because their layers are higher in the list. Within Characters:
 
-A **tile** is an asset that refers to a sprite. You paint with the **Tile Palette** window (**Window > 2D > Tile Palette**): create a palette, drag sprites onto it to make tiles, pick one, and paint in the Scene view. The window comes with the 2D Tilemap Editor package, which Universal 2D projects include; in other projects, add it in the Package Manager.` },
+1. the shadow goes first, because of its order of -1;
+2. then the tree, which stands further up the screen;
+3. and the hero last, in front of the tree.
+
+The spark is on Effects, so it covers everything, wherever it is.`, predict: { type: 'mcq', q: 'The hero, the tree and the shadow are all on the Characters layer. The shadow has Order in Layer -1, the others 0; the tree stands at y = 2.5 and the hero at y = 1.0, with the custom axis (0, 1, 0). Which of the three is drawn last, in front?', options: ['The hero', 'The tree', 'The shadow', 'They flicker, because the order is undefined'], answer: 0, explain: 'The shadow goes first because of its lower order. The tree and the hero share an order, so the axis decides: the tree is further up, so it is drawn first, and the hero covers it.', expect: ['5. hero   Characters order  0   y 1.0'] } },
+      { type: 'demo', title: 'From sprite to tilemap', md: `How tiles, the Tile Palette and the Tilemaps in a scene fit together.`, demo: 'dg-tilemap' },
+      { type: 'text', title: 'Tilemaps and the Tile Palette', md: `A **tilemap** builds a level from small images on a grid. **GameObject > 2D Object > Tilemap > Rectangular** adds two objects:
+
+- a **Grid**, which sets the cell size;
+- under it, a **Tilemap**, which stores one tile per cell and draws them with its **Tilemap Renderer**.
+
+A level often has several tilemaps under one Grid, such as Ground to walk on and Walls that block, each on its own sorting layer.
+
+A **tile** is an asset that refers to a sprite. You paint with the **Tile Palette** window (**Window > 2D > Tile Palette**):
+
+1. create a palette;
+2. drag sprites onto it to make tiles;
+3. pick one, and paint in the Scene view.
+
+The window comes with the 2D Tilemap Editor package, which Universal 2D projects include; in other projects, add it in the Package Manager.` },
       { type: 'image', title: "The Tile Palette", src: 'assets/images/unity/sprites-tilemaps-tile-palette.png', alt: "The Tile Palette window with the paint brush selected, Walls as the active tilemap, and a palette called Level Palette that holds a grass tile and a wall tile.", after: `The row of tools along the top selects, moves, paints, fills a box, picks, erases and flood-fills. The drop-down under it chooses the tilemap the brush paints into, here Walls, and the palette below holds the tiles to paint with.` },
-      { type: 'image', title: "A small tilemap level", src: 'assets/images/unity/sprites-tilemaps-level.png', alt: "The Unity Editor with a tilemap level. The Hierarchy shows a Grid with the tilemaps Ground and Walls, and a Hero; the Scene view shows grass inside a stone wall with the hero in the middle; the Inspector shows the Walls tilemap with its Tilemap Renderer on the sorting layer Ground, order 1, and a Tilemap Collider 2D.", after: `Ground is filled with grass and Walls holds the border, painted by the PaintBorder method of the script below. Both tilemaps are on the sorting layer Ground, and Walls has Order in Layer 1, so it is drawn over the grass; its Tilemap Collider 2D gives every wall tile a shape for 2D physics. The hero is a Sprite Renderer on the Characters layer, drawn over both.` },
+      { type: 'image', title: "A small tilemap level", src: 'assets/images/unity/sprites-tilemaps-level.png', alt: "The Unity Editor with a tilemap level. The Hierarchy shows a Grid with the tilemaps Ground and Walls, and a Hero; the Scene view shows grass inside a stone wall with the hero in the middle; the Inspector shows the Walls tilemap with its Tilemap Renderer on the sorting layer Ground, order 1, and a Tilemap Collider 2D.", after: `Ground is filled with grass, and Walls holds the border, painted by the PaintBorder method of the script below.
+
+Both tilemaps are on the sorting layer Ground, and Walls has Order in Layer 1, so it is drawn over the grass. Its Tilemap Collider 2D gives every wall tile a shape for 2D physics. The hero is a Sprite Renderer on the Characters layer, drawn over both.` },
       { type: 'code', title: 'From a world position to a cell', md: `Cells are numbered from the grid's origin, and the cell of a position is found by rounding down. Rounding down and cutting off the fraction differ for negative numbers.`, code: `import math
 
 cell_size = 1.0
 for x in [0.3, 1.7, -0.3, -1.2]:
-    print(f"x = {x:4}: int() gives cell {int(x / cell_size):2}, floor gives cell {math.floor(x / cell_size):2}")`, after: `For positive positions the two agree. For x = -0.3, int() cuts the fraction off and gives cell 0, but the point lies in the cell that runs from -1 to 0, cell -1, which floor finds. Code that turns positions into cells with a cast, such as (int)x in C#, puts every negative position one cell off. Tilemap.WorldToCell rounds down correctly, so use it.`, predict: { type: 'mcq', q: 'A tilemap has cells 1 unit wide, numbered from 0 at the origin. In which cell does the point x = -0.3 lie?', options: ['-1', '0', '1', 'In none: cells start at 0'], answer: 0, explain: 'Cell -1 covers x from -1 to 0, so it holds -0.3. Cutting off the fraction would give 0, which is wrong for negative positions.', expect: ['x = -0.3: int() gives cell  0, floor gives cell -1'] } },
+    print(f"x = {x:4}: int() gives cell {int(x / cell_size):2}, floor gives cell {math.floor(x / cell_size):2}")`, after: `For positive positions the two agree. For x = -0.3, int() cuts the fraction off and gives cell 0. But the point lies in the cell that runs from -1 to 0, cell -1, which floor finds.
+
+Code that turns positions into cells with a cast to a whole number, such as (int)x in C#, puts every negative position one cell off. Tilemap.WorldToCell rounds down correctly, so use it.`, predict: { type: 'mcq', q: 'A tilemap has cells 1 unit wide, numbered from 0 at the origin. In which cell does the point x = -0.3 lie?', options: ['-1', '0', '1', 'In none: cells start at 0'], answer: 0, explain: 'Cell -1 covers x from -1 to 0, so it holds -0.3. Cutting off the fraction would give 0, which is wrong for negative positions.', expect: ['x = -0.3: int() gives cell  0, floor gives cell -1'] } },
       { type: 'code', title: 'Tiles from a script', lang: 'csharp', run: false, md: `Coins painted as tiles on a Coins tilemap: the script removes the tile the player stands on and counts it. WorldToCell, HasTile and SetTile take the cell as a Vector3Int.`, code: `using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -714,21 +823,30 @@ def world_to_cell(x, y, cell_size=1.0, origin=(0.0, 0.0)):
     minutes: 35,
     prereqs: ['gameobjects-components'],
     tags: ['prefab', 'prefab instance', 'override', 'Apply', 'Revert', 'Prefab Mode', 'prefab variant', 'nested prefab', 'Instantiate', 'clone', 'spawner'],
-    summary: 'A prefab is a GameObject saved as an asset, with its components, values and children, that you can place as often as you like. Every instance follows changes to the prefab except the values it overrides. Prefab Mode edits the asset itself, variants inherit from a base prefab and change only what differs, and Instantiate creates new instances while the game runs.',
-    why: `Enemies, pickups, bullets and doors are the same objects placed again and again. Without prefabs, a change to the enemy means editing every copy by hand; with them, you edit one asset and every enemy follows, while each copy can still keep its own differences. Prefabs are also how scripts create objects at runtime, from a bullet for every shot to a wave of enemies.`,
+    summary: 'Build an enemy, a pickup or a door once, place it as often as you like, and change every copy by editing one asset. You will also make variations of a design, and create new copies from a script while the game runs.',
+    why: `Enemies, pickups, bullets and doors are the same objects placed again and again. Without prefabs, a change to the enemy means editing every copy by hand. With them, you edit one asset and every enemy follows, while each copy can still keep its own differences.
+
+Prefabs are also how scripts create objects while the game runs, from a bullet for every shot to a wave of enemies.`,
     objectives: [
       'Create a prefab, place instances of it, and edit it in Prefab Mode',
       'Predict which values an instance takes from its prefab and which it overrides, and apply or revert overrides',
       'Build prefab variants, and spawn prefabs from a script with Instantiate'
     ],
     sections: [
-      { type: 'text', title: 'One asset, many instances', md: `Drag a GameObject from the Hierarchy into the Project window and it becomes a **prefab**: an asset that stores the object with its components, their values and its children. The object in the scene becomes an **instance** of it, and its name turns blue in the Hierarchy. Drag the prefab into the scene as often as you like: every instance is linked to the asset.
+      { type: 'text', title: 'One asset, many instances', md: `Drag a GameObject from the Hierarchy into the Project window, and it becomes a **prefab**: an asset that stores the object with its components, their values and its children.
+
+The object in the scene becomes an **instance** of it, and its name turns blue in the Hierarchy. Drag the prefab into the scene as often as you like: every instance is linked to the asset.
 
 Change the prefab asset, and every instance changes with it. That is the point of prefabs: one place to edit an enemy, however many enemies the levels hold.` },
       { type: 'demo', title: 'Prefabs, instances and variants', md: `One prefab asset, its instances in a scene with their overrides, and a variant.`, demo: 'dg-prefab' },
-      { type: 'text', title: 'Overrides', md: `An instance can differ from its prefab: change a value on it, and that value becomes an **override**. The Inspector shows it in bold, with a blue line in the margin. An override wins over the prefab, so later changes to the same value in the prefab no longer reach that instance; every value it does not override still follows the prefab.
+      { type: 'text', title: 'Overrides', md: `An instance can differ from its prefab: change a value on it, and that value becomes an **override**. The Inspector shows it in bold, with a blue line in the margin.
 
-Adding or removing a component or a child on an instance counts as an override too. The **Overrides** drop-down at the top of the Inspector lists them all: **Apply All** writes them into the prefab, so every instance gets them, and **Revert All** throws them away.` },
+An override wins over the prefab, so later changes to the same value in the prefab no longer reach that instance. Every value it does not override still follows the prefab.
+
+Adding or removing a component or a child on an instance counts as an override too. The **Overrides** drop-down at the top of the Inspector lists them all:
+
+- **Apply All** writes them into the prefab, so every instance gets them;
+- **Revert All** throws them away.` },
       { type: 'code', title: 'Which value wins', md: `Three instances of one Enemy prefab, two of them with an override, before and after the prefab changes.`, code: `enemy_prefab = {"speed": 3.0, "health": 50, "color": "red"}
 overrides = {"A": {}, "B": {"speed": 6.0}, "C": {"color": "blue"}}     # what each instance in the scene changed
 
@@ -745,13 +863,20 @@ enemy_prefab["speed"] = 4.0            # edit the prefab asset: every instance t
 enemy_prefab["health"] = 80
 show("after editing the prefab:")`, after: `Every instance gets the new health of 80, because none overrides it. A and C get the new speed of 4; B keeps its own 6, because its override wins. C keeps its blue colour for the same reason.`, predict: { type: 'mcq', q: 'Instance B overrides speed to 6. The prefab\'s speed then changes from 3 to 4, and its health from 50 to 80. What does B end up with?', options: ['speed 6, health 80', 'speed 4, health 80', 'speed 6, health 50', 'speed 4, health 50'], answer: 0, explain: 'B\'s override keeps its speed at 6, and the health, which B does not override, follows the prefab to 80.', expect: ['  B: speed 6.0, health 80, color red'] } },
       { type: 'image', title: "An instance with an override", src: 'assets/images/unity/prefabs-overrides.png', alt: "The Unity Editor with four capsule enemies. The Hierarchy lists the prefab instances Enemy A, Enemy B, Enemy C and FastEnemy in blue; Enemy B is selected, its Speed of 6 is bold with a blue bar beside it, and the open Overrides drop-down lists Mover (Script), with Revert All and Apply All.", after: `Enemy B overrides the speed, so the Overrides drop-down lists its Mover component, and a bar marks it in the Hierarchy. Enemy C has a bar too, for a component added to it. FastEnemy is an instance of the variant, which its icon shows.` },
-      { type: 'text', title: 'Prefab Mode and variants', md: `Double-click a prefab in the Project window, or press **Open** on an instance, and **Prefab Mode** opens: the Scene view and the Hierarchy show the prefab alone, and a breadcrumb at the top of the Hierarchy leads back to the scene. Changes made here go into the asset itself.
+      { type: 'text', title: 'Prefab Mode and variants', md: `Double-click a prefab in the Project window, or press **Open** on an instance, and **Prefab Mode** opens. The Scene view and the Hierarchy show the prefab alone, and a breadcrumb, a trail of links at the top of the Hierarchy, leads back to the scene. Changes made here go into the asset itself.
 
-A **prefab variant** is a prefab built on another: right-click a prefab and choose **Create > Prefab Variant**. A FastEnemy variant of Enemy stores only what differs, such as a higher speed, and inherits everything else, so a fix to Enemy reaches FastEnemy as well. Prefabs can also be **nested**: a Weapon prefab inside the Enemy prefab stays linked to its own asset.` },
+A **prefab variant** is a prefab built on another: right-click a prefab and choose **Create > Prefab Variant**. A FastEnemy variant of Enemy stores only what differs, such as a higher speed, and inherits everything else. So a fix to Enemy reaches FastEnemy as well.
+
+Prefabs can also be **nested**: a Weapon prefab inside the Enemy prefab stays linked to its own asset.` },
       { type: 'image', title: "Prefab Mode", src: 'assets/images/unity/prefabs-prefab-mode.png', alt: "The Enemy prefab open in Prefab Mode: the Hierarchy shows only Enemy, under a header with a back arrow; the Scene view shows the capsule alone, with the breadcrumb Scenes, Enemy and an Auto Save toggle above it; the Inspector shows Speed 5.", after: `The Hierarchy shows the prefab alone, and its back arrow, or the Scenes breadcrumb above the Scene view, leads back to the scene. Speed reads 5 here, the prefab's own value: Enemy A follows it, while Enemy B keeps its override of 6. With Auto Save ticked, each change goes into the asset as you make it.` },
-      { type: 'text', title: 'Spawning prefabs from a script', md: `\`Instantiate(prefab, position, rotation)\` makes a new instance while the game runs, and \`Instantiate(prefab, position, rotation, parent)\` puts it under a parent. The copy gets the prefab's name followed by (Clone). If the field holding the prefab has a component type, such as \`[SerializeField] Rigidbody bulletPrefab;\`, Instantiate returns that component of the new copy, ready to use. Remove an instance with \`Destroy(gameObject)\`.
+      { type: 'text', title: 'Spawning prefabs from a script', md: `Two calls create instances while the game runs:
 
-Spawning and destroying many objects every second, such as bullets, costs time and memory; the profiling lesson shows how to reuse them instead.` },
+- \`Instantiate(prefab, position, rotation)\` makes a new instance;
+- \`Instantiate(prefab, position, rotation, parent)\` also puts it under a parent.
+
+The copy gets the prefab's name followed by (Clone). If the field holding the prefab has a component type, such as \`[SerializeField] Rigidbody bulletPrefab;\`, Instantiate returns that component of the new copy, ready to use. Remove an instance with \`Destroy(gameObject)\`.
+
+Spawning and destroying many objects every second, such as bullets, costs time and memory; [the profiling lesson](#/concept/profiling-performance) shows how to reuse them instead.` },
       { type: 'code', title: 'A spawner', lang: 'csharp', run: false, md: `Every two seconds the spawner makes an enemy at one of its spawn points, as long as fewer than five are alive. Destroyed enemies compare equal to null, which is how it forgets them.`, code: `using System.Collections.Generic;
 using UnityEngine;
 
@@ -848,19 +973,32 @@ Example: \`resolve([{"speed": 3, "hp": 50}, {"speed": 7}], "speed")\` returns \`
     minutes: 30,
     prereqs: ['prefabs'],
     tags: ['scene', 'SceneManager', 'LoadScene', 'LoadSceneAsync', 'AsyncOperation', 'progress', 'allowSceneActivation', 'additive loading', 'LoadSceneMode', 'DontDestroyOnLoad', 'Build Profiles', 'scene list', 'build index', 'active scene', 'loading screen'],
-    summary: 'A scene holds a level, a menu or a piece of a world. A scene loads by name or build index once it is in the scene list of the Build Profiles window. LoadScene in single mode replaces every loaded scene, additive mode adds one, LoadSceneAsync loads in the background and reports its progress, and DontDestroyOnLoad keeps an object alive from one scene to the next.',
-    why: `Every game moves between scenes: from the title menu to the first level, from one level to the next, and in large worlds, pieces of the map in and out as the player walks. Knowing what survives a scene change, how to show a loading bar that really reaches the end, and how to keep a music player or the player's stats alive across levels saves a lot of confusing bugs.`,
+    summary: 'Move the player between the menu and the levels of your game, show a loading bar that really fills, and keep the music playing from one level to the next.',
+    why: `Every game moves between scenes:
+
+- from the title menu to the first level;
+- from one level to the next;
+- in large worlds, pieces of the map loaded in and out as the player walks.
+
+Knowing what survives a scene change saves a lot of confusing bugs. So does knowing how to show a loading bar that really reaches the end, and how to keep a music player or the player's stats alive across levels.`,
     objectives: [
       'Add scenes to the build and load them by name or build index with SceneManager',
       'Predict which scenes and objects exist after single and additive loads, and keep objects with DontDestroyOnLoad',
       'Load a scene in the background with LoadSceneAsync and show its progress'
     ],
     sections: [
-      { type: 'text', title: 'Scenes and the build', md: `Each scene is an asset, a .unity file in the Project window, and holds its own GameObjects: one for the main menu, one for each level. A build includes only the scenes in the **scene list** of the **Build Profiles** window (**File > Build Profiles**, then **Scene List** at the top of its left column): drag scenes into it, or press **Add Open Scenes**. Their order sets their **build index**, from 0: the scene at index 0 is the one a build starts with.
+      { type: 'text', title: 'Scenes and the build', md: `Each scene is an asset, a .unity file in the Project window, and holds its own GameObjects: one scene for the main menu, one for each level.
+
+A build, the finished game that runs without Unity, includes only the scenes in the **scene list** of the **Build Profiles** window. Open it with **File > Build Profiles**, then **Scene List** at the top of its left column. Drag scenes into it, or press **Add Open Scenes**.
+
+Their order sets their **build index**, from 0: the scene at index 0 is the one a build starts with.
 
 Scripts load scenes through \`SceneManager\`, in the \`UnityEngine.SceneManagement\` namespace, by name or by build index.` },
       { type: 'image', title: "The scene list", src: 'assets/images/unity/scenes-scene-list.png', alt: "The Build Profiles window open at Scene List, listing Scenes/Game/MainMenu, Scenes/Game/Level1 and Scenes/Game/Level2 with the build indexes 0, 1 and 2, and an Add Open Scenes button.", after: `Every platform in the Platforms list uses this shared scene list, unless you create a build profile of your own. The numbers on the right are the build indexes: drag a scene to move it, and untick it to leave it out of builds.` },
-      { type: 'text', title: 'Loading a scene', md: `\`SceneManager.LoadScene("Level1")\` loads in **single** mode: it unloads every scene that is loaded and destroys their objects, then loads Level1. \`SceneManager.LoadScene("HUD", LoadSceneMode.Additive)\` loads in **additive** mode instead: the new scene joins the ones already loaded, which suits a HUD that stays while levels change, or pieces of a big world.
+      { type: 'text', title: 'Loading a scene', md: `There are two ways to load a scene:
+
+- \`SceneManager.LoadScene("Level1")\` loads in **single** mode: it unloads every scene that is loaded and destroys their objects, then loads Level1.
+- \`SceneManager.LoadScene("HUD", LoadSceneMode.Additive)\` loads in **additive** mode: the new scene joins the ones already loaded. That suits a HUD (the display of health and score) that stays while levels change, or pieces of a big world.
 
 To keep an object across single loads, such as a music player, call \`DontDestroyOnLoad(gameObject)\` on it. Unity moves it to a special scene called DontDestroyOnLoad, which no load unloads. It works only on root GameObjects, those without a parent.` },
       { type: 'code', title: 'Single and additive loads', md: `What is loaded, and which objects exist, after each step: a music player kept with DontDestroyOnLoad, a single load and an additive one.`, code: `scene_objects = {"MainMenu": ["Menu UI", "Music"], "Level1": ["Player", "Enemies"], "HUD": ["Health bar"]}
@@ -879,9 +1017,9 @@ loaded = ["Level1"]                    # LoadScene("Level1"): single mode unload
 report('LoadScene("Level1")')
 loaded = loaded + ["HUD"]              # LoadScene("HUD", LoadSceneMode.Additive): added to what is loaded
 report('LoadScene("HUD", Additive)')`, after: `The single load unloads MainMenu and destroys the Menu UI, but the music player survives, because it lives in the DontDestroyOnLoad scene. The additive load keeps Level1 and adds the HUD next to it.`, predict: { type: 'mcq', q: 'The Music object was kept with DontDestroyOnLoad while MainMenu was loaded. Then LoadScene("Level1") runs in single mode. Which objects exist afterwards?', options: ['Player, Enemies and Music', 'Player and Enemies', 'Menu UI, Music, Player and Enemies', 'Only Music'], answer: 0, explain: 'The single load unloads MainMenu with its Menu UI and loads Level1. Music lives in the DontDestroyOnLoad scene, which no load touches.', expect: ["objects ['Player', 'Enemies', 'Music']"] } },
-      { type: 'text', title: 'Loading in the background', md: `\`LoadScene\` finishes the load during the next frame, and a big scene freezes the game while it loads. \`SceneManager.LoadSceneAsync\` loads in the background instead and returns an **AsyncOperation**, whose \`progress\` climbs while the scene loads and whose \`isDone\` turns true at the end.
+      { type: 'text', title: 'Loading in the background', md: `\`LoadScene\` finishes the load during the next frame, and a big scene freezes the game while it loads. \`SceneManager.LoadSceneAsync\` loads in the background instead. It returns an **AsyncOperation**, whose \`progress\` climbs while the scene loads and whose \`isDone\` turns true at the end.
 
-Set \`allowSceneActivation\` to false, and the load stops just before the switch, with progress at **0.9**, until you set it back to true: time for a last frame of the loading screen, or a "press any key". A loading bar should therefore show \`progress / 0.9\`, or it never fills past 90%.` },
+Set \`allowSceneActivation\` to false, and the load stops just before the switch, with progress at **0.9**, until you set it back to true. That leaves time for a last frame of the loading screen, or a "press any key". A loading bar should therefore show \`progress / 0.9\`, or it never fills past 90%.` },
       { type: 'code', title: 'A loading bar that reaches the end', md: `The raw progress against what the loading bar shows.`, code: `# AsyncOperation.progress climbs to 0.9 while the scene loads; with allowSceneActivation = false it waits there
 for raw in [0.0, 0.3, 0.6, 0.9]:
     print(f"progress {raw:.1f} -> loading bar {min(1.0, raw / 0.9):4.0%}")`, after: `Dividing by 0.9 maps the loading part of the work onto the whole bar, so it is full when the scene is ready to switch. The last tenth of AsyncOperation.progress belongs to the switch itself.` },
@@ -924,7 +1062,12 @@ public class MusicPlayer : MonoBehaviour
     }
 }` },
       { type: 'check', question: { type: 'mcq', q: 'Level1 and a HUD scene are loaded, the HUD additively. Then SceneManager.LoadScene("Level2") runs. Which scenes are loaded afterwards?', options: ['Only Level2', 'Level2 and the HUD', 'Level1, the HUD and Level2', 'Level1 and Level2'], answer: 0, explain: 'LoadScene without a mode loads in single mode, which unloads every loaded scene, the HUD included. Load the HUD again additively, or keep its root objects with DontDestroyOnLoad.' } },
-      { type: 'text', title: 'Several scenes at once', md: `With several scenes loaded, one is the **active scene**: new objects from Instantiate go into it, and its lighting settings apply. \`SceneManager.SetActiveScene\` changes it, and \`SceneManager.UnloadSceneAsync\` unloads one additive scene; the last loaded scene can never be unloaded. The editor works the same way: drag a second scene from the Project window into the Hierarchy to edit both at once.` }
+      { type: 'text', title: 'Several scenes at once', md: `With several scenes loaded, one is the **active scene**: new objects from Instantiate go into it, and its lighting settings apply.
+
+- \`SceneManager.SetActiveScene\` changes it.
+- \`SceneManager.UnloadSceneAsync\` unloads one additive scene; the last loaded scene can never be unloaded.
+
+The editor works the same way: drag a second scene from the Project window into the Hierarchy to edit both at once.` }
     ],
     when: `- Use one scene per level or menu, and keep the order of the scene list in the Build Profiles window deliberate: index 0 starts the game.
 - Load with LoadSceneAsync for anything big, behind a loading screen, and with LoadSceneMode.Additive for a HUD or pieces of a large world.
@@ -1011,8 +1154,12 @@ Example: \`scenes_after([("additive", "HUD"), ("single", "Level2")])\` returns \
     minutes: 35,
     prereqs: ['monobehaviour-lifecycle', 'gameobjects-components'],
     tags: ['Input System', 'input action', 'action map', 'binding', 'composite', 'project-wide actions', 'InputSystem.actions', 'ReadValue', 'WasPressedThisFrame', 'deadzone', 'processor', 'gamepad', 'rebinding', 'Keyboard.current'],
-    summary: 'The Input System separates what the player wants to do, an action such as Move or Jump, from the keys, sticks and buttons bound to it. New Unity 6 projects come with project-wide actions that scripts find with InputSystem.actions. Processors such as the stick deadzone clean up raw input, and bindings can be changed while the game runs.',
-    why: `A game that reads the W key directly works on one keyboard layout and nothing else. Players use gamepads, arrow keys, other layouts and their own preferences, and they expect to rebind controls. With actions, the script asks for Move and Jump, and the bindings decide which devices produce them, so one script serves the keyboard, every gamepad and a rebinding menu. Getting the deadzone right is what makes a stick feel precise instead of drifting or sticky.`,
+    summary: "Let players control your game with a keyboard, a gamepad or a touch screen through the same code, and let them change their controls. You will read actions such as Move and Jump, keep worn sticks from drifting, and save the player's own choice of keys.",
+    why: `A game that reads the W key directly works on one keyboard layout and nothing else. Players use gamepads, arrow keys, other layouts and their own preferences, and they expect to change their controls.
+
+With the Input System, a script asks for what the player wants to do, such as Move or Jump, and separate settings decide which keys and buttons produce it. So one script serves the keyboard, every gamepad and a menu for changing the controls.
+
+Ignoring the small movements near a stick's centre, in the right way, is what makes a stick feel precise instead of drifting or sticky.`,
     objectives: [
       'Read actions such as Move and Jump from the project-wide actions with InputSystem.actions',
       'Explain action maps, bindings and composites, and how the stick deadzone processor shapes a stick\'s value',
@@ -1027,9 +1174,14 @@ Example: \`scenes_after([("additive", "HUD"), ("single", "Level2")])\` returns \
 | **Binding** | a control that triggers the action | the W key, the left stick, the south button of a gamepad |
 | **Action map** | a group of actions used together | Player while playing, UI in menus |
 
-New Unity 6 projects include an asset of **project-wide actions**, InputSystem_Actions, with a Player map (Move, Look, Attack, Interact, Crouch, Jump, Previous, Next, Sprint) and a UI map, already bound to keyboard and mouse, gamepads, touch and XR controllers. Scripts reach them with \`InputSystem.actions\`, without any setup in the scene.
+New Unity 6 projects include an asset of **project-wide actions**, InputSystem_Actions. It holds two maps:
 
-Move is bound to a **2D Vector composite**: four keys, W, A, S and D, make one Vector2. By default the composite normalizes the result, so moving diagonally is not faster than moving straight.` },
+- a Player map: Move, Look, Attack, Interact, Crouch, Jump, Previous, Next and Sprint;
+- a UI map.
+
+They are already bound to keyboard and mouse, gamepads, touch and XR (extended reality: virtual and augmented reality) controllers. Scripts reach them with \`InputSystem.actions\`, without any setup in the scene.
+
+Move is bound to a **2D Vector composite**: four keys, W, A, S and D, make one Vector2. By default the composite normalizes the result (scales it to length 1), so moving diagonally is not faster than moving straight.` },
       { type: 'code', title: 'Reading actions in a script', lang: 'csharp', run: false, md: `FindAction looks an action up by name once, in Awake. ReadValue gives a value action's current value, and WasPressedThisFrame is true only in the frame a button went down. The same code works with WASD, the arrow keys and any gamepad.`, code: `using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -1051,7 +1203,13 @@ public class ActionMover : MonoBehaviour
         if (jump.WasPressedThisFrame()) Debug.Log("Jump");
     }
 }` },
-      { type: 'text', title: 'Sticks and deadzones', md: `A stick that is left alone rarely reads exactly (0, 0): worn springs leave it slightly off centre, and the character drifts. A **processor** changes a control's value before the action reports it, and sticks get the **Stick Deadzone** processor by default. Below a minimum length, 0.125, it reports (0, 0); above a maximum, 0.925, it reports full length 1; in between, it stretches the length onto 0 to 1 and keeps the direction:
+      { type: 'text', title: 'Sticks and deadzones', md: `A stick that is left alone rarely reads exactly (0, 0): worn springs leave it slightly off centre, and the character drifts.
+
+A **processor** changes a control's value before the action reports it. Sticks get the **Stick Deadzone** processor by default:
+
+- below a minimum length, 0.125, it reports (0, 0);
+- above a maximum, 0.925, it reports full length 1;
+- in between, it stretches the length onto 0 to 1 and keeps the direction:
 
 $$ length out = (length in − min) / (max − min) $$
 :::where
@@ -1082,11 +1240,26 @@ def axis_deadzone(x, y, lo=0.125, hi=0.925):
 for raw in [(0.1, 0.0), (0.3, 0.0), (0.7, 0.7), (0.5, 0.1)]:
     sx, sy = stick_deadzone(*raw)
     ax, ay = axis_deadzone(*raw)
-    print(f"raw ({raw[0]:.1f}, {raw[1]:.1f}) -> stick ({sx:.2f}, {sy:.2f}), per axis ({ax:.2f}, {ay:.2f})")`, after: `A stick resting at (0.1, 0) reads as nothing, so the character stands still. At (0.3, 0) the game reads 0.22, not 0.3, because the range from 0.125 is stretched. The last line shows why the deadzone is applied to the length and not to each axis: a stick pushed slightly off a straight line, at (0.5, 0.1), keeps its small upward part with the stick deadzone, but loses it when each axis has its own deadzone, so diagonals near the axes snap to them.`, predict: { type: 'mcq', q: 'A worn stick rests at (0.1, 0) when nobody touches it. With the default deadzone, from 0.125 to 0.925, what does the game read?', options: ['(0, 0)', '(0.1, 0)', '(0.125, 0)', '(1, 0)'], answer: 0, explain: 'Its length, 0.1, is below the minimum of 0.125, so the processor reports (0, 0) and the character does not drift.', expect: ['raw (0.1, 0.0) -> stick (0.00, 0.00), per axis (0.00, 0.00)'] } },
+    print(f"raw ({raw[0]:.1f}, {raw[1]:.1f}) -> stick ({sx:.2f}, {sy:.2f}), per axis ({ax:.2f}, {ay:.2f})")`, after: `A stick resting at (0.1, 0) reads as nothing, so the character stands still. At (0.3, 0) the game reads 0.22, not 0.3, because the range from 0.125 is stretched.
+
+The last line shows why the deadzone is applied to the length and not to each axis. Take a stick pushed slightly off a straight line, at (0.5, 0.1):
+
+- the stick deadzone keeps its small upward part;
+- a deadzone on each axis loses it, so diagonals near the axes snap to them.`, predict: { type: 'mcq', q: 'A worn stick rests at (0.1, 0) when nobody touches it. With the default deadzone, from 0.125 to 0.925, what does the game read?', options: ['(0, 0)', '(0.1, 0)', '(0.125, 0)', '(1, 0)'], answer: 0, explain: 'Its length, 0.1, is below the minimum of 0.125, so the processor reports (0, 0) and the character does not drift.', expect: ['raw (0.1, 0.0) -> stick (0.00, 0.00), per axis (0.00, 0.00)'] } },
       { type: 'demo', title: 'Push the stick', md: `Move the stick and change the deadzone's limits, and compare the raw input with what the game reads.`, demo: 'deadzone' },
-      { type: 'text', title: 'Editing actions and bindings', md: `Double-click InputSystem_Actions in the Project window, or open **Edit > Project Settings > Input System Package**, to edit the actions: add an action, give it bindings, and choose its type. A **Button** action reports presses, a **Value** action a continuous value such as a stick's Vector2, and a **Pass Through** action every change from every bound device. Processors and interactions, such as Hold or Tap, are set per binding or per action in the same window.` },
-      { type: 'image', title: "The project-wide actions", src: 'assets/images/unity/input-system-actions.png', alt: "The Input Actions Editor for InputSystem_Actions: the Player action map is selected and the Move action is expanded to show its bindings, Left Stick [Gamepad], a WASD composite with W, S, A and D and the arrow keys, an XR controller's Primary2DAxis and a joystick stick. The composite's properties show Composite Type 2D Vector and Mode Digital Normalized.", after: `The Move action of a new project. Its WASD composite turns four keys, and the arrow keys bound beside them, into one Vector2, and the Mode on the right, Digital Normalized, keeps diagonals at length 1. The other actions of the Player map, from Look to Sprint, are listed below it, and the UI map holds the actions for menus.` },
-      { type: 'code', title: 'Rebinding a control', lang: 'csharp', run: false, md: `PerformInteractiveRebinding waits for the player to press a control and binds it to the action. The action must be disabled while it waits. SaveBindingOverridesAsJson turns every changed binding into a string that PlayerPrefs can keep, and LoadBindingOverridesFromJson restores it on the next start.`, code: `using UnityEngine;
+      { type: 'text', title: 'Editing actions and bindings', md: `Double-click InputSystem_Actions in the Project window, or open **Edit > Project Settings > Input System Package**, to edit the actions. There you add an action, give it bindings, and choose its type:
+
+- a **Button** action reports presses;
+- a **Value** action reports a continuous value, such as a stick's Vector2;
+- a **Pass Through** action reports every change from every bound device.
+
+Processors and interactions, such as Hold or Tap, are set per binding or per action in the same window.` },
+      { type: 'image', title: "The project-wide actions", src: 'assets/images/unity/input-system-actions.png', alt: "The Input Actions Editor for InputSystem_Actions: the Player action map is selected and the Move action is expanded to show its bindings, Left Stick [Gamepad], a WASD composite with W, S, A and D and the arrow keys, an XR controller's Primary2DAxis and a joystick stick. The composite's properties show Composite Type 2D Vector and Mode Digital Normalized.", after: `The Move action of a new project. Its WASD composite turns four keys, and the arrow keys bound beside them, into one Vector2. The Mode on the right, Digital Normalized, keeps diagonals at length 1.
+
+The other actions of the Player map, from Look to Sprint, are listed below it, and the UI map holds the actions for menus.` },
+      { type: 'code', title: 'Rebinding a control', lang: 'csharp', run: false, md: `PerformInteractiveRebinding waits for the player to press a control, and binds it to the action. The action must be disabled while it waits.
+
+SaveBindingOverridesAsJson turns every changed binding into a string of JSON (a plain-text format for data) that PlayerPrefs can keep. LoadBindingOverridesFromJson restores it on the next start.`, code: `using UnityEngine;
 using UnityEngine.InputSystem;
 
 public class JumpRebinder : MonoBehaviour

@@ -13,8 +13,15 @@
     minutes: 35,
     prereqs: ['game-loop'],
     tags: ['vector', 'vector2', 'vector3', 'direction', 'length', 'magnitude', 'normalize', 'dot product', 'field of view', 'move towards', 'unity'],
-    summary: 'A vector is an arrow with a direction and a length. Games use vectors for positions, velocities and directions; normalizing, measuring length and the dot product answer most everyday movement questions.',
-    why: `Almost every line of gameplay code asks a question about space: where is the enemy, which way should the player face, how far away is the goal, is the target in front of me? Vectors answer all of them with a handful of operations, so learning them once pays off in every script you write.`,
+    summary: 'Move things around a game world: find the way from one point to another, how far it is, and whether a target is in front of a guard or behind. Vectors, arrows with a direction and a length, answer all of these.',
+    why: `Almost every line of gameplay code asks a question about space:
+
+- where is the enemy?
+- which way should the player face?
+- how far away is the goal?
+- is the target in front of me?
+
+A **vector**, an arrow with a direction and a length, answers all of them with a handful of operations. Learning vectors once pays off in every script you write.`,
     objectives: [
       'Find the vector from one point to another, its length and its direction',
       'Move an object towards a target at a fixed speed without overshooting',
@@ -68,7 +75,15 @@ $$ a · b = ‖a‖ ‖b‖ cos θ $$
 cos θ — the cosine of that angle: 1 at 0°, 0 at 90°, −1 at 180°
 :::
 
-For two directions (length 1), the dot product is just cos θ: 1 when they point the same way, 0 when they are at right angles, −1 when they point opposite ways. So a guard facing direction f sees a target in direction d in front when f · d > 0 and behind when it is negative. Comparing with a threshold such as 0.7 instead of 0 narrows the field of view to about 45 degrees on each side, because cos 45° ≈ 0.71.` },
+For two directions (length 1), the dot product is just cos θ:
+
+- 1 when they point the same way;
+- 0 when they are at right angles;
+- −1 when they point opposite ways.
+
+So a guard facing direction f sees a target in direction d in front when f · d > 0, and behind when it is negative.
+
+Comparing with a threshold such as 0.7 instead of 0 narrows the guard's **field of view**, the angle it can see, to about 45 degrees on each side, because cos 45° ≈ 0.71.` },
       { type: 'demo', title: 'Interactive: the dot product and a field of view', md: `Turn the guard and the target, and move the threshold. The shaded wedge holds every direction whose dot product with the guard's facing reaches the threshold.`, demo: 'dot-product' },
       { type: 'code', title: 'Ahead, beside, behind', code: `facing = (1.0, 0.0)              # the guard looks along +x
 for name, d in [("ahead", (0.6, 0.8)), ("beside", (0.0, 1.0)), ("behind", (-0.6, -0.8))]:
@@ -158,15 +173,25 @@ def move_towards(pos, target, max_step):
     minutes: 30,
     prereqs: ['vectors'],
     tags: ['angle', 'degrees', 'radians', 'sine', 'cosine', 'atan2', 'Mathf.Atan2', 'Rad2Deg', 'Deg2Rad', 'DeltaAngle', 'MoveTowardsAngle', 'yaw', 'turret', 'aim', 'turn speed'],
-    summary: 'An angle and a direction are two ways of saying where something points: cos and sin turn an angle into a direction, and Atan2 turns a direction back into an angle, in the right quarter of the circle. Turning towards a target at a limited speed takes the shortest way round, which Mathf.DeltaAngle and Mathf.MoveTowardsAngle handle.',
-    why: `A turret that tracks the player, a top-down character that faces the mouse, an enemy that turns before it fires: all of them convert between angles and directions. Two small mistakes are common enough to deserve a lesson. Using atan instead of Atan2 aims the wrong way for half of all targets, and subtracting angles directly makes a turret spin the long way round when its target crosses the line where the angle wraps.`,
+    summary: 'Point things at their targets: a turret that tracks the player, a character that faces the mouse. You will turn angles into directions and back, and turn towards a target at a set speed, the short way round.',
+    why: `A turret that tracks the player, a top-down character that faces the mouse, an enemy that turns before it fires: all of them convert between angles and directions. Two small mistakes are common enough to deserve a lesson:
+
+- turning a direction into an angle with the wrong function aims the wrong way for half of all targets;
+- subtracting angles directly makes a turret spin the long way round when its target crosses the line where the angle wraps.`,
     objectives: [
       'Turn an angle into a direction with cos and sin, and a direction into an angle with Atan2, in degrees and in radians',
       'Explain why atan of dy over dx aims wrongly for targets to the left',
       'Turn towards a target at a limited speed the shortest way round, with DeltaAngle and MoveTowardsAngle'
     ],
     sections: [
-      { type: 'text', title: 'Angles and directions', md: `Angles in games are usually measured from the positive x axis, turning towards the positive y axis: 0 degrees points right, 90 degrees up, 180 degrees left and 270 degrees down. A full turn is 360 degrees, or 2π **radians**. Unity's \`Mathf.Sin\`, \`Mathf.Cos\` and \`Mathf.Atan2\` work in radians, and \`Mathf.Deg2Rad\` and \`Mathf.Rad2Deg\` convert.
+      { type: 'text', title: 'Angles and directions', md: `Angles in games are usually measured from the positive x axis, turning towards the positive y axis:
+
+- 0 degrees points right;
+- 90 degrees points up;
+- 180 degrees points left;
+- 270 degrees points down.
+
+A full turn is 360 degrees, or 2π **radians**, another unit for angles. Unity's \`Mathf.Sin\`, \`Mathf.Cos\` and \`Mathf.Atan2\` work in radians, and \`Mathf.Deg2Rad\` and \`Mathf.Rad2Deg\` convert.
 
 An angle and a direction of length 1 say the same thing:
 
@@ -189,11 +214,18 @@ for angle in [0, 90, 135, 225]:
 
 dx, dy = -3, -3                                  # the target: 3 left of the turret and 3 below it
 print("atan(dy / dx):  ", round(math.degrees(math.atan(dy / dx)), 1))
-print("atan2(dy, dx):  ", round(math.degrees(math.atan2(dy, dx)), 1))`, after: `From angle to direction, every arrow comes out as expected. Going back, atan(dy / dx) says 45 degrees for a target that is down and to the left: -3 divided by -3 gives the same 1 as 3 divided by 3, so the signs, and with them the quarter of the circle, are lost. atan2 takes dy and dx separately and answers -135 degrees, the true direction.`, predict: { type: 'mcq', q: 'A target is 3 units to the left of a turret and 3 units below it, so dx = -3 and dy = -3. What does atan(dy / dx) give, in degrees?', options: ['45', '-135', '225', '-45'], answer: 0, explain: '-3 / -3 is 1, and atan(1) is 45 degrees: up and to the right, the opposite of the target. atan2(-3, -3) gives -135 degrees, the right answer.', expect: ['atan(dy / dx):   45.0'] } },
+print("atan2(dy, dx):  ", round(math.degrees(math.atan2(dy, dx)), 1))`, after: `From angle to direction, every arrow comes out as expected.
+
+Going back, atan(dy / dx) says 45 degrees for a target that is down and to the left. Dividing -3 by -3 gives the same 1 as 3 divided by 3, so the signs, and with them the quarter of the circle, are lost. atan2 takes dy and dx separately, and answers -135 degrees, the true direction.`, predict: { type: 'mcq', q: 'A target is 3 units to the left of a turret and 3 units below it, so dx = -3 and dy = -3. What does atan(dy / dx) give, in degrees?', options: ['45', '-135', '225', '-45'], answer: 0, explain: '-3 / -3 is 1, and atan(1) is 45 degrees: up and to the right, the opposite of the target. atan2(-3, -3) gives -135 degrees, the right answer.', expect: ['atan(dy / dx):   45.0'] } },
       { type: 'demo', title: 'Aim at a target', md: `Move the target around the turret. atan and Atan2 agree on the right half and disagree on the left half.`, demo: 'aim' },
       { type: 'text', title: 'Turning the shortest way round', md: `A turret facing 170 degrees with a target at −170 degrees should turn 20 degrees, across the 180 degree line. Subtracting the angles gives −340: a turret that follows that number spins almost all the way round the other way.
 
-**Mathf.DeltaAngle(current, target)** returns the shortest signed difference, between −180 and 180 degrees, and **Mathf.MoveTowardsAngle(current, target, maxDelta)** steps towards the target by at most maxDelta degrees, the short way. To turn at a fixed speed in degrees per second, use the speed times Time.deltaTime as maxDelta, as in [the game loop lesson](#/concept/game-loop).` },
+Two functions handle this:
+
+- **Mathf.DeltaAngle(current, target)** returns the shortest signed difference, between −180 and 180 degrees;
+- **Mathf.MoveTowardsAngle(current, target, maxDelta)** steps towards the target by at most maxDelta degrees, the short way.
+
+To turn at a fixed speed in degrees per second, use the speed times Time.deltaTime as maxDelta, as in [the game loop lesson](#/concept/game-loop).` },
       { type: 'code', title: 'Turning at a limited speed', md: `DeltaAngle and MoveTowardsAngle written in Python, and a turret turning 90 degrees per second in frames of 0.1 s.`, code: `def delta_angle(current, target):                # Mathf.DeltaAngle: the shortest turn, from -180 to 180
     d = (target - current) % 360
     return d - 360 if d > 180 else d
@@ -208,12 +240,14 @@ facing, target = 170.0, -170.0                   # -170 degrees points the same 
 print("target - facing:", target - facing, "  shortest turn:", delta_angle(facing, target))
 for frame in range(1, 5):
     facing = move_towards_angle(facing, target, 90 * 0.1)   # 90 degrees per second, frames of 0.1 s
-    print(f"frame {frame}: facing {facing % 360:.0f} degrees")`, after: `The plain difference, -340 degrees, would send the turret the long way round. The shortest turn is +20 degrees, and at 9 degrees per frame the turret reaches 190 degrees, the same direction as -170, in the third frame and stays there.` },
+    print(f"frame {frame}: facing {facing % 360:.0f} degrees")`, after: `The plain difference, -340 degrees, would send the turret the long way round. The shortest turn is +20 degrees. At 9 degrees per frame, the turret reaches 190 degrees, the same direction as -170, in the third frame and stays there.` },
       { type: 'check', question: { type: 'mcq', q: 'A turret faces 350 degrees and its target is at 10 degrees. What does Mathf.DeltaAngle(350, 10) return?', options: ['20', '-340', '340', '-20'], answer: 0, explain: 'The short way from 350 to 10 degrees crosses 0: 20 degrees in the positive direction. 10 - 350 = -340 is the long way.' } },
-      { type: 'text', title: 'Angles in a 3D world', md: `In a 2D game a sprite turns around the z axis, so the angle from Atan2(dy, dx) goes straight into \`Quaternion.Euler(0, 0, angle)\`. In 3D, turning left and right is a turn around the y axis, the **yaw**, and Unity measures it from the z axis (forward) towards the x axis (right). The yaw towards a target is therefore \`Mathf.Atan2(d.x, d.z)\`: x and z take the places that y and x have in the 2D case.
+      { type: 'text', title: 'Angles in a 3D world', md: `In a 2D game, a sprite turns around the z axis, so the angle from Atan2(dy, dx) goes straight into \`Quaternion.Euler(0, 0, angle)\`.
+
+In 3D, turning left and right is a turn around the y axis, the **yaw**. Unity measures it from the z axis (forward) towards the x axis (right). The yaw towards a target is therefore \`Mathf.Atan2(d.x, d.z)\`: x and z take the places that y and x have in the 2D case.
 
 :::tip
-For many aiming jobs you do not need the angle at all: \`Quaternion.LookRotation(target.position - transform.position)\` builds the rotation that faces the target, and [the rotations lesson](#/concept/rotations-quaternions) shows how to turn towards it smoothly.
+For many aiming jobs you do not need the angle at all. \`Quaternion.LookRotation(target.position - transform.position)\` builds the rotation that faces the target, and [the rotations lesson](#/concept/rotations-quaternions) shows how to turn towards it smoothly.
 :::` },
       { type: 'code', title: 'A turret that turns at a limited speed', lang: 'csharp', run: false, md: `The turret turns around the y axis towards its target at a fixed number of degrees per second, and fires once it points within 2 degrees of it.`, code: `using UnityEngine;
 
@@ -325,8 +359,10 @@ Example: \`turn_towards(350, 10, 15)\` returns \`5\`, and \`turn_towards(170, -1
     minutes: 30,
     prereqs: ['vectors', 'game-loop'],
     tags: ['lerp', 'interpolation', 'Mathf.Lerp', 'Vector3.Lerp', 'Color.Lerp', 'easing', 'ease in', 'ease out', 'smoothstep', 'SmoothDamp', 'AnimationCurve', 'exponential smoothing', 'frame rate'],
-    summary: 'Lerp moves a value a fraction t of the way from a to b. Driving t through an easing curve makes motion start or end gently, and smoothing a follower towards a target needs a fraction that depends on the frame time, or the result changes with the frame rate.',
-    why: `Doors that swing open, health bars that slide, cameras that follow the player: most motion in a game moves a value from where it is to where it should be. Lerp does the arithmetic, and easing curves decide how it feels: a linear slide looks mechanical, while a curve that starts and stops gently looks natural. One popular shortcut, lerping a fixed fraction every frame, quietly makes the game behave differently at 30 and at 144 frames per second.`,
+    summary: 'Make things move smoothly: doors that swing open gently, health bars that slide, cameras that follow the player. You will blend between two values, shape the motion with easing curves, and follow a moving target the same way at any frame rate.',
+    why: `Doors that swing open, health bars that slide, cameras that follow the player: most motion in a game moves a value from where it is to where it should be.
+
+Blending between the two values does the arithmetic, and the shape of the motion decides how it feels. A steady slide looks mechanical, while a motion that starts and stops gently looks natural. And one popular shortcut quietly makes a game behave differently at 30 and at 144 frames per second.`,
     objectives: [
       'Interpolate numbers, positions and colours with Lerp, and keep t between 0 and 1',
       'Move something over a fixed time with an easing curve such as smoothstep',
@@ -342,7 +378,9 @@ b — the end value
 t — how far along, from 0 (at a) to 1 (at b); 0.5 is halfway
 :::
 
-Unity has \`Mathf.Lerp\` for numbers, \`Vector3.Lerp\` for positions and \`Color.Lerp\` for colours. They clamp t to the range 0 to 1, so a t of 1.3 stays at b; \`LerpUnclamped\` lets it overshoot. To move from a to b over a duration, compute t from the time, \`t = elapsed / duration\`, and lerp with it in every frame.` },
+Unity has \`Mathf.Lerp\` for numbers, \`Vector3.Lerp\` for positions and \`Color.Lerp\` for colours. They clamp t to the range 0 to 1, so a t of 1.3 stays at b; \`LerpUnclamped\` lets it overshoot.
+
+To move from a to b over a duration, compute t from the time, \`t = elapsed / duration\`, and lerp with it in every frame.` },
       { type: 'text', title: 'Easing: changing how t moves', md: `A t that grows at a constant rate makes motion start and stop abruptly. An **easing function** reshapes t before the lerp: it still runs from 0 to 1, but at a different pace.
 
 | Easing | f(t) | Feels like |
@@ -366,7 +404,9 @@ print("   t   linear  ease in  ease out  smoothstep")
 for t in [0, 0.25, 0.5, 0.75, 1]:
     print(f"{t:4.2f}   {linear(t):5.3f}   {ease_in(t):5.3f}    {ease_out(t):5.3f}     {smoothstep(t):5.3f}")`, after: `All four start at 0 and end at 1, and differ in between. At a quarter of the time, ease in has covered only 6% of the way and ease out 44%. Smoothstep is slow at both ends and fastest in the middle, where it passes 0.5 exactly at halfway.` },
       { type: 'demo', title: 'Compare easing curves', md: `Pick a curve and drag the time slider: the dot on the track below moves the way an object eased by that curve would.`, demo: 'easing' },
-      { type: 'text', title: 'Following a moving target', md: `For a target that moves, such as a camera following the player, a common shortcut is to lerp a fixed fraction of the remaining distance every frame: \`x = Mathf.Lerp(x, target, 0.1f);\`. It looks smooth, but the number of frames per second decides how fast it closes in: twice the frames means twice as many 10% steps.
+      { type: 'text', title: 'Following a moving target', md: `For a target that moves, such as a camera following the player, there is a common shortcut. Lerp a fixed fraction of the remaining distance every frame: \`x = Mathf.Lerp(x, target, 0.1f);\`.
+
+It looks smooth, but the number of frames per second decides how fast it closes in: twice the frames means twice as many 10% steps.
 
 The fix is to make the fraction depend on the frame time:
 
@@ -392,9 +432,16 @@ def follow(fps, seconds, fraction=None, sharpness=None):
 
 for fps in [30, 60, 144]:
     print(f"{fps:>3} fps after 0.5 s: Lerp 0.1 per frame -> {follow(fps, 0.5, fraction=0.1):.2f}   "
-          f"exp smoothing -> {follow(fps, 0.5, sharpness=6):.2f}")`, after: `With a fixed 10% per frame, the follower at 30 frames per second has covered 7.94 of the 10 units after half a second, and the one at 144 frames per second 9.99: the same code feels sluggish on a slow machine and stiff on a fast one. The exponential version reaches 9.50 at every frame rate.`, predict: { type: 'mcq', q: 'A camera moves 10% of the remaining distance towards its target in every frame, with Lerp(x, target, 0.1). After half a second, which camera is closest to its target?', options: ['The one running at 144 frames per second', 'The one running at 30 frames per second', 'Both are equally close', 'Neither has moved'], answer: 0, explain: 'In half a second the 144 fps camera takes 72 steps of 10%, the 30 fps camera only 15, so the faster machine closes in much more.', expect: ['144 fps after 0.5 s: Lerp 0.1 per frame -> 9.99'] } },
-      { type: 'chart', title: 'Distance left over the first second', md: `The distance left to the target, from 10 units, for the per-frame Lerp at three frame rates and for exponential smoothing with k = 6 at two.`, chart: { kind: 'line', x: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0], series: [{ name: 'Lerp 0.1 per frame, 30 fps', y: [10.0, 7.29, 5.314, 3.874, 2.824, 2.059, 1.501, 1.094, 0.798, 0.581, 0.424] }, { name: 'Lerp 0.1 per frame, 60 fps', y: [10.0, 5.314, 2.824, 1.501, 0.798, 0.424, 0.225, 0.12, 0.064, 0.034, 0.018] }, { name: 'Lerp 0.1 per frame, 144 fps', y: [10.0, 2.288, 0.471, 0.108, 0.022, 0.005, 0.001, 0.0, 0.0, 0.0, 0.0] }, { name: 'exp smoothing, 30 fps', y: [10.0, 5.488, 3.012, 1.653, 0.907, 0.498, 0.273, 0.15, 0.082, 0.045, 0.025], dash: true }, { name: 'exp smoothing, 144 fps', y: [10.0, 5.58, 2.987, 1.667, 0.892, 0.498, 0.278, 0.149, 0.083, 0.044, 0.025], dash: true }], xLabel: 'Time (s)', yLabel: 'Distance left (units)' }, after: `The three per-frame Lerp curves fan out: the higher the frame rate, the faster the follower closes in. The two dashed exponential curves lie on top of each other, because the fraction per frame shrinks as the frames get shorter. With k = 6 per second, the smoothing closes in at about the pace of the 10% shortcut at 60 frames per second, 9.5% per frame. Numbers from tools/charts/lerp_smoothing.py.` },
-      { type: 'code', title: 'A door that eases open and a camera that follows', lang: 'csharp', run: false, md: `EasedDoor turns over a fixed time with smoothstep. FollowCamera uses the exponential fraction, in LateUpdate so that it follows the target's final position for the frame.`, code: `using UnityEngine;
+          f"exp smoothing -> {follow(fps, 0.5, sharpness=6):.2f}")`, after: `With a fixed 10% per frame, after half a second:
+
+- the follower at 30 frames per second has covered 7.94 of the 10 units;
+- the one at 144 frames per second has covered 9.99.
+
+The same code feels sluggish on a slow machine and stiff on a fast one. The exponential version reaches 9.50 at every frame rate.`, predict: { type: 'mcq', q: 'A camera moves 10% of the remaining distance towards its target in every frame, with Lerp(x, target, 0.1). After half a second, which camera is closest to its target?', options: ['The one running at 144 frames per second', 'The one running at 30 frames per second', 'Both are equally close', 'Neither has moved'], answer: 0, explain: 'In half a second the 144 fps camera takes 72 steps of 10%, the 30 fps camera only 15, so the faster machine closes in much more.', expect: ['144 fps after 0.5 s: Lerp 0.1 per frame -> 9.99'] } },
+      { type: 'chart', title: 'Distance left over the first second', md: `The distance left to the target, from 10 units, for the per-frame Lerp at three frame rates and for exponential smoothing with k = 6 at two.`, chart: { kind: 'line', x: [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0], series: [{ name: 'Lerp 0.1 per frame, 30 fps', y: [10.0, 7.29, 5.314, 3.874, 2.824, 2.059, 1.501, 1.094, 0.798, 0.581, 0.424] }, { name: 'Lerp 0.1 per frame, 60 fps', y: [10.0, 5.314, 2.824, 1.501, 0.798, 0.424, 0.225, 0.12, 0.064, 0.034, 0.018] }, { name: 'Lerp 0.1 per frame, 144 fps', y: [10.0, 2.288, 0.471, 0.108, 0.022, 0.005, 0.001, 0.0, 0.0, 0.0, 0.0] }, { name: 'exp smoothing, 30 fps', y: [10.0, 5.488, 3.012, 1.653, 0.907, 0.498, 0.273, 0.15, 0.082, 0.045, 0.025], dash: true }, { name: 'exp smoothing, 144 fps', y: [10.0, 5.58, 2.987, 1.667, 0.892, 0.498, 0.278, 0.149, 0.083, 0.044, 0.025], dash: true }], xLabel: 'Time (s)', yLabel: 'Distance left (units)' }, after: `The three per-frame Lerp curves fan out: the higher the frame rate, the faster the follower closes in. The two dashed exponential curves lie on top of each other, because the fraction per frame shrinks as the frames get shorter.
+
+With k = 6 per second, the smoothing closes in at about the pace of the 10% shortcut at 60 frames per second, 9.5% per frame. Numbers from tools/charts/lerp_smoothing.py.` },
+      { type: 'code', title: 'A door that eases open and a camera that follows', lang: 'csharp', run: false, md: `EasedDoor turns over a fixed time with smoothstep. FollowCamera uses the exponential fraction. It runs in [LateUpdate](#/concept/monobehaviour-lifecycle), which Unity calls after every Update of the frame, so that it follows the target's final position for the frame.`, code: `using UnityEngine;
 
 public class EasedDoor : MonoBehaviour
 {
@@ -430,7 +477,7 @@ public class FollowCamera : MonoBehaviour
       { type: 'check', question: { type: 'fill', q: 'What does Mathf.Lerp(10, 20, 0.25f) return?', answer: ['12.5'], explain: '10 + (20 - 10) × 0.25 = 12.5: a quarter of the way from 10 to 20.' } }
     ],
     when: `- Use Lerp with t = elapsed / duration, shaped by an easing curve, for motion that should take a fixed time: doors, menus, health bars.
-- Use exponential smoothing or SmoothDamp for followers whose target keeps moving: cameras, aim assist, UI that tracks an object.
+- Use exponential smoothing or SmoothDamp for followers whose target keeps moving: cameras, aim assist, on-screen markers that track an object.
 - Use an AnimationCurve when a designer should shape the easing in the Inspector.`,
     pitfalls: `- Lerping a fixed fraction every frame: the result depends on the frame rate.
 - Forgetting that Mathf.Lerp clamps t, then wondering why an overshoot effect never overshoots: use LerpUnclamped.
@@ -502,17 +549,27 @@ def smooth_toward(current, target, sharpness, dt):
     minutes: 35,
     prereqs: ['game-loop'],
     tags: ['random', 'Random.Range', 'Random.value', 'seed', 'InitState', 'System.Random', 'weighted random', 'loot table', 'drop rate', 'shuffle bag', 'Fisher-Yates', 'streak', 'pity timer', 'probability'],
-    summary: 'Random.Range gives random numbers, a seed makes them repeatable, and a weighted table picks items with chosen chances by walking through their weights. Independent rolls produce long streaks that players read as unfair; a shuffle bag caps them. Players judge odds by feel, so how randomness feels matters as much as the numbers.',
-    why: `Loot drops, critical hits, enemy spawns and level layouts all lean on random numbers. The arithmetic is the easy part: a weighted table takes a few lines. The harder part is that players do not experience probability the way the numbers say: a 20% drop can stay away for fifteen kills, and a loss at good odds feels like cheating. The tools that shape randomness, seeds, tables and shuffle bags, let you make chance feel fair.`,
+    summary: 'Use random numbers for loot, critical hits and spawns, and make chance feel fair to players. You will roll numbers, repeat a sequence exactly, pick items with chosen odds, and stop long streaks of bad luck.',
+    why: `Loot drops, critical hits, enemy spawns and level layouts all lean on random numbers. The arithmetic is the easy part: a weighted table takes a few lines.
+
+The harder part is that players do not experience probability the way the numbers say. A 20% drop can stay away for fifteen kills, and a loss at good odds feels like cheating. The tools in this lesson make chance repeatable when you need it, and fair as players feel it.`,
     objectives: [
       'Generate random numbers with Random.Range, and make a sequence repeatable with a seed',
       'Pick items from a weighted table by walking through the weights, and check a table against data',
       'Explain why independent rolls produce long streaks, and limit them with a shuffle bag'
     ],
     sections: [
-      { type: 'text', title: 'Random numbers in Unity', md: `\`Random.Range(min, max)\` returns a random number. With whole numbers the maximum is **excluded**: \`Random.Range(1, 7)\` rolls a die, 1 to 6. With floats both ends are included: \`Random.Range(0f, 1f)\` can return 0 or 1. \`Random.value\` is a float from 0 to 1, and \`Random.insideUnitCircle\` a random point inside a circle of radius 1.
+      { type: 'text', title: 'Random numbers in Unity', md: `\`Random.Range(min, max)\` returns a random number:
 
-These numbers are **pseudo-random**: a formula produces them from a starting number, the **seed**, and the same seed always gives the same sequence. \`Random.InitState(seed)\` sets the seed of Unity's shared generator, and \`new System.Random(seed)\` makes a separate generator, which keeps the rolls of one system, such as a level generator, from changing whenever another system rolls too.` },
+- with whole numbers, the maximum is **excluded**: \`Random.Range(1, 7)\` rolls a die, 1 to 6;
+- with floats (numbers with a fractional part), both ends are included: \`Random.Range(0f, 1f)\` can return 0 or 1.
+
+\`Random.value\` is a float from 0 to 1, and \`Random.insideUnitCircle\` a random point inside a circle of radius 1.
+
+These numbers are **pseudo-random**: a formula produces them from a starting number, the **seed**, and the same seed always gives the same sequence.
+
+- \`Random.InitState(seed)\` sets the seed of Unity's shared generator.
+- \`new System.Random(seed)\` makes a separate generator. That keeps the rolls of one system, such as a level generator, from changing whenever another system rolls too.` },
       { type: 'code', title: 'Seeds make randomness repeatable', md: `Three generators, two of them with the same seed.`, code: `import random
 
 for seed in [42, 42, 7]:
@@ -527,7 +584,7 @@ weight — the item's weight in the table
 total — the sum of all the weights
 :::
 
-To pick one, roll a number from 0 up to the total and walk through the table, subtracting each weight until the roll falls inside one. The weights need not add up to 100, and adding an item never means rewriting the others: only the total changes.` },
+To pick one, roll a number from 0 up to the total. Then walk through the table, subtracting each weight, until the roll falls inside one. The weights need not add up to 100, and adding an item never means rewriting the others: only the total changes.` },
       { type: 'code', title: 'Picking from a weighted table', md: `The walk through the table, with rolls chosen to sit at the edges of each slice.`, code: `table = [("nothing", 60), ("common", 30), ("uncommon", 8), ("rare", 2)]
 total = sum(w for _, w in table)                 # 100
 
@@ -538,7 +595,14 @@ def pick(roll):                                  # roll: a number from 0 up to, 
         roll -= weight
 
 for roll in [0, 59.9, 60, 89.9, 90, 97.9, 98, 99.9]:
-    print(f"roll {roll:>5}: {pick(roll)}")`, after: `Each item owns a slice of the range as wide as its weight: nothing from 0 up to 60, common from 60 up to 90, uncommon from 90 up to 98, rare from 98 up to 100. A roll that lands exactly on a boundary belongs to the next slice, which is why the test is roll < weight.`, predict: { type: 'mcq', q: 'The weights are nothing 60, common 30, uncommon 8 and rare 2, and the roll is a number from 0 up to 100. Which item does a roll of 97.9 give?', options: ['uncommon', 'rare', 'common', 'nothing'], answer: 0, explain: 'nothing covers 0 to 60, common 60 to 90, uncommon 90 to 98 and rare 98 to 100, so 97.9 falls in uncommon.', expect: ['roll  97.9: uncommon'] } },
+    print(f"roll {roll:>5}: {pick(roll)}")`, after: `Each item owns a slice of the range as wide as its weight:
+
+- nothing from 0 up to 60;
+- common from 60 up to 90;
+- uncommon from 90 up to 98;
+- rare from 98 up to 100.
+
+A roll that lands exactly on a boundary belongs to the next slice, which is why the test is roll < weight.`, predict: { type: 'mcq', q: 'The weights are nothing 60, common 30, uncommon 8 and rare 2, and the roll is a number from 0 up to 100. Which item does a roll of 97.9 give?', options: ['uncommon', 'rare', 'common', 'nothing'], answer: 0, explain: 'nothing covers 0 to 60, common 60 to 90, uncommon 90 to 98 and rare 98 to 100, so 97.9 falls in uncommon.', expect: ['roll  97.9: uncommon'] } },
       { type: 'code', title: 'Checking a table against 3000 kills', md: `The bundled dataset loot_drops_synthetic.csv holds 3000 kills from a made-up game whose designers used a table like the one above for each type of enemy. Comparing what dropped with the tables shows how far chance wanders.`, code: `import pandas as pd
 
 drops = pd.read_csv("data/loot_drops_synthetic.csv")   # synthetic, made by tools/make-datasets.py
@@ -546,15 +610,34 @@ print(drops.head(3))
 print(len(drops), "kills")
 print(drops["enemy"].value_counts().to_string())
 rates = pd.crosstab(drops["enemy"], drops["drop"], normalize="index")
-print((100 * rates[["nothing", "common", "uncommon", "rare", "legendary"]]).round(1).to_string())`, after: `The designed tables, in percent, were grunt 60, 30, 8, 2, 0, archer 50, 35, 11, 4, 0, knight 30, 40, 20, 9, 1 and boss 0, 20, 40, 30, 10. The 1706 grunts landed within 2 points of theirs. The 153 bosses wander further: 14.4% legendary against a designed 10%, and 17.0% common against 20%. Fewer rolls mean bigger wobbles; the spread shrinks only with the square root of the number of rolls, so judge a drop rate from thousands of rolls, not from one evening of play.` },
-      { type: 'text', title: 'Streaks and shuffle bags', md: `Independent rolls have no memory. With a 20% drop on every kill, the chance of 10 kills in a row without it is 0.8 multiplied by itself 10 times, about 11%: one player in nine meets that drought. Players read long droughts as a broken game, even when the rate is exactly right.
+print((100 * rates[["nothing", "common", "uncommon", "rare", "legendary"]]).round(1).to_string())`, after: `The designed tables, in percent, were:
 
-A **shuffle bag** removes the long streaks. Put one rare drop and four ordinary ones in a bag, shuffle it, and draw without putting anything back; when the bag is empty, refill it and shuffle again. Every 5 draws hold exactly one rare drop, so the longest possible wait is 8 draws. The shuffle itself is the **Fisher-Yates shuffle**: walk the list from the end, swapping each item with a random one at or before it.
+| Enemy | Nothing | Common | Uncommon | Rare | Legendary |
+| --- | --- | --- | --- | --- | --- |
+| grunt | 60 | 30 | 8 | 2 | 0 |
+| archer | 50 | 35 | 11 | 4 | 0 |
+| knight | 30 | 40 | 20 | 9 | 1 |
+| boss | 0 | 20 | 40 | 30 | 10 |
+
+The 1706 grunts landed within 2 points of theirs. The 153 bosses wander further: 14.4% legendary against a designed 10%, and 17.0% common against 20%.
+
+Fewer rolls mean bigger wobbles. The spread shrinks only with the square root of the number of rolls, so judge a drop rate from thousands of rolls, not from one evening of play.` },
+      { type: 'text', title: 'Streaks and shuffle bags', md: `Independent rolls have no memory. With a 20% drop on every kill, the chance of 10 kills in a row without it is 0.8 multiplied by itself 10 times: about 11%. One player in nine meets that drought. Players read long droughts as a broken game, even when the rate is exactly right.
+
+A **shuffle bag** removes the long streaks:
+
+1. Put one rare drop and four ordinary ones in a bag, and shuffle it.
+2. Draw without putting anything back.
+3. When the bag is empty, refill it and shuffle again.
+
+Every 5 draws hold exactly one rare drop, so the longest possible wait is 8 draws. The shuffle itself is the **Fisher-Yates shuffle**: walk the list from the end, swapping each item with a random one at or before it.
 
 A **pity timer** is a softer cousin: each miss raises the chance a little, and a hit resets it.` },
-      { type: 'chart', title: 'How long players wait for a 1-in-5 drop', md: `The chance of going at least n kills in a row without the rare drop, for an independent 20% roll and for a shuffle bag of five.`, chart: { kind: 'line', x: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], series: [{ name: 'Independent 20% roll', y: [1.0, 0.8, 0.64, 0.512, 0.4096, 0.3277, 0.2621, 0.2097, 0.1678, 0.1342, 0.1074, 0.0859, 0.0687, 0.055, 0.044, 0.0352] }, { name: 'Shuffle bag of 5', y: [1.0, 0.8, 0.6081, 0.4319, 0.28, 0.16, 0.0799, 0.0319, 0.008, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] }], xLabel: 'Kills in a row without the rare drop', yLabel: 'Chance of waiting at least this long', yMin: 0, yMax: 1 }, after: `Both give one rare drop in five on average. With independent rolls, 3.5% of waits still last 15 kills or more; the bag never makes anyone wait more than 8, and long waits are rare even below that. The roll is exact; the bag line comes from simulating a million draws with a fixed seed. Numbers from tools/charts/drop_streaks.py.` },
+      { type: 'chart', title: 'How long players wait for a 1-in-5 drop', md: `The chance of going at least n kills in a row without the rare drop, for an independent 20% roll and for a shuffle bag of five.`, chart: { kind: 'line', x: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], series: [{ name: 'Independent 20% roll', y: [1.0, 0.8, 0.64, 0.512, 0.4096, 0.3277, 0.2621, 0.2097, 0.1678, 0.1342, 0.1074, 0.0859, 0.0687, 0.055, 0.044, 0.0352] }, { name: 'Shuffle bag of 5', y: [1.0, 0.8, 0.6081, 0.4319, 0.28, 0.16, 0.0799, 0.0319, 0.008, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] }], xLabel: 'Kills in a row without the rare drop', yLabel: 'Chance of waiting at least this long', yMin: 0, yMax: 1 }, after: `Both give one rare drop in five on average. With independent rolls, 3.5% of waits still last 15 kills or more. The bag never makes anyone wait more than 8, and long waits are rare even below that.
+
+The roll is exact; the bag line comes from simulating a million draws with a fixed seed. Numbers from tools/charts/drop_streaks.py.` },
       { type: 'check', question: { type: 'mcq', q: 'A rare item drops with a 20% chance on every kill, independently. What is the chance of no drop in the next 3 kills?', options: ['About 51%', '40%', '60%', 'About 8%'], answer: 0, explain: 'Each kill misses with chance 0.8, so three misses in a row have chance 0.8 × 0.8 × 0.8 = 0.512.' } },
-      { type: 'code', title: 'A loot table and a shuffle bag', lang: 'csharp', run: false, md: `LootTable's entries are edited in the Inspector, since LootEntry is marked [Serializable]. ShuffleBag is a plain class with its own seeded generator. Both System and UnityEngine have a class named Random, so the code names them in full.`, code: `using System;
+      { type: 'code', title: 'A loot table and a shuffle bag', lang: 'csharp', run: false, md: `LootTable's entries are edited in the Inspector, since LootEntry is marked [Serializable]. ShuffleBag is a plain [class](#/concept/cs-classes), not a script attached to an object, with its own seeded generator. Both System and UnityEngine have a class named Random, so the code names them in full.`, code: `using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -684,15 +767,29 @@ Example: with \`[("nothing", 60), ("common", 30), ("rare", 10)]\`, a roll of \`5
     minutes: 35,
     prereqs: ['vectors', 'gameobjects-components'],
     tags: ['Transform', 'parent', 'child', 'hierarchy', 'local space', 'world space', 'localPosition', 'lossyScale', 'TransformPoint', 'InverseTransformPoint', 'SetParent', 'worldPositionStays', 'pivot', 'non-uniform scale'],
-    summary: 'A child object is placed relative to its parent: its local position, rotation and scale live in the parent\'s space, and its world position follows by applying each parent in turn, scale, then rotation, then position, up the chain. TransformPoint and InverseTransformPoint convert between the spaces.',
-    why: `A tank's turret turns with the tank, its barrel tilts with the turret, and the muzzle flash must appear at the end of the barrel wherever all three point. Unity handles this with parent-child hierarchies: move the parent and its children follow. Knowing how local and world space relate tells you where a child really is, why the numbers in its Inspector do not match its place in the world, and whether to set position or localPosition.`,
+    summary: "Attach objects to each other, such as a turret on a tank, and work out where each part really is in the world. A child's position, rotation and scale are measured from its parent; TransformPoint and InverseTransformPoint convert between the two views.",
+    why: `After this lesson you can build objects from moving parts, and place an effect exactly where you want it on them.
+
+Think of a tank. Its turret turns with the tank, its barrel tilts with the turret, and the muzzle flash must appear at the end of the barrel wherever all three point. Unity handles this with parent-child hierarchies: move the parent, and its children follow.
+
+Knowing how local space (measured from the parent) and world space (measured from the scene) relate tells you:
+
+- where a child really is;
+- why the numbers in its Inspector do not match its place in the world;
+- whether to set position or localPosition.`,
     objectives: [
       'Explain local and world space, and read the Transform values of a child as relative to its parent',
       'Compute the world position of a child through a chain of parents, and convert points with TransformPoint and InverseTransformPoint',
       'Re-parent objects with SetParent and predict what worldPositionStays does'
     ],
     sections: [
-      { type: 'text', title: 'Every Transform is relative to its parent', md: `Drag one object onto another in the Hierarchy and it becomes a **child**. From then on, the Position, Rotation and Scale in its Inspector are **local**: measured in its parent's space, with the parent's pivot as the origin, the parent's axes as its axes and the parent's scale as its unit. A turret at local position (0, 1, 0) sits one unit above the tank's pivot, along the tank's own up axis, wherever the tank goes.
+      { type: 'text', title: 'Every Transform is relative to its parent', md: `Drag one object onto another in the Hierarchy and it becomes a **child**. From then on, the Position, Rotation and Scale in its Inspector are **local**: measured in its parent's space. In that space:
+
+- the origin is the parent's pivot (the point its own position refers to);
+- the axes are the parent's axes;
+- the unit is the parent's scale.
+
+A turret at local position (0, 1, 0) sits one unit above the tank's pivot, along the tank's own up axis, wherever the tank goes.
 
 | Property | Measured in |
 | --- | --- |
@@ -702,7 +799,7 @@ Example: with \`[("nothing", 60), ("common", 30), ("rare", 10)]\`, a roll of \`5
 
 An object without a parent has equal local and world values.` },
       { type: 'demo', title: 'A tank as a hierarchy', md: `The tank, its turret, its barrel and the muzzle point, each placed in its parent's space.`, demo: 'dg-hierarchy' },
-      { type: 'text', title: 'From local to world', md: `To find where a point of a child is in the world, Unity applies the child's own local Transform, then its parent's, then the grandparent's, up to the root. Each step does three things, always in this order:
+      { type: 'text', title: 'From local to world', md: `To find where a point of a child is in the world, Unity applies the child's own local Transform first. Then it applies the parent's, then the grandparent's, up to the root, the object at the top with no parent. Each step does three things, always in this order:
 
 $$ p_parent = position + rotation · (scale × p_local) $$
 :::where
@@ -713,7 +810,10 @@ position — the child's local position, moving it into the parent's space
 p_parent — the same point, measured in the parent's space
 :::
 
-Repeat it with the parent's own values, then the grandparent's, until the root, and the result is the world position. \`transform.TransformPoint(p)\` does all of it in one call, and \`InverseTransformPoint\` undoes it: it turns a world point into the object's local space, which is how an enemy can tell whether the player is on its left (negative local x) or in front of it (positive local z).` },
+Repeat it with the parent's own values, then the grandparent's, until the root, and the result is the world position.
+
+- \`transform.TransformPoint(p)\` does all of it in one call.
+- \`InverseTransformPoint\` undoes it: it turns a world point into the object's local space. That is how an enemy can tell whether the player is on its left (negative local x) or in front of it (positive local z).` },
       { type: 'code', title: 'From local to world, one parent at a time', md: `The muzzle of a tank's barrel, taken up the chain in 2D: barrel, turret, tank.`, code: `import math
 
 def to_parent(point, local_pos, angle_deg, scale):
@@ -731,15 +831,31 @@ tank = ((3.0, 0.0), 90.0, 1.0)         # in the world
 p = (2.0, 0.0)                         # the muzzle, 2 units along the barrel
 for space, (pos, angle, scale) in [("turret", barrel), ("tank", turret), ("world", tank)]:
     p = to_parent(p, pos, angle, scale)
-    print(f"in {space} space: ({p[0]:.2f}, {p[1]:.2f})")`, after: `Each step scales, turns and moves the point into the next space up. The barrel's -30 degrees turns the muzzle to (1.73, -0.50) in the turret's space; the turret only lifts it by 1; the tank's 90 degree turn swings (1.73, 0.50) round to (-0.50, 1.73), and the tank's position moves it to (2.50, 1.73).`, predict: { type: 'mcq', q: 'A barrel is a child of a turret, which is a child of a tank. The tank stands at (3, 0), turned 90 degrees; the turret is at local (0, 1); the barrel at local (0, 0.5), turned -30 degrees. The muzzle is 2 units along the barrel. Where is it in the world?', options: ['(2.50, 1.73)', '(4.73, 0.50)', '(5.00, 1.50)', '(1.50, 2.00)'], answer: 0, explain: 'In the tank\'s space the muzzle is at (1.73, 0.50). Turning that by 90 degrees gives (-0.50, 1.73), and adding the tank\'s position gives (2.50, 1.73). (4.73, 0.50) forgets the tank\'s turn, and (1.50, 2.00) forgets the barrel\'s.', expect: ['in world space: (2.50, 1.73)'] } },
-      { type: 'demo', title: 'Step through the chain', md: `The same calculation, one operation at a time. Choose how the tank and the barrel are turned and how large the turret is, and follow the muzzle point up the chain: the drawing shows the axes that each step's numbers are measured along.`, demo: 'walk-world-position' },
-      { type: 'image', title: 'The tank in the Unity Editor', src: 'assets/images/unity/transforms-hierarchy-tank.png', alt: 'The Unity Editor with the tank hierarchy. The Hierarchy shows Tank holding Body and Turret, Turret holding TurretMesh and Barrel, and Barrel holding BarrelMesh and Muzzle. Muzzle is selected: its Inspector shows Position 2, 0, 0, and the Console shows Muzzle world position (2.50, 1.73, 0.00).', after: `The same chain built in Unity and seen from the front, so that turns around z happen in the picture's plane. The Hierarchy shows the nesting: Body and Turret are children of Tank, TurretMesh and Barrel of Turret, BarrelMesh and Muzzle of Barrel. The Inspector shows the Muzzle's local position, (2, 0, 0), while the Console, which logged \`muzzle.position\`, shows its world position, (2.50, 1.73, 0.00): the result of the Python sample. With the toolbar set to Local, the Move tool's arrows follow the Muzzle's own axes, which the tank and the barrel have turned by 60 degrees in all. Only the shapes are scaled, Body, TurretMesh and BarrelMesh, and none of them has children, so the chain keeps the lesson's numbers and nothing is skewed.` },
-      { type: 'text', title: 'Re-parenting and worldPositionStays', md: `\`child.SetParent(newParent)\` keeps the child where it is in the world and changes its local values to match the new parent: a sword picked up from the floor stays where it lay until you move it. \`SetParent(newParent, false)\` keeps the local values instead, so the object jumps to the same place relative to its new parent: the usual choice when you attach a sword to a hand and want it in the grip at once.
+    print(f"in {space} space: ({p[0]:.2f}, {p[1]:.2f})")`, after: `Each step scales, turns and moves the point into the next space up:
+
+1. The barrel's -30 degrees turns the muzzle to (1.73, -0.50) in the turret's space.
+2. The turret only lifts it by 1, to (1.73, 0.50) in the tank's space.
+3. The tank's 90 degree turn swings (1.73, 0.50) round to (-0.50, 1.73).
+4. The tank's position moves it to (2.50, 1.73).`, predict: { type: 'mcq', q: 'A barrel is a child of a turret, which is a child of a tank. The tank stands at (3, 0), turned 90 degrees; the turret is at local (0, 1); the barrel at local (0, 0.5), turned -30 degrees. The muzzle is 2 units along the barrel. Where is it in the world?', options: ['(2.50, 1.73)', '(4.73, 0.50)', '(5.00, 1.50)', '(1.50, 2.00)'], answer: 0, explain: 'In the tank\'s space the muzzle is at (1.73, 0.50). Turning that by 90 degrees gives (-0.50, 1.73), and adding the tank\'s position gives (2.50, 1.73). (4.73, 0.50) forgets the tank\'s turn, and (1.50, 2.00) forgets the barrel\'s.', expect: ['in world space: (2.50, 1.73)'] } },
+      { type: 'demo', title: 'Step through the chain', md: `The same calculation, one operation at a time. Choose how the tank and the barrel are turned and how large the turret is, then follow the muzzle point up the chain. The drawing shows the axes that each step's numbers are measured along.`, demo: 'walk-world-position' },
+      { type: 'image', title: 'The tank in the Unity Editor', src: 'assets/images/unity/transforms-hierarchy-tank.png', alt: 'The Unity Editor with the tank hierarchy. The Hierarchy shows Tank holding Body and Turret, Turret holding TurretMesh and Barrel, and Barrel holding BarrelMesh and Muzzle. Muzzle is selected: its Inspector shows Position 2, 0, 0, and the Console shows Muzzle world position (2.50, 1.73, 0.00).', after: `The same chain built in Unity and seen from the front, so that turns around z happen in the picture's plane. The Hierarchy shows the nesting:
+
+- Body and Turret are children of Tank;
+- TurretMesh and Barrel are children of Turret;
+- BarrelMesh and Muzzle are children of Barrel.
+
+The Inspector shows the Muzzle's local position, (2, 0, 0). The Console, which logged \`muzzle.position\`, shows its world position, (2.50, 1.73, 0.00): the result of the Python sample.
+
+With the toolbar set to Local, the Move tool's arrows follow the Muzzle's own axes, which the tank and the barrel have turned by 60 degrees in all. Only the shapes are scaled (Body, TurretMesh and BarrelMesh), and none of them has children. So the chain keeps the lesson's numbers, and nothing is skewed.` },
+      { type: 'text', title: 'Re-parenting and worldPositionStays', md: `\`SetParent\` gives an object a new parent. Its second argument, worldPositionStays, decides what is kept:
+
+- \`child.SetParent(newParent)\` keeps the child where it is in the world, and changes its local values to match the new parent. A sword picked up from the floor stays where it lay until you move it.
+- \`SetParent(newParent, false)\` keeps the local values instead, so the object jumps to the same place relative to its new parent. This is the usual choice when you attach a sword to a hand and want it in the grip at once.
 
 :::warn
-Scale a parent unevenly, such as (2, 1, 1), and rotate one of its children, and the child is skewed: its world shape is no longer a scaled box but a slanted one, which no position, rotation and scale can describe. Keep uneven scale on objects without children, such as the mesh of a wall, not on parents.
+Scale a parent unevenly, such as (2, 1, 1), and rotate one of its children, and the child is skewed. Its world shape is no longer a scaled box but a slanted one, which no position, rotation and scale can describe. Keep uneven scale on objects without children, such as the mesh of a wall, not on parents.
 :::` },
-      { type: 'code', title: 'Local and world space in scripts', lang: 'csharp', run: false, md: `The muzzle's world position and rotation already include every parent above it. InverseTransformPoint tells an object where the player is from its own point of view, and SetParent with false snaps an item into a hand.`, code: `using UnityEngine;
+      { type: 'code', title: 'Local and world space in scripts', lang: 'csharp', run: false, md: `The muzzle's world position and rotation already include every parent above it. InverseTransformPoint tells an object where the player is from its own point of view. SetParent with false snaps an item into a hand.`, code: `using UnityEngine;
 
 public class MuzzleFlash : MonoBehaviour
 {

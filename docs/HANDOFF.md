@@ -4,8 +4,8 @@ Newest first. Read the first section when resuming work.
 
 ## After the melee merge: missing pieces and batch 15 screenshots (4 December 2026)
 
-Not committed. `main` is two commits ahead of GitHub (`4c82c26` and the merge `c24e682`, the section below), and the
-working tree holds this section's changes.
+Committed on `main`, not pushed: `4c82c26` and its merge `c24e682` (the melee section below), `09ee369` (this
+section's work), and `fa840e6` with its merge (the readability section, next).
 
 - **CI on `8c4ab43`** (the Linux phone-overflow fix of the section after next) passed every job, Deploy included.
 - **The merge `c24e682` checked:** goals, glossary, banks, How do I…?, the game-feel links, the docs and the chart data
@@ -27,22 +27,69 @@ working tree holds this section's changes.
 - **`tools/capture-window.ps1`** gained `-Render` (PrintWindow, so windows on top are left out) and `-Popup` (the
   editor's menus and floating windows drawn at their place), and finds the editor by its title even while a menu is
   open.
-- **Checks:** `npm test` passes (9 suites) and `npm run test:e2e` passes 16 of 16. On a 375 px phone screen with the wide fonts, the six lessons with new
-  pictures load all ten and none overflows.
+- **The readability branch merged** (`fa840e6`, the next section) after `09ee369`. Three files conflicted:
+  `concepts-physics.js` (kept the branch's rewrite of the bounce sample, "Which layers meet" and the matrix picture,
+  then main's new "Unrealistic on purpose"), `catalog.js` (rebuilt) and this file; the other lesson files merged on
+  their own. Comparing the 66 lessons field by field on the branch point, `main`, the branch and the merge: every
+  change from either side is in place (355 fields from the branch, all prose; 22 from `main`), no field was changed on
+  both sides, and no section was lost or doubled.
+- **Checks** (after the merge): `npm test` passes (9 suites) and `npm run test:e2e` passes 16 of 16. On a 375 px phone
+  screen with the wide fonts, none of the 66 lessons overflows and all 81 images on the lesson pages load. Opened, the
+  collapsed "Show the numbers" table under a chart is wider than the screen in cs-collections, interpolation-easing,
+  rigidbody and audio; it was the same before the merge.
 
 ### For next time (needs the owner)
 
-1. **Commit and push**: the two commits above and this section's changes.
+1. **Push `main`**: the commits above. Pushing runs CI and deploys the site.
 2. **Cinemachine 3.1**, the last missing picture: the owner decides whether Unity may download it.
-3. **The readability branch** `refs/heads/claude/inspiring-easley-9169e6` (`fa840e6`, "Make 43 lessons easier for
-   beginners to read") is not merged. Expect conflicts in `js/data/concepts-*.js`, `js/data/catalog.js` and this file;
-   rebuild the catalog afterwards.
-4. GitHub settings: Pages source to GitHub Actions, and the Node 20 actions.
+3. GitHub settings: Pages source to GitHub Actions, and the Node 20 actions.
+4. The chart tables above (four lessons) need to fit a phone when opened, for example by scrolling sideways in their
+   own box; no owner decision needed.
+
+## Easier reading for beginners (4 December 2026)
+
+Merged into `main` from the branch `claude/inspiring-easley-9169e6` (`fa840e6`, made on top of `a8c47bf`); not
+pushed yet. The merge and its checks are in the section above.
+
+- **Which lessons**: all 28 beginner lessons, plus the 15 densest of the other 31 (by the mean z-score of the six
+  measures below): capstone-platformer, pathfinding-astar, ui-basics, global-illumination, transforms-hierarchy,
+  lights-shadows, game-state-saving, builds, cameras-cinemachine, navmesh, materials-shaders, capstone-arena,
+  profiling-performance, post-processing and animation-animator.
+- **What changed**: the summary, the why and the first section now say in everyday words what the learner will be able
+  to do. Long paragraphs are split, and lists buried in sentences are bullet or numbered lists. Terms are explained at
+  first use in a few words, or linked to the lesson that teaches them (`[raycasts](#/concept/raycasts)`), and
+  sentences that repeated each other are cut.
+- **What did not change**: section titles (so section ids and saved progress), code, predictions, quick checks, quizzes,
+  bank questions, problems, formulas and their legends, images and `minutes`. A script compared every lesson with
+  `a8c47bf`: only prose fields changed, in these 43 lessons only, and no number, inline code, link, formula, legend or
+  code block went missing (a few numbers that the old summaries repeated still appear in the body).
+- **Measures**, taken on `a8c47bf` and after the rewrite with the same script. Prose is the summary, why, objectives,
+  section text and notes, when, pitfalls and takeaways, without code or formulas. "Terms used early" counts glossary
+  terms and acronyms used before the lesson bolds, links or expands them and that no required lesson teaches; it is a
+  heuristic, and most of the 10 left are false hits, such as the verb "floats" for the type float.
+
+| Measure, 43 lessons | Before | After |
+| --- | --- | --- |
+| Words of prose, total | 49 896 | 50 614 |
+| Average sentence, words | 18.8 | 15.0 |
+| Longest paragraph, words (mean of the lessons) | 84.0 | 53.6 |
+| Longest paragraph in any lesson | 126 | 68 |
+| Paragraphs over 70 words | 103 | 0 |
+| Sentences over 30 words | 234 | 22 |
+| Terms used early | 78 | 10 |
+| Minutes, total | 1615 | 1615 |
+
+### For next time
+
+- The other 16 lessons (levels 2 and 3) were not rewritten; the densest of them are character-controller, particles,
+  unity-tests and enemy-state-machines.
+- `node tools/lesson-info.js` prints `?` instead of file:line for every lesson, because the content files put `id` and
+  `branch` on separate lines and the tool looks for both on one.
 
 ## Melee, knockback and dialogue (4 December 2026)
 
 Merged into `main` as `c24e682` (from branch `claude/funny-wright-2b9dd8`); not pushed yet. What was added after the
-merge, and the screenshots, are in the section above.
+merge, and the screenshots, are in the first section.
 
 - **Three new lessons (66 in all)** in Gameplay Systems, in a new file, `js/data/concepts-play-more.js` (after
   `concepts-play.js` in `tools/content-files.json`), so that they cannot conflict with edits to `concepts-play.js`:

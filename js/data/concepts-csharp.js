@@ -13,8 +13,10 @@
     minutes: 25,
     prereqs: ['what-is-engine'],
     tags: ['variable', 'type', 'int', 'float', 'double', 'bool', 'string', 'var', 'integer division', 'floating point', 'precision', 'c#'],
-    summary: 'A C# variable has a name and a type, and the type decides what it can hold: int for whole numbers, float for the decimals Unity uses everywhere, bool for yes or no, string for text. Two common bugs, integer division and lost precision far from the origin, come straight from these types.',
-    why: `Every number in a game lives in a variable: the player's health, the speed of a car, the score. C# makes you say what kind of value each variable holds, and that choice decides what the value can be and how exactly it is stored. Two everyday bugs, a health bar that stays empty and an object that shakes far from the origin, come straight from these choices.`,
+    summary: "Store the numbers, yes-or-no flags and text that a game keeps track of, such as health, speed and the player's name, in variables of the right type. You will also avoid the two common bugs that the wrong type causes.",
+    why: `Every number in a game lives in a **variable**, a named value that the code can read and change: the player's health, the speed of a car, the score.
+
+C# makes you say what kind of value each variable holds. That choice decides what the value can be, and how exactly it is stored. Two everyday bugs come straight from these choices: a health bar that stays empty, and an object that shakes far from the origin.`,
     objectives: [
       'Declare variables of the common C# types (int, float, double, bool, string) and pick the right type for a value',
       'Predict the result of integer division and of mixing ints and floats',
@@ -30,7 +32,7 @@ bool isGrounded = true;     // true or false
 string playerName = "Ada";  // text, in double quotes
 \`\`\`
 
-Every statement ends with a semicolon. Once declared, a variable keeps its type: \`lives = 2;\` is fine, but \`lives = "two";\` does not compile. The compiler catches the mistake before the game runs.
+Every statement ends with a semicolon. Once declared, a variable keeps its type: \`lives = 2;\` is fine, but \`lives = "two";\` does not compile. The compiler, the tool that turns your code into a program, catches the mistake before the game runs.
 
 | Type | Holds | Example | Range or precision |
 | --- | --- | --- | --- |
@@ -53,14 +55,14 @@ print("multiply first:  ", cs_div(health * 100, max_health), "percent")
 print("C#      7 / 2 =", cs_div(7, 2), "   -7 / 2 =", cs_div(-7, 2))
 print("Python  7 // 2 =", 7 // 2, "   -7 // 2 =", -7 // 2)`, after: `With two ints, 45 / 60 is 0, not 0.75: a health bar computed this way stays empty until the player is at full health. Making one side a float first, or multiplying before dividing, gives the expected answer. Note also that C# rounds −3.5 towards zero, to −3, while Python's // rounds down, to −4.`, predict: { type: 'mcq', q: 'In C#, health is the int 45 and maxHealth is the int 60. What is the value of health / maxHealth?', options: ['0', '0.75', '1', '0.7'], answer: 0, explain: 'Both operands are ints, so C# does integer division: 60 goes into 45 zero times, and the fraction is dropped. (float)health / maxHealth gives 0.75.', expect: ['int / int:        0', 'float / int:      0.75'] } },
       { type: 'check', question: { type: 'tf', q: 'In C#, 7 / 2 evaluates to 3.5.', answer: false, explain: 'Both numbers are ints, so the result is the int 3. Write 7f / 2 or 7.0 / 2 to get 3.5.' } },
-      { type: 'text', title: 'float, double and the f suffix', md: `A number with a decimal point, such as \`5.5\`, is a \`double\` in C#. A \`float\` variable cannot take a \`double\` without a cast, because a double holds more digits than a float can keep:
+      { type: 'text', title: 'float, double and the f suffix', md: `A number with a decimal point, such as \`5.5\`, is a \`double\` in C#. A \`float\` variable cannot take a \`double\` without a cast (an explicit conversion), because a double holds more digits than a float can keep:
 
 \`\`\`csharp
 float speed = 5.5;    // error CS0664: a double literal needs the suffix f
 float speed = 5.5f;   // fine
 \`\`\`
 
-Unity's own types use \`float\` because it takes half the memory of a double, and graphics cards and physics engines work in floats. Use \`float\` for anything Unity measures, and reach for \`double\` only for values that need many digits, such as a clock that runs for days.
+Unity's own types use \`float\`, because it takes half the memory of a double, and graphics cards and physics engines work in floats. Use \`float\` for anything Unity measures. Reach for \`double\` only for values that need many digits, such as a clock that runs for days.
 
 :::warn
 Mixing types is where surprises hide. An int with an int gives an int; an int with a float gives a float. Convert before dividing, not after: \`(float)health / maxHealth\` gives 0.75, but \`(float)(health / maxHealth)\` gives 0, because the division has already happened.
@@ -74,9 +76,13 @@ x — the size of the number: its distance from 0
 1.2 × 10⁻⁷ — about 2⁻²³: a float keeps 24 binary digits, the first of which stands for the number's largest power of 2
 :::
 
-At 100 000 units from the origin the gap is 0.0078 units. If one unit is one metre, positions there snap to a grid about 8 mm apart, and slow movement or small vibrations stop being smooth. This is why huge open worlds move everything back towards the origin from time to time, a technique called a **floating origin**.` },
-      { type: 'chart', title: 'Gap between neighbouring numbers', md: `The gap after a number, for numbers from 1 to a million, in a float and in a double.`, chart: { kind: 'line', x: [1, 10, 100, 1000, 10000, 100000, 1000000], series: [{ name: 'float (32 bits)', y: [1.1920928955078125e-07, 9.5367431640625e-07, 7.62939453125e-06, 6.103515625e-05, 0.0009765625, 0.0078125, 0.0625] }, { name: 'double (64 bits)', y: [2.220446049250313e-16, 1.7763568394002505e-15, 1.4210854715202004e-14, 1.1368683772161603e-13, 1.8189894035458565e-12, 1.4551915228366852e-11, 1.1641532182693481e-10], dash: true }], xLabel: 'Size of the number (distance from 0)', yLabel: 'Gap to the next storable number', xLog: true, yLog: true, hlines: [{ y: 0.001, label: '1 mm' }] }, after: `Both axes are logarithmic: each step to the right is ten times further from the origin, and the dashed line marks 1 mm if one unit is one metre. The float gap is about 1 mm at 10 000 units from the origin and 6 cm at a million; a double stays far below a millimetre at any distance a game uses. Numbers from tools/charts/float_precision.py.` },
-      { type: 'code', title: 'A position far from the origin', md: `Python's decimal numbers are doubles. This sample rounds every result to the nearest float, the way Unity stores positions, and moves a character by 0.001 units per frame for 1000 frames from three starting points.`, code: `import struct
+At 100 000 units from the origin, the point (0, 0, 0) at the centre of the world, the gap is 0.0078 units. If one unit is one metre, positions there snap to a grid about 8 mm apart, and slow movement or small vibrations stop being smooth.
+
+This is why huge open worlds move everything back towards the origin from time to time, a technique called a **floating origin**.` },
+      { type: 'chart', title: 'Gap between neighbouring numbers', md: `The gap after a number, for numbers from 1 to a million, in a float and in a double.`, chart: { kind: 'line', x: [1, 10, 100, 1000, 10000, 100000, 1000000], series: [{ name: 'float (32 bits)', y: [1.1920928955078125e-07, 9.5367431640625e-07, 7.62939453125e-06, 6.103515625e-05, 0.0009765625, 0.0078125, 0.0625] }, { name: 'double (64 bits)', y: [2.220446049250313e-16, 1.7763568394002505e-15, 1.4210854715202004e-14, 1.1368683772161603e-13, 1.8189894035458565e-12, 1.4551915228366852e-11, 1.1641532182693481e-10], dash: true }], xLabel: 'Size of the number (distance from 0)', yLabel: 'Gap to the next storable number', xLog: true, yLog: true, hlines: [{ y: 0.001, label: '1 mm' }] }, after: `Both axes are logarithmic: each step to the right is ten times further from the origin. The dashed line marks 1 mm, if one unit is one metre.
+
+The float gap is about 1 mm at 10 000 units from the origin and 6 cm at a million. A double stays far below a millimetre at any distance a game uses. Numbers from tools/charts/float_precision.py.` },
+      { type: 'code', title: 'A position far from the origin', md: `Python's decimal numbers are doubles. This sample rounds every result to the nearest float, the way Unity stores positions. It moves a character by 0.001 units per frame for 1000 frames, from three starting points.`, code: `import struct
 
 def f32(x):
     """Round x to the nearest float: the 32-bit number type Unity uses for positions."""
@@ -86,8 +92,10 @@ for start in [0.0, 1000.0, 100000.0]:
     x = f32(start)
     for frame in range(1000):              # 1000 frames of 0.001 units: 1 unit in all
         x = f32(x + 0.001)
-    print(f"start {start:>8.0f}: moved {x - start:.4f} units")`, after: `Near the origin the character moves the full unit. At 1000 units every step is rounded to a multiple of the gap there (0.00006), and about 2% of the movement is lost. At 100 000 units the gap is 0.0078: a step of 0.001 is less than half a gap, so every sum rounds back to where it started and the character never moves.`, predict: { type: 'mcq', q: 'A character stands at x = 100 000 and moves 0.001 units per frame, and every new position is stored as a float. How far has it moved after 1000 frames?', options: ['0 units', '1 unit', 'About 0.98 units', '1000 units'], answer: 0, explain: 'Near 100 000, neighbouring floats are 0.0078 apart. Adding 0.001 lands less than halfway to the next float, so the sum rounds back to 100 000 in every frame.', expect: ['start   100000: moved 0.0000 units'] } },
-      { type: 'code', title: 'Types in a Unity script', lang: 'csharp', run: false, md: `Fields of each type in a script. The \`[SerializeField]\` fields appear in the Inspector, where you can change them without touching the code; \`Debug.Log\` prints to the Console window.`, code: `using UnityEngine;
+    print(f"start {start:>8.0f}: moved {x - start:.4f} units")`, after: `Near the origin, the character moves the full unit. At 1000 units, every step is rounded to a multiple of the gap there (0.00006), and about 2% of the movement is lost.
+
+At 100 000 units the gap is 0.0078. A step of 0.001 is less than half a gap, so every sum rounds back to where it started, and the character never moves.`, predict: { type: 'mcq', q: 'A character stands at x = 100 000 and moves 0.001 units per frame, and every new position is stored as a float. How far has it moved after 1000 frames?', options: ['0 units', '1 unit', 'About 0.98 units', '1000 units'], answer: 0, explain: 'Near 100 000, neighbouring floats are 0.0078 apart. Adding 0.001 lands less than halfway to the next float, so the sum rounds back to 100 000 in every frame.', expect: ['start   100000: moved 0.0000 units'] } },
+      { type: 'code', title: 'Types in a Unity script', lang: 'csharp', run: false, md: `Fields of each type in a script; a field is a variable that belongs to the script. The \`[SerializeField]\` fields appear in the Inspector, where you can change them without touching the code, as [the Inspector lesson](#/concept/inspector-serialization) explains. \`Debug.Log\` prints to the Console window.`, code: `using UnityEngine;
 
 public class PlayerStats : MonoBehaviour
 {
@@ -184,8 +192,14 @@ Example: \`bar_pixels(45, 60, 200)\` returns \`150\`, and \`bar_pixels(1, 3, 100
     minutes: 35,
     prereqs: ['cs-variables'],
     tags: ['if', 'else', 'switch', 'enum', 'for', 'foreach', 'while', 'break', 'continue', 'loop', 'condition', 'logical operators', 'c#'],
-    summary: 'Games are full of decisions and repetition. C# decides with if, else and switch, repeats with for, foreach and while, and names a fixed set of states with an enum, such as Idle, Patrol and Chase.',
-    why: `A game is full of decisions and repetitions: if the player is out of health, end the round; for every point in the wave, spawn an enemy; while the button is held, keep charging. C# writes these with a handful of statements, and enums give names to the states a character can be in. Reading and writing them fluently is most of what everyday gameplay code is.`,
+    summary: 'Make your code decide and repeat, and give the states of a character names such as Idle, Patrol and Chase. These few statements make up most of everyday gameplay code.',
+    why: `A game is full of decisions and repetitions:
+
+- if the player is out of health, end the round;
+- for every point in the wave, spawn an enemy;
+- while the button is held, keep charging.
+
+C# writes these with a handful of statements, and an **enum**, a list of named values, gives names to the states a character can be in. Reading and writing them fluently is most of what everyday gameplay code is.`,
     objectives: [
       'Write if, else if and else chains with comparison and logical operators',
       'Declare an enum and use a switch on it to choose behaviour by state',
@@ -209,7 +223,7 @@ else
 }
 \`\`\`
 
-C# tests the conditions from the top and runs only the first block whose condition is true, then skips the rest. Conditions compare values with \`==\`, \`!=\`, \`<\`, \`<=\`, \`>\` and \`>=\`, and combine them with three logical operators:
+C# tests the conditions from the top. It runs only the first block whose condition is true, then skips the rest. Conditions compare values with \`==\`, \`!=\`, \`<\`, \`<=\`, \`>\` and \`>=\`, and combine them with three logical operators:
 
 - \`&&\` (and): \`isGrounded && jumpPressed\` is true only when both are true;
 - \`||\` (or): \`hasKey || doorIsOpen\` is true when at least one is true;
@@ -234,12 +248,23 @@ for h in [100, 49, 25, 24, 0, -5]:
 public enum EnemyState { Idle, Patrol, Chase }
 \`\`\`
 
-A variable of type \`EnemyState\` can only hold one of those three values, and a \`[SerializeField]\` field of an enum type shows up in the Inspector as a drop-down list. A **switch** then picks the code for the current value: each \`case\` ends with \`break\`, and an optional \`default\` case catches any value without its own case.
+A variable of type \`EnemyState\` can only hold one of those three values. A \`[SerializeField]\` field of an enum type shows up in the Inspector as a drop-down list.
+
+A **switch** then picks the code for the current value:
+
+- each \`case\` ends with \`break\`;
+- an optional \`default\` case catches any value without its own case.
 
 :::tip
-Use an enum whenever something is in exactly one of a few states: a door (open, closed, locked), a game (menu, playing, paused, over) or an enemy (idle, patrolling, chasing). The compiler then catches a misspelt state, which a string such as "chsing" would hide.
+Use an enum whenever something is in exactly one of a few states:
+
+- a door: open, closed, locked;
+- a game: menu, playing, paused, over;
+- an enemy: idle, patrolling, chasing.
+
+The compiler then catches a misspelt state, which a string such as "chsing" would hide.
 :::` },
-      { type: 'code', title: 'An enemy that switches on its state', lang: 'csharp', run: false, md: `Each state does its own work and decides when to change state. Enemy AI with state machines gets a whole lesson later; this is the C# underneath it.`, code: `using UnityEngine;
+      { type: 'code', title: 'An enemy that switches on its state', lang: 'csharp', run: false, md: `Each state does its own work and decides when to change state. [Enemy AI with state machines](#/concept/enemy-state-machines) gets a whole lesson later; this is the C# underneath it.`, code: `using UnityEngine;
 
 public enum EnemyState { Idle, Patrol, Chase }
 
@@ -283,7 +308,10 @@ public class Enemy : MonoBehaviour
 - **foreach** visits every item of a collection: \`foreach (Enemy e in enemies) { ... }\`. Use it whenever you do not need the index.
 - **while** repeats as long as its condition holds: \`while (damage >= 1) { ... }\`. Use it when you cannot know in advance how many passes it takes.
 
-Two statements change a loop from inside: \`continue\` skips the rest of this pass and goes on with the next one, and \`break\` leaves the loop at once.
+Two statements change a loop from inside:
+
+- \`continue\` skips the rest of this pass and goes on with the next one;
+- \`break\` leaves the loop at once.
 
 :::danger
 A loop that never ends freezes the whole editor, because Unity waits for your \`Update\` to return before it draws the next frame. Check that every \`while\` loop changes something its condition depends on, and save your scene before you press Play on new loop code.
@@ -296,7 +324,9 @@ while damage >= 1:
     print(f"ring {rings}: {damage:.2f} damage")
     damage /= 2
     rings += 1
-print("rings reached:", rings)`, after: `Halving 100 seven times gives 0.78, the first value below 1, so the loop body runs seven times: rings 0 to 6. The number of passes was never written in the code; it follows from the condition, which is exactly when a while loop fits better than a for loop.`, predict: { type: 'mcq', q: 'The damage starts at 100 and halves on every pass, and the loop runs while it is at least 1. How many rings does the shockwave reach?', options: ['7', '6', '50', '100'], answer: 0, explain: '100, 50, 25, 12.5, 6.25, 3.125 and 1.5625 are all at least 1: seven passes. The next value, 0.78, ends the loop.', expect: ['rings reached: 7'] } },
+print("rings reached:", rings)`, after: `Halving 100 seven times gives 0.78, the first value below 1, so the loop body runs seven times: rings 0 to 6.
+
+The number of passes was never written in the code: it follows from the condition. That is exactly when a while loop fits better than a for loop.`, predict: { type: 'mcq', q: 'The damage starts at 100 and halves on every pass, and the loop runs while it is at least 1. How many rings does the shockwave reach?', options: ['7', '6', '50', '100'], answer: 0, explain: '100, 50, 25, 12.5, 6.25, 3.125 and 1.5625 are all at least 1: seven passes. The next value, 0.78, ends the loop.', expect: ['rings reached: 7'] } },
       { type: 'check', question: { type: 'mcq', q: 'Which loop fits "do this for every enemy in the list" best?', options: ['foreach', 'while', 'do while', 'switch'], answer: 0, explain: 'foreach visits every item of a collection without an index to manage. switch is not a loop at all.' } }
     ],
     when: `- Use if and else for decisions with two or three outcomes, and a switch on an enum when one variable selects among several behaviours.
@@ -375,8 +405,10 @@ Example: \`spawn_wave(8, [1, 4], 4)\` returns \`[(0, "grunt"), (2, "grunt"), (3,
     minutes: 30,
     prereqs: ['cs-control-flow'],
     tags: ['method', 'function', 'parameter', 'argument', 'return', 'void', 'overload', 'optional parameter', 'named argument', 'ref', 'out', 'TryParse', 'TryGetComponent', 'c#'],
-    summary: 'A method is a named piece of work: it takes parameters, does one job and can return a value. C# copies each argument into its parameter, lets parameters have default values, allows several overloads of one name, and uses out parameters for methods that report success and a result, such as int.TryParse.',
-    why: `Every behaviour in a Unity script lives in a method: Update is one, and so is every TakeDamage, Jump or SpawnWave you write. Methods let you name a job, reuse it and test it on its own. Knowing exactly what happens to the values you pass in, and how a method hands its results back, prevents a whole family of bugs in which a change seems to vanish.`,
+    summary: 'Give each job in your code a name, such as TakeDamage or SpawnWave, and reuse it wherever it is needed. You will pass values in, get results back, and avoid the bugs in which a change seems to vanish.',
+    why: `Every behaviour in a Unity script lives in a **method**, a named piece of code: Update is one, and so is every TakeDamage, Jump or SpawnWave you write. Methods let you name a job, reuse it and test it on its own.
+
+Knowing exactly what happens to the values you pass in, and how a method hands its results back, prevents a whole family of bugs in which a change seems to vanish.`,
     objectives: [
       'Declare methods with parameters and a return type, and call them with arguments',
       'Predict what a method can and cannot change in the variables passed to it',
@@ -392,7 +424,9 @@ int Heal(int health, int amount)      // return type, name, parameters
 }
 \`\`\`
 
-You **call** it with **arguments**, the actual values for this call: \`hp = Heal(hp, 25);\`. A method that gives nothing back has the return type \`void\`, like \`Start\` and \`Update\`, and \`return;\` leaves it early. Methods live inside classes, which is why every Unity script is a class.
+You **call** it with **arguments**, the actual values for this call: \`hp = Heal(hp, 25);\`.
+
+A method that gives nothing back has the return type \`void\`, like \`Start\` and \`Update\`, and \`return;\` leaves it early. Methods live inside [classes](#/concept/cs-classes), the blocks that group code and data, which is why every Unity script is a class.
 
 | Part | In \`int Heal(int health, int amount)\` |
 | --- | --- |
@@ -420,7 +454,9 @@ Spawn(gate, 5);               // count 5
 Spawn(gate, boss: true);      // count 1 and a boss: naming boss lets the call skip count
 \`\`\`
 
-Optional parameters come after the required ones. Several methods can also share one name when their parameter lists differ: these are **overloads**, and C# picks the one whose parameters fit the arguments. Unity uses overloads everywhere: \`Instantiate(prefab)\`, \`Instantiate(prefab, position, rotation)\` and \`Instantiate(prefab, parent)\` are overloads of one method. Two methods that differ only in their return type are not overloads, and do not compile.` },
+Optional parameters come after the required ones.
+
+Several methods can also share one name when their parameter lists differ. These are **overloads**, and C# picks the one whose parameters fit the arguments. Unity uses overloads everywhere: \`Instantiate(prefab)\`, \`Instantiate(prefab, position, rotation)\` and \`Instantiate(prefab, parent)\` are overloads of one method. Two methods that differ only in their return type are not overloads, and do not compile.` },
       { type: 'text', title: 'ref and out: handing a variable to a method', md: `Sometimes a method should change the caller's variable, or hand back two results. Two keywords pass the **variable itself** instead of a copy of its value:
 
 - \`ref\`: the method can read and change the caller's variable, which must hold a value before the call.
@@ -435,7 +471,7 @@ if (int.TryParse(inputText, out int amount))
 if (TryGetComponent(out Rigidbody body))      // Unity: does this GameObject have a Rigidbody?
     body.AddForce(Vector3.up * 5f, ForceMode.Impulse);
 \`\`\`` },
-      { type: 'code', title: 'Two results from one method', md: `Python has no out parameters: a function returns a tuple instead. This version of int.TryParse follows the C# rules for whole numbers: spaces around the number and a leading sign are allowed, anything else fails.`, code: `def try_parse_int(text):
+      { type: 'code', title: 'Two results from one method', md: `Python has no out parameters: a function returns a tuple, a fixed group of values, instead. This version of int.TryParse follows the C# rules for whole numbers: spaces around the number and a leading sign are allowed, and anything else fails.`, code: `def try_parse_int(text):
     """Like C#'s int.TryParse(text, out int value): says whether it worked, and gives the value."""
     text = text.strip()
     digits = text[1:] if text[:1] in "+-" else text
@@ -446,7 +482,7 @@ if (TryGetComponent(out Rigidbody body))      // Unity: does this GameObject hav
 for typed in ["42", " 7 ", "-15", "4.2", "ten", ""]:
     ok, value = try_parse_int(typed)
     print(f"{typed!r:>7} -> ok = {ok!s:<5}  value = {value}")`, after: `Every call gives back two things, which is what the bool return value and the out parameter do in C#. A failed parse still sets the value, to 0, because an out parameter must always be assigned. In C#, int.TryParse("4.2", out int n) fails in the same way: 4.2 is not a whole number.` },
-      { type: 'code', title: 'Methods in a Unity script', lang: 'csharp', run: false, md: `TakeDamage returns a bool and has an optional parameter. Heal uses the short => form, which fits a method with a single statement. TryUsePotion changes the caller's potion count through ref and reports how much it healed through out; another script calls it as \`if (health.TryUsePotion(ref potions, out int healed)) Debug.Log("Healed " + healed);\`.`, code: `using UnityEngine;
+      { type: 'code', title: 'Methods in a Unity script', lang: 'csharp', run: false, md: `TakeDamage returns a bool and has an optional parameter. Heal uses the short => form, which fits a method with a single statement. TryUsePotion changes the caller's potion count through ref, and reports how much it healed through out. Another script calls it as \`if (health.TryUsePotion(ref potions, out int healed)) Debug.Log("Healed " + healed);\`.`, code: `using UnityEngine;
 
 public class Health : MonoBehaviour
 {
@@ -561,8 +597,10 @@ Example: \`try_buy(100, 30)\` returns \`(True, 70)\`, and \`try_buy(100, 30, 4)\
     minutes: 35,
     prereqs: ['cs-methods'],
     tags: ['class', 'object', 'instance', 'new', 'constructor', 'field', 'property', 'struct', 'reference type', 'value type', 'null', 'NullReferenceException', 'Vector3', 'CS1612', 'c#'],
-    summary: 'A class describes a kind of object: its fields and methods. Each object made from it with new has its own field values, and variables refer to objects, so two variables can share one. A struct, such as Vector3, is copied instead, which is why transform.position.x = 5 does not compile.',
-    why: `Unity scripts are classes, and so are GameObjects, components and most of the engine; positions, rotations and colours, on the other hand, are structs. The difference decides whether a change made through one variable shows up everywhere or only in a copy, and it explains one of the first compiler errors every Unity programmer meets: transform.position.x = 5.`,
+    summary: 'Describe the kinds of things in your game, such as weapons and enemies, as classes, and make as many objects from them as you need. You will also see why a position is copied rather than shared, which explains a compiler error that every Unity beginner meets.',
+    why: `Unity scripts are classes, and so are [GameObjects and components](#/concept/gameobjects-components), the objects of a scene and the parts they are built from, and most of the engine. Positions, rotations and colours, on the other hand, are **structs**: values that are copied.
+
+The difference decides whether a change made through one variable shows up everywhere, or only in a copy. It also explains one of the first compiler errors every Unity programmer meets: transform.position.x = 5.`,
     objectives: [
       'Write a class with fields, a constructor, a property and methods, and create objects from it with new',
       'Predict whether a change made through one variable is seen through another, for classes and for structs',
@@ -634,7 +672,9 @@ print("after sidearm.ammo -= 5: pistol.ammo =", pistol.ammo)
 spare = copy.copy(pistol)        # a struct behaves like this: assignment makes a copy
 spare.ammo = 0
 print("after spare.ammo = 0:    pistol.ammo =", pistol.ammo, "  spare.ammo =", spare.ammo)
-print("same object?", sidearm is pistol, spare is pistol)`, after: `sidearm = pistol did not make a second weapon: both names refer to the one object, so taking rounds through sidearm empties pistol too. A copy is a separate object, so emptying spare leaves pistol alone. C# classes behave like the first case and structs like the second.`, predict: { type: 'mcq', q: 'pistol has 12 rounds. After sidearm = pistol and then sidearm.ammo -= 5, how many rounds does pistol have?', options: ['7', '12', '5', '17'], answer: 0, explain: 'Both variables refer to one object, so the change made through sidearm is the change that pistol sees.', expect: ['after sidearm.ammo -= 5: pistol.ammo = 7'] } },
+print("same object?", sidearm is pistol, spare is pistol)`, after: `sidearm = pistol did not make a second weapon. Both names refer to the one object, so taking rounds through sidearm empties pistol too.
+
+A copy is a separate object, so emptying spare leaves pistol alone. C# classes behave like the first case, and structs like the second.`, predict: { type: 'mcq', q: 'pistol has 12 rounds. After sidearm = pistol and then sidearm.ammo -= 5, how many rounds does pistol have?', options: ['7', '12', '5', '17'], answer: 0, explain: 'Both variables refer to one object, so the change made through sidearm is the change that pistol sees.', expect: ['after sidearm.ammo -= 5: pistol.ammo = 7'] } },
       { type: 'text', title: 'Structs are copied', md: `A **struct** is a small type whose values are copied on every assignment, every call and every return. Unity's \`Vector3\`, \`Vector2\`, \`Quaternion\` and \`Color\` are structs. Classes are **reference types**, structs are **value types**:
 
 | | class | struct |
@@ -670,8 +710,10 @@ print("after t.position.x = 5:", t.position)
 p = t.position                       # copy, change, write back
 p.x = 5.0
 t.position = p
-print("after t.position = p:  ", t.position)`, after: `Changing a part of the copy changes nothing that is kept. Python runs the line anyway; the C# compiler refuses transform.position.x = 5f with error CS1612 rather than let it silently do nothing. Copy the position into a variable, change the copy, and assign the whole struct back.` },
-      { type: 'code', title: 'A plain class and a struct in a Unity script', lang: 'csharp', run: false, md: `Weapon is a plain C# class, made with new. WeaponHolder is a MonoBehaviour, so Unity makes it, and it must live in a file of its own name, WeaponHolder.cs; Weapon can share that file or have its own.`, code: `using UnityEngine;
+print("after t.position = p:  ", t.position)`, after: `Changing a part of the copy changes nothing that is kept. Python runs the line anyway. The C# compiler refuses transform.position.x = 5f with error CS1612, rather than let it silently do nothing.
+
+Copy the position into a variable, change the copy, and assign the whole struct back.` },
+      { type: 'code', title: 'A plain class and a struct in a Unity script', lang: 'csharp', run: false, md: `Weapon is a plain C# class, made with new. WeaponHolder is a MonoBehaviour, so Unity makes it. It must live in a file of its own name, WeaponHolder.cs; Weapon can share that file or have its own.`, code: `using UnityEngine;
 
 // A plain C# class: not a MonoBehaviour, so it is made with new.
 public class Weapon
@@ -813,20 +855,28 @@ Example: a \`Magazine(12)\` that fires 3 times has 9 rounds; \`reload(40)\` then
     prereqs: ['cs-classes', 'game-loop'],
     softPrereqs: ['first-scene'],
     tags: ['MonoBehaviour', 'event function', 'Awake', 'OnEnable', 'Start', 'Update', 'FixedUpdate', 'LateUpdate', 'OnDisable', 'OnDestroy', 'execution order', 'DefaultExecutionOrder', 'fixedDeltaTime'],
-    summary: 'Unity calls a script\'s event functions at fixed moments: Awake and OnEnable when the object loads, Start before its first Update, then FixedUpdate, Update and LateUpdate as the game runs, and OnDisable and OnDestroy at the end. The order tells you where each piece of code belongs.',
-    why: `Your scripts never call Update themselves: Unity calls it, along with a dozen other event functions, at fixed moments in every object's life. Code placed in the wrong one runs too early, too often or in the wrong order: a reference that is still empty, physics that jitters, a camera that lags a frame behind. The lifecycle tells you where each piece of code belongs.`,
+    summary: "Put each piece of a script's code where it belongs: set-up when the object loads, game logic every frame, physics at a steady rate, the camera last. You will learn the order in which Unity calls your script, from the moment an object appears to the moment it is destroyed.",
+    why: `Your scripts never call Update themselves. Unity calls it, along with a dozen other methods, at fixed moments in every object's life.
+
+Code placed in the wrong one runs too early, too often or in the wrong order:
+
+- a reference that is still empty;
+- physics that jitters;
+- a camera that lags a frame behind.
+
+The lifecycle, the order of these calls, tells you where each piece of code belongs.`,
     objectives: [
       'Name the main event functions and the order in which Unity calls them, from Awake to OnDestroy',
       'Decide whether a piece of code belongs in Awake, Start, Update, FixedUpdate or LateUpdate',
       'Predict how many times FixedUpdate runs in a frame, and fix the order between scripts when it matters'
     ],
     sections: [
-      { type: 'text', title: 'Unity calls you', md: `A MonoBehaviour does not run from top to bottom like a program. It is a set of **event functions** that Unity calls at fixed moments, finding them by their names:
+      { type: 'text', title: 'Unity calls you', md: `A MonoBehaviour, the base of every script you attach to a GameObject, does not run from top to bottom like a program. It is a set of **event functions** that Unity calls at fixed moments, finding them by their names:
 
 | Event function | When Unity calls it | Typical use |
 | --- | --- | --- |
 | \`Awake\` | once, when its GameObject is first active, even if this component is disabled | set up the object itself: GetComponent, fill lists |
-| \`OnEnable\` | every time the component becomes enabled | subscribe to events |
+| \`OnEnable\` | every time the component becomes enabled | subscribe to [events](#/concept/cs-events) |
 | \`Start\` | once, just before the component's first Update | set up links to other objects |
 | \`FixedUpdate\` | once per physics step: zero, one or several times per frame | forces and velocities |
 | \`Update\` | once per frame | input, timers, most game logic |
@@ -850,15 +900,17 @@ for frame, dt in enumerate(frame_times, start=1):
         pending -= FIXED_STEP
     calls += ["Update", "LateUpdate"]
     print(f"frame {frame} ({dt * 1000:.0f} ms): " + ", ".join(calls))
-print("when it is destroyed: OnDisable, OnDestroy")`, after: `Frame 1 is shorter than one fixed step, so it has no FixedUpdate at all. Frame 2 adds 50 ms to the 16 ms still waiting: 66 ms covers three whole steps, with 6 ms carried over. Update and LateUpdate run exactly once per frame, however long the frame was. In Unity, Time.maximumDeltaTime limits how much time one frame may catch up, so a very long frame cannot run hundreds of physics steps.`, predict: { type: 'mcq', q: 'The fixed time step is 20 ms. Frame 1 took 16 ms and ran no physics step. Frame 2 takes 50 ms. How many times does FixedUpdate run in frame 2?', options: ['3', '2', '1', '0'], answer: 0, explain: 'The 16 ms of frame 1 are still waiting. 16 + 50 = 66 ms covers three whole steps of 20 ms, with 6 ms left for later.', expect: ['frame 2 (50 ms): FixedUpdate, FixedUpdate, FixedUpdate, Update, LateUpdate'] } },
-      { type: 'check', question: { type: 'mcq', q: 'Two objects, A and B, are in a scene when it loads. Which of these does Unity guarantee?', options: ['Every Awake runs before any Start', "A's Awake runs before B's Awake", 'Start runs before Awake on disabled components', 'Update runs once before Start'], answer: 0, explain: 'Unity calls the Awake of every object loaded with the scene before any Start. The order between the Awake calls of two objects, however, is not fixed.' } },
-      { type: 'text', title: 'Awake, Start and the order of set-up', md: `Use **Awake** for what the object needs from itself, such as caching its own components, and **Start** for what it needs from other objects. Unity calls the Awake of every object in a scene before any Start, so by the time a Start runs, every other object has finished its Awake.
+print("when it is destroyed: OnDisable, OnDestroy")`, after: `Frame 1 is shorter than one fixed step, so it has no FixedUpdate at all. Frame 2 adds 50 ms to the 16 ms still waiting: 66 ms covers three whole steps, with 6 ms carried over. Update and LateUpdate run exactly once per frame, however long the frame was.
 
-The order of the Awake calls between two objects is not fixed. A script that reads another object's field in its own Awake may find it not set up yet on some runs and fine on others: a bug that comes and goes. Moving that read to Start fixes it.` },
+In Unity, Time.maximumDeltaTime limits how much time one frame may catch up, so a very long frame cannot run hundreds of physics steps.`, predict: { type: 'mcq', q: 'The fixed time step is 20 ms. Frame 1 took 16 ms and ran no physics step. Frame 2 takes 50 ms. How many times does FixedUpdate run in frame 2?', options: ['3', '2', '1', '0'], answer: 0, explain: 'The 16 ms of frame 1 are still waiting. 16 + 50 = 66 ms covers three whole steps of 20 ms, with 6 ms left for later.', expect: ['frame 2 (50 ms): FixedUpdate, FixedUpdate, FixedUpdate, Update, LateUpdate'] } },
+      { type: 'check', question: { type: 'mcq', q: 'Two objects, A and B, are in a scene when it loads. Which of these does Unity guarantee?', options: ['Every Awake runs before any Start', "A's Awake runs before B's Awake", 'Start runs before Awake on disabled components', 'Update runs once before Start'], answer: 0, explain: 'Unity calls the Awake of every object loaded with the scene before any Start. The order between the Awake calls of two objects, however, is not fixed.' } },
+      { type: 'text', title: 'Awake, Start and the order of set-up', md: `Use **Awake** for what the object needs from itself, such as caching (looking up once and keeping) its own components. Use **Start** for what it needs from other objects. Unity calls the Awake of every object in a scene before any Start, so by the time a Start runs, every other object has finished its Awake.
+
+The order of the Awake calls between two objects is not fixed. A script that reads another object's field in its own Awake may find it not set up yet on some runs, and fine on others: a bug that comes and goes. Moving that read to Start fixes it.` },
       { type: 'text', title: 'Update, FixedUpdate and LateUpdate', md: `- **Update** runs once per frame. Read input here, run timers, and move things that are not physics bodies, scaled by Time.deltaTime.
 - **FixedUpdate** runs once per physics step, Time.fixedDeltaTime apart (0.02 s by default). Apply forces and set velocities here, so they stay in step with the physics engine. Do not read single key presses here: a frame with no physics step would miss them.
 - **LateUpdate** runs after every Update of the frame. Move a camera that follows the player here, so it sees the player's final position for this frame instead of lagging one frame behind.` },
-      { type: 'code', title: 'A script that logs its lifecycle', lang: 'csharp', run: false, md: `Add it to any object and press Play. It logs every event function with the frame number, the per-frame ones only for the first three frames so that the Console stays readable. Stopping Play mode disables and destroys the object, so the last two lines appear when you stop.`, code: `using UnityEngine;
+      { type: 'code', title: 'A script that logs its lifecycle', lang: 'csharp', run: false, md: `Add it to any object and press Play. It logs every event function with the frame number. The per-frame ones are logged only for the first three frames, so that the Console stays readable. Stopping Play mode disables and destroys the object, so the last two lines appear when you stop.`, code: `using UnityEngine;
 
 public class LifecycleLogger : MonoBehaviour
 {
@@ -873,11 +925,17 @@ public class LifecycleLogger : MonoBehaviour
 
     void Log(string eventName) => Debug.Log("frame " + Time.frameCount + ": " + eventName);
 }` },
-      { type: 'image', title: 'The lifecycle in the Console', src: 'assets/images/unity/monobehaviour-lifecycle-console.png', alt: 'The Console after playing and stopping a scene with LifecycleLogger: Awake and OnEnable at frame 0, Start at frame 1, FixedUpdate, Update and LateUpdate for frames 1 to 3 with three FixedUpdate calls in frame 3, then OnDisable and OnDestroy', after: `Awake and OnEnable ran before the first frame, and Start just before the first Update. Frames 1 and 2 had one physics step each and frame 3 had three, while Update and LateUpdate ran once in every frame. OnDisable and OnDestroy arrived when Play mode stopped, by which time the frame counter read 0 again. The times in brackets appear because Show Timestamp is ticked in this Console.` },
-      { type: 'text', title: 'Enabling, disabling and the order between scripts', md: `Unticking a component's check box in the Inspector, or setting \`enabled = false\` from code, calls **OnDisable** and stops its Update, FixedUpdate and LateUpdate; ticking it again calls **OnEnable**. Deactivating the whole GameObject with \`SetActive(false)\` does the same for every component on it. Pair the two: whatever OnEnable subscribes to, OnDisable unsubscribes from.
+      { type: 'image', title: 'The lifecycle in the Console', src: 'assets/images/unity/monobehaviour-lifecycle-console.png', alt: 'The Console after playing and stopping a scene with LifecycleLogger: Awake and OnEnable at frame 0, Start at frame 1, FixedUpdate, Update and LateUpdate for frames 1 to 3 with three FixedUpdate calls in frame 3, then OnDisable and OnDestroy', after: `Awake and OnEnable ran before the first frame, and Start just before the first Update. Frames 1 and 2 had one physics step each and frame 3 had three, while Update and LateUpdate ran once in every frame.
 
-Between scripts, Unity promises no order for the same event function. When one script must run first, such as an input reader before the scripts that use its input, give it the attribute \`[DefaultExecutionOrder(-100)]\` (lower numbers run earlier), or set the order in *Edit > Project Settings > Script Execution Order*.` },
-      { type: 'image', title: 'The Script Execution Order settings', src: 'assets/images/unity/monobehaviour-lifecycle-execution-order.png', alt: 'The Script Execution Order page of the Project Settings, listing scripts with their order numbers above and below a Default Time bar, with LifecycleLogger at -100', after: `Scripts above Default Time run before every script left at the default order, from top to bottom, and the scripts below it run after. LifecycleLogger was given -100 here. The + button adds a script, and Apply saves the list. Several of Unity's own scripts, such as the EventSystem at -1000, already have a place in it.` }
+OnDisable and OnDestroy arrived when Play mode stopped, by which time the frame counter read 0 again. The times in brackets appear because Show Timestamp is ticked in this Console.` },
+      { type: 'text', title: 'Enabling, disabling and the order between scripts', md: `Unticking a component's check box in the Inspector, or setting \`enabled = false\` from code, calls **OnDisable** and stops its Update, FixedUpdate and LateUpdate. Ticking it again calls **OnEnable**. Deactivating the whole GameObject with \`SetActive(false)\` does the same for every component on it.
+
+Pair the two: whatever OnEnable subscribes to, OnDisable unsubscribes from.
+
+Between scripts, Unity promises no order for the same event function. Sometimes one script must run first, such as an input reader before the scripts that use its input. Give it the attribute \`[DefaultExecutionOrder(-100)]\` (lower numbers run earlier), or set the order in *Edit > Project Settings > Script Execution Order*.` },
+      { type: 'image', title: 'The Script Execution Order settings', src: 'assets/images/unity/monobehaviour-lifecycle-execution-order.png', alt: 'The Script Execution Order page of the Project Settings, listing scripts with their order numbers above and below a Default Time bar, with LifecycleLogger at -100', after: `Scripts above Default Time run before every script left at the default order, from top to bottom, and the scripts below it run after. LifecycleLogger was given -100 here. The + button adds a script, and Apply saves the list.
+
+Several of Unity's own scripts already have a place in it, such as the [EventSystem](#/concept/ui-basics), which delivers clicks to buttons and menus, at -1000.` }
     ],
     when: `- Cache your own components in Awake, and look up other objects in Start.
 - Put input and per-frame logic in Update, physics forces in FixedUpdate, and camera follow in LateUpdate.
@@ -961,8 +1019,10 @@ Example: \`lifecycle_calls([16, 50], 20)\` returns \`["Awake", "OnEnable", "Star
     minutes: 30,
     prereqs: ['cs-classes'],
     tags: ['List', 'Dictionary', 'array', 'collection', 'Add', 'Remove', 'RemoveAll', 'RemoveAt', 'Contains', 'TryGetValue', 'KeyNotFoundException', 'InvalidOperationException', 'hash table', 'inventory', 'c#'],
-    summary: 'Games keep many things in collections: the enemies alive, the items in a bag, the price of each item. A List keeps items in order and finds one by checking them in turn; a Dictionary finds a value by its key in about the same time, whatever its size. Removing items while looping over a list needs care.',
-    why: `A game is full of groups of things: the enemies in a wave, the items in a bag, the high scores, the price of every item in a shop. C# keeps them in collections, and the two you will use most are List and Dictionary. Picking the right one decides whether a lookup checks one item or fifty thousand, and knowing how to remove items while you loop over them avoids a classic crash.`,
+    summary: 'Keep track of many things at once: the enemies in a wave, the items in a bag, the price of every item in a shop. You will choose the right kind of collection, see why one lookup can be thousands of times faster than another, and remove items safely while looping.',
+    why: `A game is full of groups of things: the enemies in a wave, the items in a bag, the high scores, the price of every item in a shop. C# keeps them in collections, and this lesson covers the two you will use most.
+
+Picking the right one decides whether a lookup checks one item or fifty thousand. And knowing how to remove items while you loop over them avoids a classic crash.`,
     objectives: [
       'Create, fill and read a List and a Dictionary, and choose between them',
       'Explain why a Dictionary lookup stays fast as the collection grows, while List.Contains slows down',
@@ -981,7 +1041,7 @@ bool hasKey = inventory.Contains("key");       // false
 inventory.Remove("potion");                    // removes the first "potion"
 \`\`\`
 
-An **array**, such as \`string[] slots = new string[8];\`, is the fixed-size version: its length never changes, which suits the slots of a hotbar. Unity shows both arrays and lists in the Inspector when they are serialized.` },
+An **array**, such as \`string[] slots = new string[8];\`, is the fixed-size version: its length never changes, which suits the slots of a hotbar (the row of quick-select slots). Unity shows both arrays and lists in the Inspector when they are serialized.` },
       { type: 'text', title: 'A Dictionary looks things up by key', md: `A **Dictionary** maps **keys** to **values**: item names to prices, enemy types to kill counts, player names to scores.
 
 \`\`\`csharp
@@ -1004,18 +1064,31 @@ prices = {"sword": 150, "potion": 25, "key": 0}      # C#: Dictionary<string, in
 prices["map"] = 40                                   # add, or replace the old value
 print("price of a potion:", prices["potion"])
 print("shield for sale?", "shield" in prices)        # C#: prices.ContainsKey("shield")
-print("price of a shield:", prices.get("shield", "not sold"))   # C#: TryGetValue`, after: `remove took out only the first of the two potions, as Remove does in C#. get with a fallback value plays the part of TryGetValue: it answers for a missing key instead of failing.` },
-      { type: 'text', title: 'Why a Dictionary stays fast', md: `\`inventory.Contains("key")\` checks the items one by one from the start. For an item that is there it checks half the list on average, and for one that is not there it checks every item, so a list ten times longer takes ten times longer to search.
+print("price of a shield:", prices.get("shield", "not sold"))   # C#: TryGetValue`, after: `Python's remove took out only the first of the two potions, as Remove does in C#. get, with a fallback value, plays the part of TryGetValue: it answers for a missing key instead of failing.` },
+      { type: 'text', title: 'Why a Dictionary stays fast', md: `\`inventory.Contains("key")\` checks the items one by one from the start:
 
-A Dictionary stores its keys in a **hash table**. It turns each key into a number, its **hash**, and uses that number to pick one of many small buckets. A lookup computes the hash of the key it wants, goes straight to that bucket, and compares only the few keys stored there. When the table fills up, it doubles its number of buckets, so the buckets stay short however many keys it holds.` },
-      { type: 'chart', title: 'Items compared per lookup', md: `Key comparisons per lookup, counted by running a linear search and a small hash table that grows like a C# Dictionary, for collections of 10 to 100 000 items.`, chart: { kind: 'line', x: [10, 100, 1000, 10000, 100000], series: [{ name: 'List, item present (average)', y: [5.5, 50.5, 500.5, 4996, 49951] }, { name: 'List, item missing', y: [10, 100, 1000, 10000, 100000], dash: true }, { name: 'Dictionary, key present (average)', y: [1.0, 1.2, 1.64, 1.26, 1.43] }, { name: 'Dictionary, key missing (average)', y: [0.65, 0.79, 0.94, 0.48, 0.7], dash: true }], xLabel: 'Number of items in the collection', yLabel: 'Key comparisons per lookup', xLog: true, yLog: true }, after: `Both axes are logarithmic. The list lines rise in step with the size: about 50 000 comparisons per lookup at 100 000 items. The Dictionary lines stay between 0.5 and 2 at every size; a missing key often needs no comparison at all, because its bucket is empty. Numbers from tools/charts/collection_lookup.py.` },
+- for an item that is there, it checks half the list on average;
+- for one that is not there, it checks every item.
+
+So a list ten times longer takes ten times longer to search.
+
+A Dictionary stores its keys in a **hash table**. It turns each key into a number, its **hash**, and uses that number to pick one of many small buckets.
+
+A lookup computes the hash of the key it wants, goes straight to that bucket, and compares only the few keys stored there. When the table fills up, it doubles its number of buckets, so the buckets stay short however many keys it holds.` },
+      { type: 'chart', title: 'Items compared per lookup', md: `Key comparisons per lookup, counted by running a linear search and a small hash table that grows like a C# Dictionary, for collections of 10 to 100 000 items.`, chart: { kind: 'line', x: [10, 100, 1000, 10000, 100000], series: [{ name: 'List, item present (average)', y: [5.5, 50.5, 500.5, 4996, 49951] }, { name: 'List, item missing', y: [10, 100, 1000, 10000, 100000], dash: true }, { name: 'Dictionary, key present (average)', y: [1.0, 1.2, 1.64, 1.26, 1.43] }, { name: 'Dictionary, key missing (average)', y: [0.65, 0.79, 0.94, 0.48, 0.7], dash: true }], xLabel: 'Number of items in the collection', yLabel: 'Key comparisons per lookup', xLog: true, yLog: true }, after: `Both axes are logarithmic: the same distance along an axis always multiplies the value by the same amount. The list lines rise in step with the size: about 50 000 comparisons per lookup at 100 000 items.
+
+The Dictionary lines stay between 0.5 and 2 at every size. A missing key often needs no comparison at all, because its bucket is empty. Numbers from tools/charts/collection_lookup.py.` },
       { type: 'check', question: { type: 'mcq', q: 'A shop has 5000 items and looks up prices by item name hundreds of times per second. Which collection fits?', options: ['A Dictionary from names to prices', 'A List of prices', 'A List of names, searched with Contains', 'An array of 5000 strings'], answer: 0, explain: 'A Dictionary finds a key in about the same time at any size. Searching a list of 5000 names checks 2500 of them on average.' } },
       { type: 'text', title: 'Removing items while looping', md: `Removing enemies that died is an everyday job, and the obvious ways to do it go wrong:
 
 - In a \`foreach\` loop over a list, calling \`Remove\` on that same list stops the game with an InvalidOperationException: the list changed under the loop.
-- In a \`for\` loop that goes forward by index, \`RemoveAt(i)\` slides every later item one place down, and the loop then steps past the item that slid into place i without checking it.
+- In a \`for\` loop that goes forward by index, \`RemoveAt(i)\` slides every later item one place down. The loop then steps past the item that slid into place i without checking it.
 
-Three ways work: loop **backwards**, from the last index down to 0, so a removal never moves the items still to come; use \`RemoveAll\` with a test, as in \`enemies.RemoveAll(e => e.IsDead);\`; or collect the dead ones in a second list and remove them after the loop.` },
+Three ways work:
+
+1. Loop **backwards**, from the last index down to 0, so a removal never moves the items still to come.
+2. Use \`RemoveAll\` with a test, as in \`enemies.RemoveAll(e => e.IsDead);\`.
+3. Collect the dead ones in a second list, and remove them after the loop.` },
       { type: 'code', title: 'Removing while walking forward', md: `Three ways to remove the dead enemies, marked with health 0, from a list.`, code: `health = [0, 0, 5, 0, 7]          # 0 means that enemy is dead
 i = 0
 while i < len(health):            # forward, by index, removing as it goes
@@ -1032,7 +1105,9 @@ print("backwards:        ", health)
 
 health = [0, 0, 5, 0, 7]
 health = [h for h in health if h != 0]       # C#: health.RemoveAll(h => h == 0);
-print("keep the living:  ", health)`, after: `Going forward, removing the first 0 slid the second 0 into place 0, and the loop had already moved on to place 1, so one dead enemy survived. Walking backwards and keeping only the living both give the right answer. The forward loop raises no error at all, which is what makes this bug easy to miss.`, predict: { type: 'mcq', q: 'A list holds [0, 0, 5, 0, 7]. A loop walks forward by index, removes each 0 it finds, and moves to the next index after every check. What is left?', options: ['[0, 5, 7]', '[5, 7]', '[0, 0, 5, 7]', '[5, 0, 7]'], answer: 0, explain: 'Removing the 0 at index 0 slides the next 0 into index 0, but the loop moves on to index 1, so that 0 is never checked.', expect: ['forward, by index: [0, 5, 7]'] } },
+print("keep the living:  ", health)`, after: `Going forward, removing the first 0 slid the second 0 into place 0, and the loop had already moved on to place 1. So one dead enemy survived.
+
+Walking backwards and keeping only the living both give the right answer. The forward loop raises no error at all, which is what makes this bug easy to miss.`, predict: { type: 'mcq', q: 'A list holds [0, 0, 5, 0, 7]. A loop walks forward by index, removes each 0 it finds, and moves to the next index after every check. What is left?', options: ['[0, 5, 7]', '[5, 7]', '[0, 0, 5, 7]', '[5, 0, 7]'], answer: 0, explain: 'Removing the 0 at index 0 slides the next 0 into index 0, but the loop moves on to index 1, so that 0 is never checked.', expect: ['forward, by index: [0, 5, 7]'] } },
       { type: 'code', title: 'Collections in a Unity script', lang: 'csharp', run: false, md: `A registry of the living enemies and a count of kills by type. RemoveAll takes a short test written as a lambda, \`e => e == null\`: for each enemy e, is it null? Health is the script from [the methods lesson](#/concept/cs-methods).`, code: `using System.Collections.Generic;
 using UnityEngine;
 

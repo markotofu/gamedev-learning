@@ -14,8 +14,14 @@
     minutes: 30,
     prereqs: ['gameobjects-components'],
     tags: ['audio', 'AudioSource', 'AudioClip', 'AudioListener', 'PlayOneShot', 'PlayClipAtPoint', 'Spatial Blend', '3D sound', 'rolloff', 'Min Distance', 'Max Distance', 'Audio Mixer', 'mixer group', 'exposed parameter', 'decibel', 'SetFloat', 'volume slider'],
-    summary: 'Sound in Unity comes from Audio Source components that play clips, heard through the one Audio Listener on the camera. A 3D source fades with distance along a rolloff curve, and an Audio Mixer routes sources into groups such as Music and Effects, whose volumes are set in decibels, so a volume slider must convert its value with a logarithm.',
-    why: `Sound tells players what they cannot see: footsteps behind a wall, a pickup collected, an enemy charging up. A game without it feels broken, and a game with careless audio annoys, with clips that cut each other off, music that drowns the effects, or a volume slider that does almost nothing for half its range and then drops to silence. A few settings and one formula fix most of these.`,
+    summary: 'Add sound to your game: music, effects that can overlap, and noises that come from a place in the world and fade with distance. You will also give players volume sliders that feel even from top to bottom.',
+    why: `Sound tells players what they cannot see: footsteps behind a wall, a pickup collected, an enemy charging up. A game without it feels broken. A game with careless audio annoys, with:
+
+- clips that cut each other off;
+- music that drowns the effects;
+- a volume slider that does almost nothing for half its range and then drops to silence.
+
+A few settings and one formula fix most of these.`,
     objectives: [
       'Play sounds with an Audio Source: looping music, overlapping effects, and sounds at a point in the world',
       'Make a sound 3D with Spatial Blend, and choose a rolloff and distances for how it fades',
@@ -25,11 +31,24 @@
       { type: 'text', title: 'Sources, clips and the listener', md: `Three parts make every sound in Unity:
 
 - An **AudioClip** is a sound file in the Project window: .wav, .ogg, .mp3 or .aif. Its import settings decide how it is stored, for example compressed in memory, or streamed from disk for long music.
-- An **Audio Source** is a component that plays a clip from a GameObject; in Unity 6.4 the clip goes in its first field, **Audio Generator**. **Volume** goes from 0 to 1, **Pitch** changes speed and pitch together (1 is normal), **Loop** repeats the clip, and **Play On Awake** starts it as soon as the scene starts.
+- An **Audio Source** is a component that plays a clip from a GameObject. In Unity 6.4 the clip goes in its first field, **Audio Generator**. Its main settings:
+  - **Volume**, from 0 to 1;
+  - **Pitch**, which changes speed and pitch together (1 is normal);
+  - **Loop**, which repeats the clip;
+  - **Play On Awake**, which starts it as soon as the scene starts.
 - The **Audio Listener** is the ear. A new scene has one on the Main Camera, and a scene should have exactly one: Unity warns when there are more.
 
-A script starts the source's own clip with \`Play()\`, which restarts it if it is already playing. \`PlayOneShot(clip)\` plays a clip on top of whatever the source is playing, so gunshots, footsteps and impacts can overlap on one source. \`AudioSource.PlayClipAtPoint(clip, position)\` plays a clip at a point in the world on a temporary object that removes itself when the clip ends, for a sound that must outlive the object that made it, such as a coin that is destroyed when collected.` },
-      { type: 'text', title: 'Sound in space', md: `**Spatial Blend** takes a source from 2D (0), heard the same everywhere, which suits music and menu clicks, to 3D (1), which pans between the speakers with the direction to the listener and fades with distance. Values in between mix the two.
+A script can play a sound in three ways:
+
+- \`Play()\` starts the source's own clip, and restarts it if it is already playing.
+- \`PlayOneShot(clip)\` plays a clip on top of whatever the source is playing, so gunshots, footsteps and impacts can overlap on one source.
+- \`AudioSource.PlayClipAtPoint(clip, position)\` plays a clip at a point in the world, on a temporary object that removes itself when the clip ends. Use it for a sound that must outlive the object that made it, such as a coin that is destroyed when collected.` },
+      { type: 'text', title: 'Sound in space', md: `**Spatial Blend** sets how much a source belongs to the world:
+
+- 2D (0): heard the same everywhere, which suits music and menu clicks;
+- 3D (1): moves between the left and right speakers with the direction to the listener, and fades with distance.
+
+Values in between mix the two.
 
 How a 3D sound fades is its **Volume Rolloff**, in the source's 3D Sound Settings:
 
@@ -39,7 +58,7 @@ How a 3D sound fades is its **Volume Rolloff**, in the source's 3D Sound Setting
 | Linear | 1 up to Min Distance, then a straight line down to 0 at Max Distance | a sound with a clear edge, where it stops |
 | Custom | a curve that you draw in the Inspector | anything else |
 
-With Logarithmic rolloff a sound never quite reaches zero; the Unity 6.4 Scripting API says that this mode ignores Max Distance and keeps fading. To make a source carry further, such as an explosion or a waterfall, raise its **Min Distance**.` },
+With Logarithmic rolloff a sound never quite reaches zero: the Unity 6.4 Scripting API says that this mode ignores Max Distance and keeps fading. To make a source carry further, such as an explosion or a waterfall, raise its **Min Distance**.` },
       { type: 'text', title: 'Decibels', md: `Loudness is measured in **decibels** (dB), a logarithmic scale that matches how hearing works: equal steps in decibels sound like roughly equal steps in loudness. A volume factor, such as 0.5 from a rolloff or a slider, is this many decibels:
 
 $$ dB = 20 × log10(v) $$
@@ -49,7 +68,9 @@ dB — the same change in decibels: 0 for unchanged, negative for quieter
 log10 — the base-10 logarithm, Mathf.Log10 in C#
 :::
 
-Halving the factor takes 6 dB away, and a factor of 0.1 is −20 dB. A drop of about 10 dB sounds roughly half as loud to most listeners, so a factor of 0.5, only −6 dB, still sounds more than half as loud. With Logarithmic rolloff, every doubling of the distance halves the factor: 6 dB quieter each time.` },
+Halving the factor takes 6 dB away, and a factor of 0.1 is −20 dB.
+
+A drop of about 10 dB sounds roughly half as loud to most listeners. So a factor of 0.5, only −6 dB, still sounds more than half as loud. With Logarithmic rolloff, every doubling of the distance halves the factor: 6 dB quieter each time.` },
       { type: 'code', title: 'How loud at each distance', md: `The factor that a 3D source's volume is multiplied by at five distances, with Min Distance 1: Logarithmic, and Linear to a Max Distance of 20 m.`, code: `import math
 
 def logarithmic(d, min_d=1.0):
@@ -65,16 +86,26 @@ def decibels(v):
 
 for d in [1, 2, 4, 8, 16]:
     a, b = logarithmic(d), linear(d)
-    print(f"{d:2} m: logarithmic {a:.3f} ({decibels(a):5.1f} dB), linear {b:.3f} ({decibels(b):5.1f} dB)")`, after: `With Logarithmic rolloff, each doubling of the distance halves the factor and costs 6 dB, so at 16 m the sound is down to 6% of its volume, −24 dB. Linear rolloff keeps sounds loud far longer, 63% at 8 m, and then cuts them off at 20 m: distant sounds seem close, which is why Logarithmic is the default.`, predict: { type: 'mcq', q: 'With Logarithmic rolloff and Min Distance 1, what factor is the volume of a sound 8 m away multiplied by?', options: ['0.125, which is about −18 dB', '0.5', '0.875', '0, because it is beyond Min Distance'], answer: 0, explain: 'Beyond Min Distance the factor is Min Distance / d = 1 / 8 = 0.125, and 20 × log10(0.125) ≈ −18 dB.', expect: ['logarithmic 0.125 (-18.1 dB)'] } },
+    print(f"{d:2} m: logarithmic {a:.3f} ({decibels(a):5.1f} dB), linear {b:.3f} ({decibels(b):5.1f} dB)")`, after: `With Logarithmic rolloff, each doubling of the distance halves the factor and costs 6 dB. So at 16 m the sound is down to 6% of its volume, −24 dB.
+
+Linear rolloff keeps sounds loud far longer, 63% at 8 m, and then cuts them off at 20 m. Distant sounds seem close, which is why Logarithmic is the default.`, predict: { type: 'mcq', q: 'With Logarithmic rolloff and Min Distance 1, what factor is the volume of a sound 8 m away multiplied by?', options: ['0.125, which is about −18 dB', '0.5', '0.875', '0, because it is beyond Min Distance'], answer: 0, explain: 'Beyond Min Distance the factor is Min Distance / d = 1 / 8 = 0.125, and 20 × log10(0.125) ≈ −18 dB.', expect: ['logarithmic 0.125 (-18.1 dB)'] } },
       { type: 'chart', title: 'Three rolloff settings', md: `The volume factor from 0 to 20 m for Logarithmic rolloff with Min Distance 1 and 4 m, and Linear rolloff from 1 to 20 m.`, chart: { kind: 'line', x: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20], series: [
         { name: 'Logarithmic, Min Distance 1', y: [1.0, 1.0, 0.5, 0.333, 0.25, 0.2, 0.167, 0.143, 0.125, 0.111, 0.1, 0.091, 0.083, 0.077, 0.071, 0.067, 0.062, 0.059, 0.056, 0.053, 0.05] },
         { name: 'Logarithmic, Min Distance 4', y: [1.0, 1.0, 1.0, 1.0, 1.0, 0.8, 0.667, 0.571, 0.5, 0.444, 0.4, 0.364, 0.333, 0.308, 0.286, 0.267, 0.25, 0.235, 0.222, 0.211, 0.2] },
         { name: 'Linear, 1 to 20 m', y: [1.0, 1.0, 0.947, 0.895, 0.842, 0.789, 0.737, 0.684, 0.632, 0.579, 0.526, 0.474, 0.421, 0.368, 0.316, 0.263, 0.211, 0.158, 0.105, 0.053, 0.0] }
       ], xLabel: 'Distance from the listener (m)', yLabel: 'Volume factor' }, after: `Raising Min Distance from 1 to 4 m stretches the whole Logarithmic curve outwards: at 20 m that sound keeps 0.2 of its volume instead of 0.05. Numbers from tools/charts/audio_rolloff.py.` },
-      { type: 'image', title: 'A 3D Audio Source in the Inspector', src: 'assets/images/unity/audio-source-3d.png', alt: "The Inspector of an Audio Source playing a clip called Hum: Play On Awake and Loop ticked, Spatial Blend at 1 for 3D, and the 3D Sound Settings open with Logarithmic Rolloff, Min Distance 1, Max Distance 20 and a graph of the volume falling with distance, with a red line marking the listener.", after: `Spatial Blend is at 3D, and the graph under 3D Sound Settings draws the Logarithmic curve from the table above: full volume out to Min Distance, half at twice that distance, a tenth at ten times it. The red vertical line marks the listener's current distance. The other curves in the legend, for Spatial Blend, Spread and Reverb Zone Mix, can change with distance too.` },
+      { type: 'image', title: 'A 3D Audio Source in the Inspector', src: 'assets/images/unity/audio-source-3d.png', alt: "The Inspector of an Audio Source playing a clip called Hum: Play On Awake and Loop ticked, Spatial Blend at 1 for 3D, and the 3D Sound Settings open with Logarithmic Rolloff, Min Distance 1, Max Distance 20 and a graph of the volume falling with distance, with a red line marking the listener.", after: `Spatial Blend is at 3D. The graph under 3D Sound Settings draws the Logarithmic curve from the table above: full volume out to Min Distance, half at twice that distance, a tenth at ten times it.
+
+The red vertical line marks the listener's current distance. The other curves in the legend, for Spatial Blend, Spread and Reverb Zone Mix, can change with distance too.` },
       { type: 'text', title: 'Mixers and groups', md: `An **Audio Mixer** is an asset with a tree of **groups**: a Master group and, below it, groups such as Music and Effects. Set each Audio Source's **Output** to a group, and its sound passes through that group's volume and effects, then its parent's. Players get separate sliders for music and effects, and the game can lower the music while a character speaks.
 
-Group volumes are in decibels, from −80 dB, silence for practical purposes, to +20 dB, where 0 dB leaves the sound unchanged. To set one from a script, select the group, right-click **Volume** in the Inspector and choose **Expose 'Volume (of Music)' to script**, then rename the parameter in the **Exposed Parameters** list at the top right of the Audio Mixer window, for example to MusicVolume. \`mixer.SetFloat("MusicVolume", -6f)\` then sets it. Create a mixer with **Create > Audio > Audio Mixer** in the Project window, and open it with the Open button in its Inspector.` },
+Group volumes are in decibels, from −80 dB, silence for practical purposes, to +20 dB; 0 dB leaves the sound unchanged.
+
+Create a mixer with **Create > Audio > Audio Mixer** in the Project window, and open it with the Open button in its Inspector. To set a group's volume from a script:
+
+1. Select the group, right-click **Volume** in the Inspector and choose **Expose 'Volume (of Music)' to script**.
+2. Rename the parameter in the **Exposed Parameters** list at the top right of the Audio Mixer window, for example to MusicVolume.
+3. \`mixer.SetFloat("MusicVolume", -6f)\` then sets it.` },
       { type: 'image', title: 'Exposing a group\'s volume', src: 'assets/images/unity/audio-mixer-expose.png', alt: "The Inspector of the Music group of a mixer called GameMixer, with the context menu of its Volume open and Expose 'Volume (of Music)' to script at the top, above a list of snapshot transition options.", after: `Right-click the Volume label of the group in the Inspector. Once the volume is exposed, the label shows a small arrow, and the parameter appears in the Exposed Parameters list of the Audio Mixer window.` },
       { type: 'image', title: 'A mixer with Music and Effects groups', src: 'assets/images/unity/audio-mixer-groups.png', alt: "The Audio Mixer window for a mixer called GameMixer: the Groups list shows Master with Music and Effects under it, each group has a strip with a fader at 0 dB, and the Exposed Parameters list at the top right holds MusicVolume, the Volume of the Music group.", after: `GameMixer has the three groups from above, each with its own fader in decibels. The Music group's Volume is exposed and renamed MusicVolume, the name that the VolumeSettings script below passes to SetFloat. An Audio Source sends its sound into one of these groups through its Output field.` },
       { type: 'code', title: 'A volume slider in decibels', md: `A settings menu has a volume slider from 0 to 1, and the mixer wants decibels. Two ways to convert one into the other:`, code: `import math
@@ -83,7 +114,13 @@ for slider in [1.0, 0.5, 0.25, 0.1, 0.01, 0.0001]:
     good = 20 * math.log10(slider)          # C#: Mathf.Log10(slider) * 20f
     naive = -80 + 80 * slider               # the slider spread evenly over -80 to 0 dB
     print(f"slider {slider:<6}: 20 log10 gives {good:6.1f} dB, a straight line gives {naive:6.1f} dB")`, after: `The straight line spends most of the slider on sounds that are barely audible: half-way is already −40 dB. With 20 × log10, half-way is −6 dB, a tenth is −20 dB, and the slider feels even all the way down. Keep the slider's minimum at 0.0001 rather than 0, because log10(0) is minus infinity; 0.0001 gives exactly −80 dB.`, predict: { type: 'mcq', q: 'A slider at 0.5 is turned into decibels with 20 × log10(slider). What does the mixer get?', options: ['About −6 dB', '−40 dB', '−0.5 dB', '−50 dB'], answer: 0, explain: 'log10(0.5) ≈ −0.301, and 20 × −0.301 ≈ −6.0 dB.', expect: ['20 log10 gives   -6.0 dB, a straight line gives  -40.0 dB'] } },
-      { type: 'code', title: 'Pickups, impacts and a volume setting', lang: 'csharp', run: false, md: `PickupSound plays a coin's sound at its position while the coin is destroyed, HitSound overlaps impact sounds with PlayOneShot, louder for harder hits, and VolumeSettings turns a slider value into decibels for an exposed mixer parameter. Put each class in a file of its own, named after it. None of them reads input, so they work with either input system.`, code: `using UnityEngine;
+      { type: 'code', title: 'Pickups, impacts and a volume setting', lang: 'csharp', run: false, md: `Three small classes:
+
+- PickupSound plays a coin's sound at its position while the coin is destroyed;
+- HitSound overlaps impact sounds with PlayOneShot, louder for harder hits;
+- VolumeSettings turns a slider value into decibels for an exposed mixer parameter.
+
+Put each class in a file of its own, named after it. None of them reads input, so they work with either input system.`, code: `using UnityEngine;
 using UnityEngine.Audio;
 
 public class PickupSound : MonoBehaviour                 // on a coin with a trigger collider
@@ -475,8 +512,14 @@ Example: \`jump_frames([1, 1, 1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 1, 0, 0], 3, 0)
     minutes: 40,
     prereqs: ['transforms-hierarchy', 'interpolation-easing'],
     tags: ['camera', 'Camera', 'Field of View', 'Orthographic Size', 'perspective', 'orthographic', 'follow camera', 'LateUpdate', 'smoothing', 'dead zone', 'look-ahead', 'Cinemachine', 'CinemachineCamera', 'CinemachineBrain', 'Position Composer', 'Rotation Composer', 'priority', 'blend', 'camera shake'],
-    summary: 'The camera decides what the player sees. A Camera component sets the projection, perspective with a field of view or orthographic with a size, and a follow script moves it after the player in LateUpdate, smoothed so that it does not jerk, with a dead zone so that small movements leave it still. Cinemachine 3 packages these behaviours as components: CinemachineCamera shots that a CinemachineBrain on the real camera chooses by priority and blends between.',
-    why: `A camera that jerks with every step makes players feel ill, one that lags too far behind hides what is coming, and one that swings unexpectedly breaks their sense of direction. Most camera trouble comes down to a few numbers: how much of the world is in view, how quickly the camera catches up, and how far the player can move before it does. Cinemachine exposes exactly these numbers, and understanding them lets you set them on purpose.`,
+    summary: "Show the player the right part of the world, and follow them smoothly as they move. You will work out how much a camera shows, write a follow camera that never jerks, and set up camera shots with Cinemachine, Unity's camera package.",
+    why: `Players notice a bad camera at once:
+
+- one that jerks with every step makes them feel ill;
+- one that lags too far behind hides what is coming;
+- one that swings unexpectedly breaks their sense of direction.
+
+Most camera trouble comes down to three numbers: how much of the world is in view, how quickly the camera catches up, and how far the player can move before it does. Cinemachine exposes exactly these numbers, and understanding them lets you set them on purpose.`,
     objectives: [
       'Choose a projection and work out how much of the world a camera shows',
       'Write a follow camera in LateUpdate with frame-rate independent smoothing, a dead zone and look-ahead',
@@ -511,8 +554,12 @@ print(f"perspective, FOV {fov}: a {width:.0f} m wide view needs the camera {dist
 
 pixels_per_unit, screen_height = 16, 360     # pixel art drawn 360 pixels tall
 size = screen_height / (2 * pixels_per_unit) # Orthographic Size is half the view's height
-print(f"orthographic: Size {size} shows {2 * size} x {2 * size * aspect:.1f} units")`, after: `At 9.74 m the view is 20 m wide and 11.25 m tall. For pixel art, Size = pixels tall / (2 × pixels per unit), 11.25 here, shows 22.5 units from bottom to top, and every sprite pixel covers a whole number of screen pixels when the screen is 720, 1080 or 1440 pixels tall: 2, 3 or 4 of them.`, predict: { type: 'mcq', q: 'A perspective camera with a Field of View of 60 degrees must show a 20 m wide arena on a 16:9 screen. Roughly how far from the arena must it be?', options: ['About 9.7 m', 'About 20 m', 'About 5.6 m', 'About 17.3 m'], answer: 0, explain: 'The view must be 20 / (16 / 9) = 11.25 m tall, and 11.25 / 2 / tan(30°) ≈ 9.74 m.', expect: ['a 20 m wide view needs the camera 9.74 m away'] } },
-      { type: 'text', title: 'Following in LateUpdate', md: `A follow camera must move after the player has moved, or it draws the player where they were a moment ago and the player seems to jitter. **LateUpdate** runs after every Update of the frame, so the camera reads the player's final position there. Snapping straight to the target is rigid; the smoothing from [the interpolation lesson](#/concept/interpolation-easing) eases it at any frame rate:
+print(f"orthographic: Size {size} shows {2 * size} x {2 * size * aspect:.1f} units")`, after: `At 9.74 m the view is 20 m wide and 11.25 m tall.
+
+For pixel art, Size = pixels tall / (2 × pixels per unit), 11.25 here, shows 22.5 units from bottom to top. Every sprite pixel then covers a whole number of screen pixels when the screen is 720, 1080 or 1440 pixels tall: 2, 3 or 4 of them.`, predict: { type: 'mcq', q: 'A perspective camera with a Field of View of 60 degrees must show a 20 m wide arena on a 16:9 screen. Roughly how far from the arena must it be?', options: ['About 9.7 m', 'About 20 m', 'About 5.6 m', 'About 17.3 m'], answer: 0, explain: 'The view must be 20 / (16 / 9) = 11.25 m tall, and 11.25 / 2 / tan(30°) ≈ 9.74 m.', expect: ['a 20 m wide view needs the camera 9.74 m away'] } },
+      { type: 'text', title: 'Following in LateUpdate', md: `A follow camera must move after the player has moved. Otherwise it draws the player where they were a moment ago, and the player seems to jitter. **LateUpdate** runs after every Update of the frame, so the camera reads the player's final position there.
+
+Snapping straight to the target is rigid. The smoothing from [the interpolation lesson](#/concept/interpolation-easing) eases the camera towards it at any frame rate:
 
 $$ camera = target + (camera − target) × exp(−k × Δt) $$
 :::where
@@ -522,7 +569,7 @@ k — the sharpness, per second: higher catches up faster
 Δt — the frame time, Time.deltaTime
 :::
 
-Smoothing has a price. A camera chasing a player who runs at a steady speed v settles about v / k behind, so the player drifts ahead of the centre of the screen, and the player sees less of what is in front of them, exactly what they need to see.` },
+Smoothing has a price. A camera chasing a player who runs at a steady speed v settles about v / k behind. So the player drifts ahead of the centre of the screen, and sees less of what is in front of them: exactly what they need to see.` },
       { type: 'code', title: 'How far a smoothed camera trails', md: `A player runs at 6 m/s for three seconds, followed by a camera with three sharpness values, at 60 frames per second.`, code: `import math
 
 speed, dt = 6.0, 1 / 60                      # the player runs at 6 m/s; 60 frames per second
@@ -531,8 +578,14 @@ for k in [2.0, 5.0, 10.0]:
     for frame in range(180):                 # three seconds
         target += speed * dt
         cam = target + (cam - target) * math.exp(-k * dt)
-    print(f"sharpness {k:4.1f}: the camera trails by {target - cam:.2f} m (speed / sharpness = {speed / k:.2f})")`, after: `The gap settles close to speed / sharpness, a little under it because frames are not infinitely short: almost 3 m with a sharpness of 2, about half a metre with 10. **Look-ahead** turns the error around: aim the camera at a point ahead of the player, such as the player's velocity times a fraction of a second, so that more of what is coming is in view.`, predict: { type: 'mcq', q: 'A player runs at 6 m/s and the camera smooths with a sharpness of 5 per second. Roughly how far behind does the camera settle?', options: ['About 1.2 m', 'About 6 m', 'About 0.2 m', 'It catches up completely'], answer: 0, explain: 'At a steady speed v the gap settles near v / k = 6 / 5 = 1.2 m.', expect: ['sharpness  5.0: the camera trails by 1.15 m (speed / sharpness = 1.20)'] } },
-      { type: 'text', title: 'Dead zones', md: `A camera that follows every small movement makes the whole screen jiggle, with every hop and every turn on the spot. A **dead zone** is a box around the camera's focus inside which the player moves freely while the camera stays still. When the player pushes past an edge, the camera moves just enough to keep them on that edge. Platformers often use a tall dead zone, so that ordinary jumps do not move the camera up and down, and Cinemachine adds a **soft zone** around it, where the camera catches up gradually instead of at once.` },
+    print(f"sharpness {k:4.1f}: the camera trails by {target - cam:.2f} m (speed / sharpness = {speed / k:.2f})")`, after: `The gap settles close to speed / sharpness: almost 3 m with a sharpness of 2, about half a metre with 10. It stays a little under that, because frames are not infinitely short.
+
+**Look-ahead** turns the error around. Aim the camera at a point ahead of the player, such as the player's velocity times a fraction of a second, so that more of what is coming is in view.`, predict: { type: 'mcq', q: 'A player runs at 6 m/s and the camera smooths with a sharpness of 5 per second. Roughly how far behind does the camera settle?', options: ['About 1.2 m', 'About 6 m', 'About 0.2 m', 'It catches up completely'], answer: 0, explain: 'At a steady speed v the gap settles near v / k = 6 / 5 = 1.2 m.', expect: ['sharpness  5.0: the camera trails by 1.15 m (speed / sharpness = 1.20)'] } },
+      { type: 'text', title: 'Dead zones', md: `A camera that follows every small movement makes the whole screen jiggle, with every hop and every turn on the spot.
+
+A **dead zone** is a box around the camera's focus. Inside it, the player moves freely while the camera stays still. When the player pushes past an edge, the camera moves just enough to keep them on that edge.
+
+Platformers often use a tall dead zone, so that ordinary jumps do not move the camera up and down. Cinemachine adds a **soft zone** around it, where the camera catches up gradually instead of at once.` },
       { type: 'demo', title: 'Follow a runner', md: `A player runs right, stops, hops twice and runs back. Change the dead zone and the smoothing, and move through the run.`, demo: 'camera-follow' },
       { type: 'code', title: 'A platformer camera', lang: 'csharp', run: false, md: `A side-view camera with a dead zone, look-ahead and frame-rate independent smoothing, in LateUpdate. It works with either input system, because it reads only the target's position.`, code: `using UnityEngine;
 
@@ -567,15 +620,25 @@ public class PlatformerCamera : MonoBehaviour
     }
 }` },
       { type: 'image', title: 'The platformer camera in the Inspector', src: 'assets/images/unity/cameras-platformer-camera.png', alt: "The Game view showing a tilemap level and its hero through an orthographic camera, next to the Main Camera's Inspector: Projection Orthographic with Size 5, Clipping Planes 0.3 and 1000, an Audio Listener, and the Platformer Camera script with Target Hero, Dead Zone 1.5 and 2, Sharpness 8 and Look Ahead 0.3.", after: `The level from [the tilemaps lesson](#/concept/sprites-tilemaps) through an orthographic camera of Size 5: 10 units from the bottom of the view to the top. The Platformer Camera script sits on the Main Camera with the hero as its target. The Audio Listener on the same object is the ear from [the audio lesson](#/concept/audio), so the player hears the world from where the camera is.` },
-      { type: 'text', title: 'Cinemachine 3', md: `Cinemachine is Unity's camera package: install **Cinemachine** from the Package Manager (com.unity.cinemachine, version 3.1 for Unity 6.4). Instead of moving the camera yourself, you place **CinemachineCamera** objects, each a description of a shot, and a **CinemachineBrain** on the Main Camera follows the live one every frame and blends from one to the next.
+      { type: 'text', title: 'Cinemachine 3', md: `Cinemachine is Unity's camera package: install **Cinemachine** from the Package Manager (com.unity.cinemachine, version 3.1 for Unity 6.4). With it, you no longer move the camera yourself:
+
+- you place **CinemachineCamera** objects, each a description of a shot;
+- a **CinemachineBrain** on the Main Camera follows the live shot every frame, and blends from one shot to the next.
+
+The parts of a shot:
 
 - **GameObject > Cinemachine > Cinemachine Camera** creates a shot, and adds a Brain to the Main Camera if it has none. From then on the Brain owns the camera's position, rotation and lens.
 - **Tracking Target** is the object the shot follows and looks at.
-- **Position Control** sets how the shot moves: **Follow** keeps a fixed offset, **Orbital Follow** and **Third Person Follow** circle the target, turning the shot with the rotations of [the quaternions lesson](#/concept/rotations-quaternions), and **Position Composer** keeps the target at a chosen point of the screen, with a Dead Zone, a soft zone crossed with Damping, and Lookahead Time.
+- **Position Control** sets how the shot moves:
+  - **Follow** keeps a fixed offset;
+  - **Orbital Follow** and **Third Person Follow** circle the target, turning the shot with the rotations of [the quaternions lesson](#/concept/rotations-quaternions);
+  - **Position Composer** keeps the target at a chosen point of the screen, with a Dead Zone, a soft zone crossed with Damping, and Lookahead Time.
 - **Rotation Control** sets how it turns: **Rotation Composer** keeps the target at a point of the screen with the same zones, and **Hard Look At** keeps it centred.
 - **Noise** shakes the shot from a noise profile, with **Basic Multi Channel Perlin**.
 
-Only one shot is live at a time: the enabled one with the highest **Priority**, and among equals, the one enabled most recently. Enabling a shot, raising its priority or calling \`Prioritize()\` makes the Brain blend to it, using its Default Blend, or a custom blend set for that pair of shots. Cinemachine 3 renamed much of version 2: its namespace is Unity.Cinemachine, and CinemachineCamera replaces CinemachineVirtualCamera.` },
+Only one shot is live at a time: the enabled one with the highest **Priority**, and among equals, the one enabled most recently. Enabling a shot, raising its priority or calling \`Prioritize()\` makes the Brain blend to it. The blend is the shot's Default Blend, or a custom blend set for that pair of shots.
+
+Cinemachine 3 renamed much of version 2: its namespace is Unity.Cinemachine, and CinemachineCamera replaces CinemachineVirtualCamera.` },
       { type: 'code', title: 'Switching shots by room', lang: 'csharp', run: false, md: `A trigger around a room hands the view to a shot that frames the room, and back to the follow shot when the player leaves. It needs the Cinemachine 3 package.`, code: `using UnityEngine;
 using Unity.Cinemachine;
 
@@ -688,15 +751,24 @@ Example: \`camera_track([(1, 0), (3, 0), (2, 0)], (2, 1))\` returns \`[(0, 0), (
     minutes: 40,
     prereqs: ['scenes', 'cs-events'],
     tags: ['UI', 'uGUI', 'Canvas', 'Render Mode', 'Canvas Scaler', 'Rect Transform', 'anchors', 'pivot', 'TextMeshPro', 'TMP_Text', 'Button', 'onClick', 'Image', 'fillAmount', 'health bar', 'EventSystem', 'HUD', 'pause menu'],
-    summary: 'Unity UI (uGUI) draws menus and the heads-up display on a Canvas. Every element has a Rect Transform whose anchors tie it to a part of its parent, so that it stays in place on any screen shape, and a Canvas Scaler sizes the whole UI for the screen. Text uses TextMeshPro, buttons call methods through onClick, and a health bar is an Image whose fill amount follows the player\'s health through an event.',
-    why: `Every game needs some UI: health, score, a pause menu, settings. It must stay readable and in place on a phone, a 4K monitor and an ultrawide screen, and it must react to the game without the game depending on it. Anchors and the Canvas Scaler solve the first problem, and the events from the C# lessons solve the second, so that the UI can change without touching the player's code.`,
+    summary: "Build a game's on-screen interface, such as a health bar, a score and a pause menu, that stays in place on any screen. You will pin each element to its part of the screen, scale the whole interface for the screen's size, and connect buttons and bars to the game.",
+    why: `Every game needs some UI (user interface: what is drawn over the game for the player to read or click), such as health, score, a pause menu or settings. The UI must:
+
+- stay readable and in place on a phone, a 4K monitor and an ultrawide screen;
+- react to the game, without the game depending on it.
+
+Pinning each element to its edge of the screen, and scaling the whole UI for the screen, solve the first problem. The events from the C# lessons solve the second, so the UI can change without touching the player's code.`,
     objectives: [
       'Build a HUD on a Canvas, and anchor each element so that it stays in place on any screen size',
       'Scale the UI for different screens with the Canvas Scaler, and compute its scale factor',
       'Connect buttons, text and a health bar to game code through onClick and events'
     ],
     sections: [
-      { type: 'text', title: 'The Canvas', md: `UI elements live under a **Canvas**. **GameObject > UI** creates them, such as Text - TextMeshPro, Button, Image or Slider, and adds a Canvas if the scene has none, together with an **EventSystem**, which delivers clicks, touches and keys to the UI. In a project that uses the Input System package, the EventSystem gets an **Input System UI Input Module**. The first TextMeshPro element in a project opens the TMP Importer: **Import TMP Essentials** copies the fonts and shaders that TextMeshPro needs into the project.
+      { type: 'text', title: 'The Canvas', md: `Unity UI, also called uGUI, draws menus and the **HUD** (heads-up display: health, score and the like). UI elements live under a **Canvas**, the GameObject that holds and draws them.
+
+**GameObject > UI** creates elements such as Text - TextMeshPro, Button, Image or Slider. If the scene has no Canvas yet, it adds one, together with an **EventSystem**, which delivers clicks, touches and keys to the UI. In a project that uses the Input System package, the EventSystem gets an **Input System UI Input Module**.
+
+The first TextMeshPro element in a project opens the TMP Importer. **Import TMP Essentials** copies the fonts and shaders that TextMeshPro needs into the project.
 
 The Canvas's **Render Mode** decides where it is drawn:
 
@@ -707,15 +779,19 @@ The Canvas's **Render Mode** decides where it is drawn:
 | World Space | as a flat object in the scene | health bars above enemies, screens inside the world |
 
 Elements are drawn in Hierarchy order: the lower one in the list is drawn on top.` },
-      { type: 'text', title: 'Anchors and the Rect Transform', md: `UI elements have a **Rect Transform** instead of a Transform: a rectangle placed relative to its parent. Its **anchors** are two points, Min and Max, given as fractions of the parent's size measured from its bottom-left corner: (0, 0) is the bottom-left, (1, 1) the top-right.
+      { type: 'text', title: 'Anchors and the Rect Transform', md: `UI elements have a **Rect Transform** instead of a Transform: a rectangle placed relative to its parent. Its **anchors** are two points, Min and Max. Each is given as fractions of the parent's size, measured from the parent's bottom-left corner: (0, 0) is the bottom-left, (1, 1) the top-right.
 
-- **Anchors together** pin the element to one point of the parent: a score anchored to the top-right corner stays the same distance from that corner on any screen. **Pos X** and **Pos Y** are then the offset from the anchor to the element's **pivot**, and **Width** and **Height** its size.
-- **Anchors apart** stretch the element with the parent: a bar anchored from (0, 0) to (1, 0) runs along the whole bottom edge. The Inspector then shows **Left** and **Right** margins in place of Pos X and Width.
+- **Anchors together** pin the element to one point of the parent. A score anchored to the top-right corner stays the same distance from that corner on any screen. **Pos X** and **Pos Y** are then the offset from the anchor to the element's **pivot** (the point of the element that its position refers to), and **Width** and **Height** are its size.
+- **Anchors apart** stretch the element with the parent. A bar anchored from (0, 0) to (1, 0) runs along the whole bottom edge. The Inspector then shows **Left** and **Right** margins in place of Pos X and Width.
 
 The **Anchor Presets** button at the top-left of the Rect Transform sets the common choices in one click.` },
-      { type: 'image', title: 'The Anchor Presets', src: 'assets/images/unity/ui-basics-anchor-presets.png', alt: "The Rect Transform of a TextMeshPro label called Score, anchored top right with Pos X -40, Pos Y -34 and Width 420, with the Anchor Presets popup open: a grid of presets for left, center, right and stretch against top, middle, bottom and stretch, with top right selected and the hints Shift: Also set pivot and Alt: Also set position.", after: `The Score label of the HUD further down, anchored to the top-right corner: Pos X −40 and Pos Y −34 measure from that corner to its pivot, which is also at the top right. Hold **Shift** while picking a preset to move the pivot as well, and **Alt** to move the element onto the anchor too. The stretch presets, on the right and along the bottom, set the anchors apart.` },
+      { type: 'image', title: 'The Anchor Presets', src: 'assets/images/unity/ui-basics-anchor-presets.png', alt: "The Rect Transform of a TextMeshPro label called Score, anchored top right with Pos X -40, Pos Y -34 and Width 420, with the Anchor Presets popup open: a grid of presets for left, center, right and stretch against top, middle, bottom and stretch, with top right selected and the hints Shift: Also set pivot and Alt: Also set position.", after: `The Score label of the HUD further down, anchored to the top-right corner. Pos X −40 and Pos Y −34 measure from that corner to the label's pivot, which is also at the top right.
+
+Hold **Shift** while picking a preset to move the pivot as well, and **Alt** to move the element onto the anchor too. The stretch presets, on the right and along the bottom, set the anchors apart.` },
       { type: 'demo', title: 'Anchors on two screens', md: `The same HUD on a 16:9 screen and on an ultrawide one.`, demo: 'dg-ui-anchors' },
-      { type: 'text', title: 'The Canvas Scaler', md: `In pixels alone, a UI looks tiny on a 4K screen and huge on a small one. The Canvas's **Canvas Scaler** with **UI Scale Mode: Scale With Screen Size** lays the UI out at a **Reference Resolution**, such as 1920 × 1080, and scales it for the real screen. When the screen's shape differs from the reference, **Match** chooses what to fit: 0 fits the width, 1 the height, and values between blend the two on a logarithmic scale:
+      { type: 'text', title: 'The Canvas Scaler', md: `Sized in pixels alone, a UI looks tiny on a 4K screen and huge on a small one. The Canvas's **Canvas Scaler** fixes that. With **UI Scale Mode: Scale With Screen Size**, it lays the UI out at a **Reference Resolution**, such as 1920 × 1080, and scales it for the real screen.
+
+When the screen's shape differs from the reference, **Match** chooses what to fit: 0 fits the width, 1 the height, and values between blend the two on a logarithmic scale:
 
 $$ scale = (w / W)^(1 − m) × (h / H)^m $$
 :::where
@@ -727,7 +803,7 @@ H — the reference height
 m — the Match setting, from 0 (width) to 1 (height)
 :::
 
-With m = 0.5 the scale is the geometric mean of the two ratios. The Canvas Scaler computes the same thing as 2 raised to a blend of base-2 logarithms.` },
+With m = 0.5, the scale is the geometric mean of the two ratios (the square root of their product). The Canvas Scaler computes the same thing as 2 raised to a blend of base-2 logarithms.` },
       { type: 'code', title: 'The Canvas Scaler on four screens', md: `The scale factor for a 1920 × 1080 reference resolution on four screens, with Match 0, 0.5 and 1.`, code: `import math
 
 ref_w, ref_h = 1920, 1080                    # the Canvas Scaler's Reference Resolution
@@ -737,14 +813,19 @@ for w, h in [(1280, 720), (2560, 1440), (2560, 1080), (1024, 768)]:
         log_w = math.log2(w / ref_w)
         log_h = math.log2(h / ref_h)
         scales.append(2 ** (log_w + (log_h - log_w) * match))   # blended in log space
-    print(f"{w} x {h}: Match 0 {scales[0]:.3f}, Match 0.5 {scales[1]:.3f}, Match 1 {scales[2]:.3f}")`, after: `Screens with the reference's 16:9 shape get the same factor whatever the Match: 0.667 at 1280 × 720 and 1.333 at 2560 × 1440. Only other shapes differ. On the 2560 × 1080 ultrawide, matching the height keeps the UI at its reference size, 1.000, and the extra width becomes room at the sides; matching the width would draw everything a third larger and leave only 810 reference units of height, so elements may overlap. Landscape games usually match the height, or use 0.5.`, predict: { type: 'mcq', q: 'The Reference Resolution is 1920 × 1080 and Match is 1 (height). What scale factor does a 2560 × 1080 screen get?', options: ['1.0', '1.333', '1.155', '0.75'], answer: 0, explain: 'Matching the height compares 1080 with 1080: the factor is 1.', expect: ['2560 x 1080: Match 0 1.333, Match 0.5 1.155, Match 1 1.000'] } },
-      { type: 'image', title: 'The Canvas and its Canvas Scaler', src: 'assets/images/unity/ui-basics-canvas-scaler.png', alt: "The Inspector of a Canvas: Render Mode Screen Space - Overlay, and a Canvas Scaler set to Scale With Screen Size with a Reference Resolution of 1920 by 1080, Screen Match Mode Match Width Or Height and Match 1, above a Graphic Raycaster. The Rect Transform, driven by the Canvas, shows a width of 2349.96, a height of 1080 and a scale of 0.4685185.", after: `With Match at 1 the canvas is always 1080 units tall, and as wide as the window's shape makes it: 2349.96 units in this wide Game view, drawn at a scale of 0.4685. The Graphic Raycaster is the part that finds which element of this canvas is under a click or a touch.` },
-      { type: 'text', title: 'Text, buttons and images', md: `- **Text - TextMeshPro** shows text; in code it is a \`TMP_Text\` from the TMPro namespace. \`SetText("Score: {0}", score)\` puts a number into the text without building a new string each time.
-- **Button** has an **On Click ()** list, a UnityEvent: pick an object and one of its methods in the Inspector, or add a listener in code with \`button.onClick.AddListener(Method)\`.
-- **Image** draws a sprite. With **Image Type: Filled**, its **Fill Amount**, from 0 to 1, shows only part of it, horizontally, vertically or around a circle: a health bar, a cooldown clock or a loading ring.
+    print(f"{w} x {h}: Match 0 {scales[0]:.3f}, Match 0.5 {scales[1]:.3f}, Match 1 {scales[2]:.3f}")`, after: `Screens with the reference's 16:9 shape get the same factor whatever the Match: 0.667 at 1280 × 720 and 1.333 at 2560 × 1440. Only other shapes differ. On the 2560 × 1080 ultrawide:
 
-UI that shows game state should listen for changes instead of checking every frame. The PlayerHealth from [the events lesson](#/concept/cs-events) already raises HealthChanged; the HUD subscribes to it, and the player's code never needs to know that a HUD exists.` },
-      { type: 'code', title: 'A HUD with a pause menu', lang: 'csharp', run: false, md: `The HUD listens to PlayerHealth from the events lesson, which also offers \`public int MaxHealth => maxHealth;\`, and wires the pause and resume buttons in code. It needs the uGUI package, which new Unity 6 projects include, and reads no input itself: the EventSystem delivers the clicks.`, code: `using UnityEngine;
+- matching the height keeps the UI at its reference size, 1.000, and the extra width becomes room at the sides;
+- matching the width would draw everything a third larger and leave only 810 reference units of height, so elements may overlap.
+
+Landscape games usually match the height, or use 0.5.`, predict: { type: 'mcq', q: 'The Reference Resolution is 1920 × 1080 and Match is 1 (height). What scale factor does a 2560 × 1080 screen get?', options: ['1.0', '1.333', '1.155', '0.75'], answer: 0, explain: 'Matching the height compares 1080 with 1080: the factor is 1.', expect: ['2560 x 1080: Match 0 1.333, Match 0.5 1.155, Match 1 1.000'] } },
+      { type: 'image', title: 'The Canvas and its Canvas Scaler', src: 'assets/images/unity/ui-basics-canvas-scaler.png', alt: "The Inspector of a Canvas: Render Mode Screen Space - Overlay, and a Canvas Scaler set to Scale With Screen Size with a Reference Resolution of 1920 by 1080, Screen Match Mode Match Width Or Height and Match 1, above a Graphic Raycaster. The Rect Transform, driven by the Canvas, shows a width of 2349.96, a height of 1080 and a scale of 0.4685185.", after: `With Match at 1, the canvas is always 1080 units tall, and as wide as the window's shape makes it: 2349.96 units in this wide Game view, drawn at a scale of 0.4685. The Graphic Raycaster is the part that finds which element of this canvas is under a click or a touch.` },
+      { type: 'text', title: 'Text, buttons and images', md: `- **Text - TextMeshPro** shows text; in code it is a \`TMP_Text\` from the TMPro namespace. \`SetText("Score: {0}", score)\` puts a number into the text without building a new string each time.
+- **Button** has an **On Click ()** list, which is a UnityEvent. Pick an object and one of its methods in the Inspector, or add a listener in code with \`button.onClick.AddListener(Method)\`.
+- **Image** draws a sprite (a 2D picture). With **Image Type: Filled**, its **Fill Amount**, from 0 to 1, shows only part of it: horizontally, vertically or around a circle. That makes a health bar, a cooldown clock or a loading ring.
+
+UI that shows the state of the game, such as health or score, should listen for changes instead of checking every frame. The PlayerHealth from [the events lesson](#/concept/cs-events) already raises HealthChanged. The HUD subscribes to it, and the player's code never needs to know that a HUD exists.` },
+      { type: 'code', title: 'A HUD with a pause menu', lang: 'csharp', run: false, md: `The HUD listens to PlayerHealth from the events lesson, which also offers \`public int MaxHealth => maxHealth;\`, and wires the pause and resume buttons in code. It needs the uGUI package, which new Unity 6 projects include. It reads no input itself: the EventSystem delivers the clicks.`, code: `using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
@@ -786,7 +867,12 @@ public class Hud : MonoBehaviour
         Time.timeScale = 1f;
     }
 }` },
-      { type: 'image', title: 'The HUD in the Game view', src: 'assets/images/unity/ui-basics-hud.png', alt: "The Hierarchy listing Main Camera, Directional Light, Player, Canvas, EventSystem and HUD, next to the Game view with a red health bar at the top left, a Pause button at the top centre and the text Score: 1250 at the top right, over the default sky.", after: `The HUD from the script above: health anchored to the top-left corner, the pause button to the top centre and the score to the top right, as in the diagram of anchors. The Canvas holds the elements, the EventSystem delivers the clicks, the Player has the PlayerHealth that the HUD listens to, and the HUD object holds the Hud script with its fields pointing at the elements.` },
+      { type: 'image', title: 'The HUD in the Game view', src: 'assets/images/unity/ui-basics-hud.png', alt: "The Hierarchy listing Main Camera, Directional Light, Player, Canvas, EventSystem and HUD, next to the Game view with a red health bar at the top left, a Pause button at the top centre and the text Score: 1250 at the top right, over the default sky.", after: `The HUD from the script above, anchored as in the diagram of anchors: health to the top-left corner, the pause button to the top centre and the score to the top right. In the Hierarchy:
+
+- the Canvas holds the elements;
+- the EventSystem delivers the clicks;
+- the Player has the PlayerHealth that the HUD listens to;
+- the HUD object holds the Hud script, with its fields pointing at the elements.` },
       { type: 'check', question: { type: 'mcq', q: 'A score label should sit in the top-right corner. It looks right at 1920 × 1080, but on a wider screen it sits left of the corner. Its anchors are at the top-left. What fixes it?', options: ['Anchor it to the top-right corner, with its pivot there and a small negative Pos X', 'Set the Canvas Scaler\'s Match to 1', 'Drag it further right in the Scene view', 'Put it on a World Space canvas'], answer: 0, explain: 'An element keeps its offset from its anchor. Anchored at the top-left, it stays a fixed distance from the left edge, wherever the right edge goes.' } }
     ],
     when: `- Use Screen Space - Overlay for HUDs and menus, and World Space for UI that belongs to objects in the scene.
@@ -796,9 +882,9 @@ public class Hud : MonoBehaviour
     pitfalls: `- Leaving every element anchored at the centre, so that the layout only works at one screen size.
 - Constant Pixel Size in a game meant for many screens, which makes the UI tiny on high-resolution displays.
 - Deleting the EventSystem, after which no button reacts.
-- Rewriting text in Update every frame, which builds new strings and garbage; update it when the value changes.
+- Rewriting text in Update every frame, which builds new strings and garbage (memory that must be cleaned up later); update it when the value changes.
 - Forgetting RemoveListener or -= in OnDisable, so that a destroyed HUD still receives calls.
-- An invisible full-screen Image with Raycast Target ticked, which blocks clicks on the buttons beneath it.`,
+- An invisible full-screen Image with Raycast Target ticked (the setting that lets an element catch clicks), which blocks clicks on the buttons beneath it.`,
     takeaways: [
       'UI lives under a Canvas, and an EventSystem delivers input to it.',
       'Anchors tie each element to a point or an edge of its parent, so the layout survives any screen shape.',
@@ -1135,15 +1221,27 @@ Example: \`flex_sizes(300, [(60, 0), (0, 1), (0, 2)])\` has 240 pixels free, sha
     minutes: 45,
     prereqs: ['scriptable-objects', 'cs-collections'],
     tags: ['game state', 'state machine', 'GameManager', 'enum', 'Time.timeScale', 'pause', 'Time.unscaledDeltaTime', 'WaitForSecondsRealtime', 'save game', 'JsonUtility', 'JSON', 'Application.persistentDataPath', 'PlayerPrefs', 'save version', 'migration'],
-    summary: 'A game moves between a few top-level states, such as the menu, playing, paused and game over, and one small state machine that refuses the moves that make no sense keeps them in order. Pausing sets Time.timeScale to 0, which stops everything driven by scaled time but not Update, input or audio. Saving writes the state worth keeping as JSON under Application.persistentDataPath, with a version number, so that saves from older versions of the game can be upgraded when they are loaded.',
-    why: `Many of the bugs players remember come from the edges of play: a pause menu that lets enemies keep firing, a game-over screen that still accepts the pause key, an update that will not load a save after forty hours of play. Each has a small, standard cure: one owner of the game's state that refuses moves that make no sense, a clear idea of what Time.timeScale stops, and a version number in every save file with a way to upgrade old ones.`,
+    summary: "Give your game a main menu, a pause screen and a game-over screen that never get mixed up. Then save the player's progress in a file that still loads after you update the game.",
+    why: `Many of the bugs players remember come from the edges of play:
+
+- a pause menu that lets enemies keep firing;
+- a game-over screen that still accepts the pause key;
+- an update that will not load a save after forty hours of play.
+
+Each has a small, standard cure:
+
+- one owner of the game's state, which refuses moves that make no sense;
+- a clear idea of what pausing stops, and what keeps running;
+- a version number in every save file, with a way to upgrade old ones.`,
     objectives: [
       'Model the game\'s top-level states with an enum and a table of allowed moves',
       'Pause with Time.timeScale, and know what it stops and what keeps running',
       'Save and load JSON with a version number, and upgrade saves written by older versions'
     ],
     sections: [
-      { type: 'text', title: 'One owner for the game\'s state', md: `Menus, play, pause and game over are states of the whole game, and each changes what input does, what moves and what is on screen. Give them one owner, a GameManager with a \`GameState\` enum, and make every change go through it. The owner keeps a table of the moves that are allowed:
+      { type: 'text', title: 'One owner for the game\'s state', md: `Menus, play, pause and game over are states of the whole game. Each one changes what input does, what moves and what is on screen.
+
+Give them one owner, a GameManager with a \`GameState\` enum, and make every change go through it. The owner keeps a table of the moves that are allowed:
 
 | From | Allowed to |
 | --- | --- |
@@ -1152,7 +1250,9 @@ Example: \`flex_sizes(300, [(60, 0), (0, 1), (0, 2)])\` has 240 pixels free, sha
 | Paused | Playing, Menu |
 | GameOver | Playing, Menu |
 
-A request for any other move is refused and nothing changes, so the pause key does nothing on the game-over screen, and a player cannot die while the game is paused. Other scripts do not keep checking the state: they subscribe to a StateChanged event, as in [the events lesson](#/concept/cs-events), and show or hide their menus when it fires.` },
+A request for any other move is refused, and nothing changes. So the pause key does nothing on the game-over screen, and a player cannot die while the game is paused.
+
+Other scripts do not keep checking the state. Each subscribes to a StateChanged [event](#/concept/cs-events), a message the GameManager sends whenever the state changes, and shows or hides its menu when it fires.` },
       { type: 'code', title: 'Requests, accepted and refused', md: `The table above as a dictionary, and six requests in a row.`, code: `ALLOWED = {
     "Menu": ["Playing"],
     "Playing": ["Paused", "GameOver"],
@@ -1166,20 +1266,24 @@ for wanted in ["Playing", "Paused", "GameOver", "Playing", "GameOver", "Paused"]
         state = wanted
     else:
         print(f"{state} -> {wanted}: refused, still {state}")
-print("final state:", state)`, after: `The third request asks for GameOver while the game is paused, perhaps from a timer that ran out behind the pause menu, and the table refuses it. The last asks to pause the game-over screen, which is refused too. With the table in one place, adding a state such as Cutscene means adding one row and deciding which moves into and out of it make sense.`, predict: { type: 'mcq', q: 'Starting at Menu, the game receives the requests Playing, Paused, GameOver, Playing, GameOver, Paused. Which request is refused first?', options: ['GameOver, while the game is paused', 'Paused, while the game is playing', 'Playing, while the game is paused', 'None: all of them are accepted'], answer: 0, explain: 'Paused allows only Playing and Menu, so GameOver is refused and the game stays paused.', expect: ['Paused -> GameOver: refused, still Paused'] } },
+print("final state:", state)`, after: `The third request asks for GameOver while the game is paused, perhaps from a timer that ran out behind the pause menu. The table refuses it. The last request asks to pause the game-over screen, which is refused too.
+
+With the table in one place, adding a state such as Cutscene means adding one row, and deciding which moves into and out of it make sense.`, predict: { type: 'mcq', q: 'Starting at Menu, the game receives the requests Playing, Paused, GameOver, Playing, GameOver, Paused. Which request is refused first?', options: ['GameOver, while the game is paused', 'Paused, while the game is playing', 'Playing, while the game is paused', 'None: all of them are accepted'], answer: 0, explain: 'Paused allows only Playing and Menu, so GameOver is refused and the game stays paused.', expect: ['Paused -> GameOver: refused, still Paused'] } },
       { type: 'demo', title: 'Step through the requests', md: `Each request goes through the same few steps; watch the time scale follow the state.`, demo: 'walk-game-states' },
       { type: 'text', title: 'Pausing with Time.timeScale', md: `\`Time.timeScale\` sets how fast game time runs: 1 is normal, 0.5 is slow motion, 0 is paused. Setting it to 0 stops everything that is driven by scaled time, and nothing else:
 
 | Stops at timeScale 0 | Keeps running |
 | --- | --- |
-| movement scaled by Time.deltaTime, which is now 0 | Update and LateUpdate, every frame |
+| movement scaled by Time.deltaTime, which is now 0 | Update and LateUpdate (which runs after Update), every frame |
 | FixedUpdate and the physics engine | input, and the UI's buttons |
-| coroutines waiting on WaitForSeconds | Time.unscaledDeltaTime, and WaitForSecondsRealtime |
+| [coroutines waiting on WaitForSeconds](#/concept/coroutines) | Time.unscaledDeltaTime, and WaitForSecondsRealtime |
 | Animators in the Normal update mode | Animators set to Unscaled Time |
 | | audio, until AudioListener.pause is set to true |
 
-So a pause menu needs no extra code to work: its buttons still respond, and anything it animates should use unscaled time. Code that must not run while paused, such as firing when the attack button is pressed in Update, checks the game's state, because Update still runs.` },
-      { type: 'code', title: 'A game manager', lang: 'csharp', run: false, md: `The table as a dictionary, one TryChange that every script calls, and the Escape key read through the Input System package. A pause menu subscribes to StateChanged and shows itself on Paused; the HUD of [the UI lesson](#/concept/ui-basics) can call TryChange instead of setting the time scale itself.`, code: `using System;
+So a pause menu needs no extra code to work: its buttons still respond. Anything it animates should use unscaled time.
+
+Code that must not run while paused, such as firing when the attack button is pressed in Update, checks the game's state, because Update still runs.` },
+      { type: 'code', title: 'A game manager', lang: 'csharp', run: false, md: `The table as a dictionary, one TryChange that every script calls, and the Escape key read through the Input System package. A pause menu subscribes to StateChanged and shows itself on Paused. The [HUD](#/concept/ui-basics), the health and score drawn over the game, can call TryChange instead of setting the time scale itself.`, code: `using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -1224,10 +1328,21 @@ public class GameManager : MonoBehaviour
         return true;
     }
 }` },
-      { type: 'text', title: 'What to save, and where', md: `Save what cannot be rebuilt: the player's progress, inventory, settings and last checkpoint, not every object in the scene. Gather it into one plain class marked \`[Serializable]\` and turn it into text with **JsonUtility**: \`JsonUtility.ToJson(data, true)\` writes readable JSON, and \`JsonUtility.FromJson<SaveData>(json)\` reads it back. JsonUtility follows the rules of the Inspector: it saves public fields and \`[SerializeField]\` private ones, lists, arrays and Unity types such as Vector3, but not properties, and not a Dictionary.
+      { type: 'text', title: 'What to save, and where', md: `Save what cannot be rebuilt: the player's progress, inventory, settings and last checkpoint, not every object in the scene. Gather it into one plain class marked \`[Serializable]\`, and turn it into **JSON** (a plain-text format for data that people and programs can both read) with **JsonUtility**:
 
-Write the file under \`Application.persistentDataPath\`, a folder that Unity sets aside for the game's data on each platform, with \`System.IO.File\`. Write to a temporary file first and then swap it in, so that a crash in the middle of saving never leaves half a save. \`PlayerPrefs\` is best kept for small settings, such as the volume.` },
-      { type: 'text', title: 'Versions and upgrades', md: `Any update that changes the save's fields can break the saves that players already have. Put an int \`version\` in the save data, and when the format changes, raise the current version and add one upgrade step from the old version to the new. Loading applies the steps in order, so a save from version 1 goes through 1 to 2, then 2 to 3, and every old save ends up in today's format. Treat a missing version as the oldest one, because the first saves of a game are often written before anyone thinks of versions.` },
+- \`JsonUtility.ToJson(data, true)\` writes readable JSON;
+- \`JsonUtility.FromJson<SaveData>(json)\` reads it back.
+
+JsonUtility follows the rules of the Inspector. It saves public fields and \`[SerializeField]\` private ones, lists, arrays and Unity types such as Vector3. It does not save properties, or a Dictionary.
+
+Write the file with \`System.IO.File\`, under \`Application.persistentDataPath\`: a folder that Unity sets aside for the game's data on each platform. Write to a temporary file first and then swap it in, so that a crash in the middle of saving never leaves half a save. \`PlayerPrefs\` is best kept for small settings, such as the volume.` },
+      { type: 'text', title: 'Versions and upgrades', md: `Any update that changes the save's fields can break the saves that players already have. The cure:
+
+1. Put an int \`version\` in the save data.
+2. When the format changes, raise the current version, and add one upgrade step from the old version to the new.
+3. When loading, apply the steps in order. A save from version 1 goes through 1 to 2, then 2 to 3, and every old save ends up in today's format.
+
+Treat a missing version as the oldest one, because the first saves of a game are often written before anyone thinks of versions.` },
       { type: 'code', title: 'Upgrading old saves', md: `A game at save version 3 loads three saves written by different versions of itself.`, code: `import json
 
 CURRENT = 3
@@ -1799,31 +1914,57 @@ def time_to_kill(hp, armour, damage, shots_per_second):
     minutes: 40,
     prereqs: ['gameobjects-components'],
     tags: ['animation', 'Animation Clip', 'keyframe', 'Animation window', 'sprite sheet', 'Sprite Editor', 'Animator', 'Animator Controller', 'state', 'transition', 'parameter', 'trigger', 'Has Exit Time', 'Any State', 'blend tree', 'Animation Event', 'StringToHash'],
-    summary: 'An Animation Clip records how properties change over time, from a sprite swapping frames to a door swinging open. An Animator plays clips through an Animator Controller, a state machine whose states hold clips and whose transitions fire when parameters, set from scripts, meet their conditions. Triggers stay set until a transition uses them, exit times let a clip finish first, and Animation Events call scripts from chosen frames.',
-    why: `Animation is where a character starts to feel alive, and where a lot of time goes when the logic behind it is unclear: a run cycle that will not stop, a hurt animation that plays twice, a jump that lands in the wrong pose. Seeing the Animator as a state machine, driven by a few parameters from code, keeps the animation logic readable and lets animators and programmers work on it apart.`,
+    summary: 'Make characters and objects move: a run cycle from a sprite sheet, a door that swings open, a hero who switches from running to being hurt at the right moment. You will make animations, decide which one plays when, and switch between them from a script.',
+    why: `Animation is where a character starts to feel alive. It is also where a lot of time goes when the logic behind it is unclear:
+
+- a run cycle that will not stop;
+- a hurt animation that plays twice;
+- a jump that lands in the wrong pose.
+
+Unity's Animator is a state machine (a set of states, with rules for moving between them), driven by a few values from code. Seeing it that way keeps the animation logic readable, and lets animators and programmers work on it apart.`,
     objectives: [
       'Make Animation Clips, including sprite-sheet animation, in the Animation window',
       'Build an Animator Controller with states, parameters and transitions, and say when each transition fires',
       'Drive the Animator from a script with parameters, and call scripts from clips with Animation Events'
     ],
     sections: [
-      { type: 'text', title: 'Clips and keyframes', md: `An **Animation Clip** is an asset that stores how properties change over time, as **keyframes**: values at chosen times, with curves between them. Almost any property can be animated: a position, a rotation, a light's intensity, a material colour, the sprite a Sprite Renderer shows, or a serialized field of your own script.
+      { type: 'text', title: 'Clips and keyframes', md: `An **Animation Clip** is an asset that stores how properties change over time, as **keyframes**: values at chosen times, with curves between them. Almost any property can be animated:
 
-Open **Window > Animation > Animation**, select an object, and create a clip from the window. Press the record button and change values in the Inspector or the Scene view: each change adds a keyframe at the current time. The **Dopesheet** shows the keyframes on a timeline; **Curves** shows the values between them, where you shape the easing from [the interpolation lesson](#/concept/interpolation-easing).` },
-      { type: 'text', title: 'Sprite-sheet animation', md: `2D characters are usually animated by swapping sprites. Import the sheet with **Sprite Mode: Multiple**, open the **Sprite Editor** from the import settings, and slice it, for example with **Grid By Cell Size** at 16 × 16 pixels. Then select the frames of one animation in the Project window and drag them onto the Scene: Unity creates a clip that swaps the sprite at a fixed rate, an Animator Controller for it, and an object with a Sprite Renderer and an Animator. The clip's **Sample Rate** sets how many frames a second it shows: pixel art often runs at 8 to 12.` },
-      { type: 'image', title: 'A run cycle in the Animation window', src: 'assets/images/unity/animation-animator-clip.png', alt: "The Animation window showing a clip called Hero_Run: one property, Hero : Sprite, with five keyframes at frames 0 to 4, each showing a small sprite of the hero in a different running pose.", after: `The run clip of the hero used below: a sheet of 16 by 16 pixel frames, sliced into sprites, with one keyframe per frame at a Sample Rate of 10. The fifth key repeats the last pose, so that the last frame is shown for a full frame before the clip loops. **Curves**, at the bottom, would show the values between keys for properties that change smoothly.` },
+- a position or a rotation;
+- a light's intensity or a material colour;
+- the sprite a Sprite Renderer shows;
+- a serialized field of your own script.
+
+To make a clip:
+
+1. Open **Window > Animation > Animation**, select an object, and create a clip from the window.
+2. Press the record button and change values in the Inspector or the Scene view. Each change adds a keyframe at the current time.
+
+The **Dopesheet** shows the keyframes on a timeline. **Curves** shows the values between them, where you shape the easing from [the interpolation lesson](#/concept/interpolation-easing).` },
+      { type: 'text', title: 'Sprite-sheet animation', md: `2D characters are usually animated by swapping sprites, cut from a sprite sheet: one image that holds every frame.
+
+1. Import the sheet with **Sprite Mode: Multiple**.
+2. Open the **Sprite Editor** from the import settings, and slice the sheet, for example with **Grid By Cell Size** at 16 × 16 pixels.
+3. Select the frames of one animation in the Project window and drag them onto the Scene.
+
+Unity then creates a clip that swaps the sprite at a fixed rate, an Animator Controller for it, and an object with a Sprite Renderer and an Animator. The clip's **Sample Rate** sets how many frames a second it shows: pixel art often runs at 8 to 12.` },
+      { type: 'image', title: 'A run cycle in the Animation window', src: 'assets/images/unity/animation-animator-clip.png', alt: "The Animation window showing a clip called Hero_Run: one property, Hero : Sprite, with five keyframes at frames 0 to 4, each showing a small sprite of the hero in a different running pose.", after: `The run clip of the hero used below: a sheet of 16 by 16 pixel frames, sliced into sprites, with one keyframe per frame at a Sample Rate of 10.
+
+The fifth key repeats the last pose, so that the last frame is shown for a full frame before the clip loops. **Curves**, at the bottom, would show the values between keys for properties that change smoothly.` },
       { type: 'text', title: 'The Animator and its state machine', md: `An **Animator** component plays an **Animator Controller**, a state machine edited in **Window > Animation > Animator**:
 
 - **States** each play a clip. The orange state is the default, entered first.
 - **Parameters** are values that scripts set: Float, Int, Bool, and **Trigger**, a Bool that resets itself when a transition uses it.
 - **Transitions** are arrows between states, with **Conditions** on parameters, such as Speed greater than 0.1. All the conditions of a transition must hold for it to fire.
-- **Has Exit Time** makes a transition wait until the clip reaches its **Exit Time**, a fraction of the clip such as 0.9; with no conditions, the transition fires as soon as that time comes.
+- **Has Exit Time** makes a transition wait until the clip reaches its **Exit Time**, a fraction of the clip such as 0.9. With no conditions, the transition fires as soon as that time comes.
 - **Transition Duration** blends the old clip into the new one, so that a cut from run to idle does not snap.
 - **Any State** transitions can fire from every state: the place for hurt and death.
 
 A **Blend Tree** state mixes several clips by a parameter, such as walk and run by Speed, instead of switching between them.` },
       { type: 'demo', title: 'A controller for a hero', md: `States, parameters and transitions of a small Animator Controller.`, demo: 'dg-animator' },
-      { type: 'image', title: 'The controller in the Animator window', src: 'assets/images/unity/animation-animator-graph.png', alt: "The Animator window with the Parameters tab open, listing Speed with the value 0 and Hurt as a trigger, and a graph of states: Entry leading to Idle in orange, arrows both ways between Idle and Run, Any State leading to Hurt, and Hurt leading back to Idle, with Exit on the right.", after: `The controller from the diagram, built in Unity 6.4. Idle is orange because it is the default state; the two arrows between Idle and Run are the two transitions, one each way. The Parameters tab on the left lists Speed, a Float, and Hurt, a Trigger shown as a round button that can be clicked to test it while the game runs.` },
+      { type: 'image', title: 'The controller in the Animator window', src: 'assets/images/unity/animation-animator-graph.png', alt: "The Animator window with the Parameters tab open, listing Speed with the value 0 and Hurt as a trigger, and a graph of states: Entry leading to Idle in orange, arrows both ways between Idle and Run, Any State leading to Hurt, and Hurt leading back to Idle, with Exit on the right.", after: `The controller from the diagram, built in Unity 6.4. Idle is orange because it is the default state. The two arrows between Idle and Run are the two transitions, one each way.
+
+The Parameters tab on the left lists Speed, a Float, and Hurt, a Trigger. The trigger shows as a round button that can be clicked to test it while the game runs.` },
       { type: 'image', title: 'A transition in the Inspector', src: 'assets/images/unity/animation-animator-transition.png', alt: "The Inspector of the Idle to Run transition: Has Exit Time unticked, a timeline in which the Idle bar hands over to the Run bar, and one condition, Speed Greater 0.1.", after: `Selecting an arrow shows the transition. Has Exit Time is off, so the hero starts running the frame Speed rises above 0.1; the condition reads Speed, Greater, 0.1. The timeline shows how the two clips overlap during the blend, which the Transition Duration under Settings controls.` },
       { type: 'code', title: 'An Animator in miniature', md: `The controller above, evaluated frame by frame for ten frames: the hero stands, runs, is hit, and stops.`, code: `# Transitions checked every frame, in order. Hurt is a trigger: using it resets it.
 speed = [0, 0, 2, 3, 3, 3, 3, 3, 0, 0]
@@ -1841,11 +1982,19 @@ for frame in range(len(speed)):
     elif state == "Run" and speed[frame] < 0.1:
         state, frames_in_state = "Idle", 0                        # Run -> Idle: Speed < 0.1
     print(f"frame {frame}: Speed {speed[frame]}, state {state}")
-    frames_in_state += 1`, after: `The hit on frame 4 interrupts the run through Any State. Hurt then plays its three frames even though Speed stays at 3, because only its exit time leads out of it; on frame 7 it returns to Idle, and a frame later the Speed of 0 keeps it there. Had Speed still been 3, Idle would have gone back to Run on frame 8.`, predict: { type: 'mcq', q: 'In the run above, on which frame does the Animator leave Hurt?', options: ['Frame 7', 'Frame 5', 'Frame 8', 'It never leaves Hurt'], answer: 0, explain: 'Hurt starts on frame 4 and lasts 3 frames, 4, 5 and 6, so its exit time takes it to Idle on frame 7.', expect: ['frame 7: Speed 3, state Idle'] } },
-      { type: 'text', title: 'Driving the Animator from code', md: `Game code sets parameters and leaves the choice of clips to the controller: \`animator.SetFloat("Speed", speed)\`, \`SetBool("Grounded", grounded)\`, \`SetTrigger("Hurt")\`. Turn the names into ids once with \`Animator.StringToHash\`, so that each frame avoids looking up a string. \`SetFloat\` can also take a damping time, which eases the value towards its target over a fraction of a second, so that a blend tree does not jump.
+    frames_in_state += 1`, after: `The hit on frame 4 interrupts the run through Any State. Hurt then plays its three frames even though Speed stays at 3, because only its exit time leads out of it.
 
-An **Animation Event** calls a method of a script on the same object at a chosen frame of a clip: a footstep sound when the foot lands, or the moment a sword's swing can hit. Add one in the Animation window's event row, and pick the method by name.` },
-      { type: 'code', title: 'A hero\'s animation script', lang: 'csharp', run: false, md: `PlayerAnimation reads the CharacterController of [the character controller lesson](#/concept/character-controller) and feeds the Animator; Footstep is called by Animation Events on the run clip. It reads no input itself.`, code: `using UnityEngine;
+On frame 7 it returns to Idle, and a frame later the Speed of 0 keeps it there. Had Speed still been 3, Idle would have gone back to Run on frame 8.`, predict: { type: 'mcq', q: 'In the run above, on which frame does the Animator leave Hurt?', options: ['Frame 7', 'Frame 5', 'Frame 8', 'It never leaves Hurt'], answer: 0, explain: 'Hurt starts on frame 4 and lasts 3 frames, 4, 5 and 6, so its exit time takes it to Idle on frame 7.', expect: ['frame 7: Speed 3, state Idle'] } },
+      { type: 'text', title: 'Driving the Animator from code', md: `Game code sets parameters and leaves the choice of clips to the controller:
+
+- \`animator.SetFloat("Speed", speed)\`
+- \`SetBool("Grounded", grounded)\`
+- \`SetTrigger("Hurt")\`
+
+Turn the names into ids once with \`Animator.StringToHash\`, so that each frame avoids looking up a string. \`SetFloat\` can also take a damping time, which eases the value towards its target over a fraction of a second, so that a blend tree does not jump.
+
+An **Animation Event** calls a method of a script on the same object, at a chosen frame of a clip. Use one for a footstep sound when the foot lands, or the moment a sword's swing can hit. Add it in the Animation window's event row, and pick the method by name.` },
+      { type: 'code', title: 'A hero\'s animation script', lang: 'csharp', run: false, md: `PlayerAnimation reads the [CharacterController](#/concept/character-controller), the movement component of the character controller lesson, and feeds the Animator. Footstep is called by Animation Events on the run clip. The script reads no input itself.`, code: `using UnityEngine;
 
 [RequireComponent(typeof(Animator))]
 public class PlayerAnimation : MonoBehaviour
@@ -2239,8 +2388,18 @@ def arrive_velocity(position, velocity, target, max_speed, max_accel, slowing_ra
     minutes: 45,
     prereqs: ['enemy-state-machines'],
     tags: ['pathfinding', 'A*', 'Dijkstra', 'grid', 'graph', 'heuristic', 'Manhattan distance', 'open set', 'priority queue', 'admissible heuristic', 'parents', 'path reconstruction', 'weighted A*', 'hierarchical pathfinding'],
-    summary: 'A* finds the shortest path on a grid, or on any graph, by always expanding the cell whose cost so far plus an estimate of the cost still to go is lowest. With an estimate that never overestimates, such as the Manhattan distance on a four-way grid, the path it returns is the shortest, and it expands far fewer cells than Dijkstra\'s search, which has no estimate. Each cell remembers the cell it was reached from, so the path is rebuilt by walking back from the goal.',
-    why: `Enemies that walk into walls, units that take absurd detours, and frame rates that drop when a hundred units ask for a path at once are all pathfinding problems. A* is the algorithm behind most game pathfinding, including Unity's NavMesh, and understanding its three ingredients, the cost so far, the estimate, and an open set ordered by their sum, makes both its paths and its cost predictable.`,
+    summary: 'Find the shortest way around walls on a grid with A*, the search behind most game pathfinding. A* always tries next the cell on the most promising route: the cost so far plus an estimate of the cost still to go. That estimate lets it check far fewer cells than a search without one.',
+    why: `After this lesson you can make an enemy or a unit find its way around walls, and predict what that search will cost.
+
+Enemies that walk into walls, units that take absurd detours, and frame rates that drop when a hundred units ask for a path at once: these are all pathfinding problems.
+
+A* is the algorithm behind most game pathfinding, including Unity's [NavMesh](#/concept/navmesh) system for characters in 3D levels. It has three ingredients:
+
+- the cost so far;
+- an estimate of the cost still to go;
+- a list of cells waiting to be explored, ordered by the sum of the two.
+
+Once you understand them, both the paths A* returns and the time it takes become predictable.`,
     objectives: [
       'Run A* by hand on a small grid, keeping track of the open set, g, h and f',
       'Choose a heuristic that keeps paths shortest, and say what a stronger one trades away',
@@ -2253,8 +2412,10 @@ def arrive_velocity(position, velocity, target, max_speed, max_accel, slowing_ra
 - for every cell found, **g**: the cost of the best path found so far from the start;
 - for every cell found, its **parent**: the cell it was reached from on that path.
 
-**Expanding** a cell means taking it out of the open set and trying each neighbour: if going through this cell gives the neighbour a lower g than it had, record the new g and parent and put the neighbour in the open set. **Dijkstra's algorithm** always expands the open cell with the lowest g, so it spreads out evenly in every direction, like a ripple, until it reaches the goal.` },
-      { type: 'text', title: 'A heuristic points the way', md: `A* adds an estimate, the **heuristic** h, of the cost still to go from a cell to the goal, and expands the open cell with the lowest sum:
+**Expanding** a cell means taking it out of the open set and trying each of its neighbours. If going through this cell gives a neighbour a lower g than it had, the search records the new g and parent, and puts the neighbour in the open set.
+
+**Dijkstra's algorithm** always expands the open cell with the lowest g. So it spreads out evenly in every direction, like a ripple, until it reaches the goal.` },
+      { type: 'text', title: 'A heuristic points the way', md: `A* adds an estimate of the cost still to go from a cell to the goal. This estimate is the **heuristic**, h. A* expands the open cell with the lowest sum:
 
 $$ f = g + h $$
 :::where
@@ -2263,7 +2424,13 @@ g — the cost of the best path found so far from the start to the cell
 h — the estimated cost from the cell to the goal
 :::
 
-On a four-way grid where every step costs 1, the **Manhattan distance**, |dx| + |dy|, is a good h: it is the exact cost when nothing is in the way, and never more than the real cost. A heuristic that never overestimates is called **admissible**, and with one A* still returns a shortest path. On an eight-way grid, use the octile distance instead, which allows for diagonal steps. Multiplying h by a weight above 1 makes the search greedier: it expands fewer cells but may return a longer path. When two cells tie on f, expanding the one with the smaller h first keeps the search heading for the goal.` },
+On a four-way grid where every step costs 1, a good h is the **Manhattan distance**, |dx| + |dy|. That is the number of columns plus the number of rows between the cell and the goal. It is the exact cost when nothing is in the way, and never more than the real cost.
+
+A heuristic that never overestimates is called **admissible**. With an admissible heuristic, A* still returns a shortest path. Three more points:
+
+- On an eight-way grid, use the octile distance instead, which allows for diagonal steps.
+- Multiplying h by a weight above 1 makes the search greedier: it expands fewer cells but may return a longer path.
+- When two cells tie on f, expanding the one with the smaller h first keeps the search heading for the goal.` },
       { type: 'code', title: 'Dijkstra against A*', md: `The same search with and without the heuristic, on a map where a wall stands between the start S and the goal G.`, code: `import heapq
 import math
 
@@ -2315,14 +2482,18 @@ start, goal = find("S"), find("G")
 cells = sum(ch != "#" for row in GRID for ch in row)
 for name, use_h in [("Dijkstra (h = 0)", False), ("A* (Manhattan h)", True)]:
     path, expanded = search(start, goal, use_h)
-    print(f"{name}: a path of {len(path) - 1} steps, after expanding {expanded} of the {cells} open cells")`, after: `Both find a path of 16 steps, and both paths are shortest. Dijkstra expands 93 of the 95 open cells, nearly the whole map, before it reaches the goal; A* expands 45, because cells that lead away from the goal have a higher f and wait in the open set. The heapq module keeps the open set as a priority queue, so the lowest f comes out first; an entry that went out of date, because its cell was reached more cheaply later, is skipped when it comes out.`, predict: { type: 'mcq', q: 'On the map above, Dijkstra expands 93 cells to find a path of 16 steps. About how many does A* with the Manhattan heuristic expand?', options: ['About half as many', 'All 95', 'Only the 17 cells of the path', 'More than Dijkstra'], answer: 0, explain: 'It expands 45: the cells behind the start and above and below the wall have a high f and are never needed.', expect: ['A* (Manhattan h): a path of 16 steps, after expanding 45 of the 95 open cells'] } },
+    print(f"{name}: a path of {len(path) - 1} steps, after expanding {expanded} of the {cells} open cells")`, after: `Both find a path of 16 steps, and both paths are shortest. Dijkstra expands 93 of the 95 walkable cells, nearly the whole map, before it reaches the goal. A* expands 45, because cells that lead away from the goal have a higher f and wait in the open set.
+
+The heapq module keeps the open set as a **priority queue**, which always hands out the entry with the lowest f first. When a cell is later reached more cheaply, its old entry goes out of date, and the search skips it when it comes out.`, predict: { type: 'mcq', q: 'On the map above, Dijkstra expands 93 cells to find a path of 16 steps. About how many does A* with the Manhattan heuristic expand?', options: ['About half as many', 'All 95', 'Only the 17 cells of the path', 'More than Dijkstra'], answer: 0, explain: 'It expands 45: the cells behind the start and above and below the wall have a high f and are never needed.', expect: ['A* (Manhattan h): a path of 16 steps, after expanding 45 of the 95 open cells'] } },
       { type: 'demo', title: 'Step through A*', md: `A* on a small grid, one expansion at a time: watch the open set, g, h and f, and the parents that rebuild the path.`, demo: 'walk-astar' },
-      { type: 'chart', title: 'Cells expanded as the map grows', md: `Square maps from 10 × 10 to 80 × 80 cells, with a wall across the middle that has one gap at the far end; the search runs from one corner to the corner below it.`, chart: { kind: 'line', x: [10, 20, 30, 40, 50, 60, 70, 80], series: [
+      { type: 'chart', title: 'Cells expanded as the map grows', md: `Square maps from 10 × 10 to 80 × 80 cells. A wall runs across the middle, with one gap at the far end. The search runs from one corner to the corner below it.`, chart: { kind: 'line', x: [10, 20, 30, 40, 50, 60, 70, 80], series: [
         { name: 'Dijkstra', y: [91, 381, 871, 1561, 2451, 3541, 4831, 6321] },
         { name: 'A*, Manhattan', y: [60, 220, 480, 840, 1300, 1860, 2520, 3280] }
-      ], xLabel: 'Map width and height (cells)', yLabel: 'Cells expanded' }, after: `Both counts grow with the area of the map, because the wall forces the path to detour through half of it. A* expands about half as many cells as Dijkstra at every size, 3280 against 6321 on the largest map. Numbers from tools/charts/astar_expanded.py.` },
+      ], xLabel: 'Map width and height (cells)', yLabel: 'Cells expanded' }, after: `Both counts grow with the area of the map, because the wall forces the path to detour through half of it. A* expands about half as many cells as Dijkstra at every size: 3280 against 6321 on the largest map. Numbers from tools/charts/astar_expanded.py.` },
       { type: 'demo', title: 'Draw walls and compare', md: `Click cells, or move the cross-hair with the arrow keys and press Enter, to add and remove walls. Compare the cells each search expands and the path it returns.`, demo: 'astar-grid' },
-      { type: 'code', title: 'A* in C#', lang: 'csharp', run: false, md: `GridPathfinder finds a path on a grid of walkable cells and returns it as a list of cells, or null when there is none. The open set is a plain list searched for the lowest f, which is fine for grids of a few thousand cells; a binary heap makes big searches faster. It is plain C#, with no input or Unity objects except Vector2Int.`, code: `using System.Collections.Generic;
+      { type: 'code', title: 'A* in C#', lang: 'csharp', run: false, md: `GridPathfinder finds a path on a grid of walkable cells, and returns it as a list of cells, or null when there is none. It is plain C#, with no input or Unity objects except Vector2Int.
+
+The open set is a plain list, searched for the lowest f. That is fine for grids of a few thousand cells; a binary heap (the structure behind Python's heapq) makes big searches faster.`, code: `using System.Collections.Generic;
 using UnityEngine;
 
 public static class GridPathfinder
@@ -2367,7 +2538,14 @@ public static class GridPathfinder
         return path;
     }
 }` },
-      { type: 'text', title: 'Big worlds and many agents', md: `A* is quick on small maps, but its cost grows with the area it explores, and a strategy game may need hundreds of paths at once. Games cut the cost in a few standard ways: search a simplified map first and refine the path inside it, which is **hierarchical pathfinding**, as in the case study below; spread searches over several frames, a few per frame; share one search among a group heading for the same place, as a **flow field** does; and cache paths that are asked for again and again. Unity's NavMesh shrinks the problem another way: it searches polygons, far fewer than the cells of a grid that covers the same level, as [the NavMesh lesson](#/concept/navmesh) shows.` },
+      { type: 'text', title: 'Big worlds and many agents', md: `A* is quick on small maps, but its cost grows with the area it explores, and a strategy game may need hundreds of paths at once. Games cut the cost in a few standard ways:
+
+- **Hierarchical pathfinding**: search a simplified map first, then refine the path inside it, as in the case study below.
+- **Spread the work**: run a few searches per frame, over several frames.
+- **Share one search**: a group heading for the same place shares one search, as a **flow field** does (a grid of arrows that point every cell towards the goal).
+- **Cache**: keep the paths that are asked for again and again.
+
+Unity's NavMesh shrinks the problem another way. It searches polygons, and there are far fewer of them than the cells of a grid that covers the same level, as [the NavMesh lesson](#/concept/navmesh) shows.` },
       { type: 'check', question: { type: 'mcq', q: 'A* on a four-way grid uses h = 2 × the Manhattan distance to speed it up. What can go wrong?', options: ['It can return a path that is not the shortest', 'It can no longer find any path', 'It expands more cells than Dijkstra', 'Nothing: any heuristic gives the shortest path'], answer: 0, explain: 'Doubling the Manhattan distance can overestimate the real cost, so A* may settle for a longer path; it usually expands fewer cells in exchange.' } }
     ],
     when: `- Use A* for paths on grids and graphs of your own: tile maps, room graphs, waypoint networks.
@@ -2794,19 +2972,37 @@ Example: in an all-floor 3 by 3 grid each corner has 5 neighbours outside the gr
     minutes: 40,
     prereqs: ['colliders-triggers', 'enemy-state-machines'],
     tags: ['NavMesh', 'navigation', 'AI Navigation', 'NavMesh Surface', 'bake', 'NavMeshAgent', 'SetDestination', 'remainingDistance', 'stopping distance', 'auto braking', 'NavMesh Obstacle', 'carving', 'NavMesh Link', 'area cost', 'agent type'],
-    summary: 'A NavMesh is a simplified map of where characters can walk, baked from the level as convex polygons. A NavMeshAgent asks for a path with SetDestination; the navigation system finds it with A* over the polygons, then steers the agent along it while avoiding other agents. Obstacles can carve holes as they settle, links join pieces that the bake left apart, and area costs make agents prefer some ground to other ground.',
-    why: `Pathfinding and steering for 3D levels are a large job by hand: stairs, slopes, gaps, doors that open and close, crowds that must not walk through each other. Unity's navigation system does all of it, and an enemy that patrols and chases through a whole level becomes a few lines that call SetDestination. Knowing what the bake does, what the agent's settings mean and how costs shape a path is what makes it behave.`,
+    summary: 'Let characters find their own way around a 3D level: up stairs, around walls and past each other. You will mark where they can walk, send them to a point from a script, and shape the routes they prefer.',
+    why: `Moving characters through a 3D level by hand is a large job. They must cope with:
+
+- stairs, slopes and gaps;
+- doors that open and close;
+- crowds that must not walk through each other.
+
+Unity's navigation system does all of it, and an enemy that patrols and chases through a whole level becomes a few lines that call SetDestination. To make it behave, you need to know what the bake does, what the agent's settings mean and how costs shape a path.`,
     objectives: [
       'Bake a NavMesh with a NavMesh Surface, and say what the agent type\'s settings change',
       'Move characters with a NavMeshAgent from a script, and know when they have arrived',
       'Use obstacles, links and area costs to shape the paths that agents take'
     ],
     sections: [
-      { type: 'text', title: 'A map of walkable ground', md: `A **NavMesh** describes the walkable surfaces of a level as convex polygons: inside one, any two points can be joined by a straight line, and each polygon knows its neighbours. The components come from the **AI Navigation** package (com.unity.ai.navigation), which the Universal 3D template already includes.
+      { type: 'text', title: 'A map of walkable ground', md: `A **NavMesh** describes the walkable surfaces of a level as convex polygons. Convex means that inside one polygon, any two points can be joined by a straight line. Each polygon knows its neighbours.
 
-Add a **NavMesh Surface** component to an object, such as the root of the level, choose the **Agent Type** and the geometry to collect, and press **Bake**: the walkable area shows as a blue overlay in the Scene view. The agent type sets the radius, height, steepest slope and highest step that agents of that type can manage, and the NavMesh keeps one radius clear of walls, so that agents never scrape them. Objects that have a NavMeshAgent or a NavMesh Obstacle are left out of the bake.` },
-      { type: 'image', title: 'A baked NavMesh', src: 'assets/images/unity/navmesh-baked.png', alt: "The Scene view of a walled floor with a crate and two walls inside, covered by a blue NavMesh made of large triangles that stops short of every wall, beside the Inspector of the Level object with a NavMesh Surface component: Agent Type Humanoid, Default Area Walkable, Use Geometry Render Meshes, and Clear and Bake buttons.", after: `A NavMesh Surface on the root of a small level, baked. The blue area is the NavMesh, split into a few large convex polygons, and it stays half a metre short of the walls and the crate, the radius of the Humanoid agent type. The picture in the component shows that agent: radius 0.5, height 2, a step of 0.75 and slopes up to 45 degrees.` },
-      { type: 'text', title: 'Finding and following a path', md: `\`agent.SetDestination(point)\` asks for a path. The navigation system finds the polygons under the agent and under the destination, then searches the polygons between them with A*, as in [the A* lesson](#/concept/pathfinding-astar), only over polygons, far fewer than the cells of a grid would be. The resulting chain of polygons is the **corridor**, and each frame the agent steers towards the next corner of the corridor that it can see, adjusting its velocity to avoid other agents.
+The components come from the **AI Navigation** package (com.unity.ai.navigation), which the Universal 3D template already includes. To bake a NavMesh, that is, to work it out from the level:
+
+1. Add a **NavMesh Surface** component to an object, such as the root of the level.
+2. Choose the **Agent Type**, the size and abilities of the characters (agents) that will walk on it, and the geometry to collect.
+3. Press **Bake**. The walkable area shows as a blue overlay in the Scene view.
+
+The agent type sets the radius, height, steepest slope and highest step that agents of that type can manage. The NavMesh keeps one radius clear of walls, so that agents never scrape them. Objects that have a NavMeshAgent or a NavMesh Obstacle are left out of the bake.` },
+      { type: 'image', title: 'A baked NavMesh', src: 'assets/images/unity/navmesh-baked.png', alt: "The Scene view of a walled floor with a crate and two walls inside, covered by a blue NavMesh made of large triangles that stops short of every wall, beside the Inspector of the Level object with a NavMesh Surface component: Agent Type Humanoid, Default Area Walkable, Use Geometry Render Meshes, and Clear and Bake buttons.", after: `A NavMesh Surface on the root of a small level, baked. The blue area is the NavMesh, split into a few large convex polygons. It stays half a metre short of the walls and the crate: the radius of the Humanoid agent type.
+
+The picture in the component shows that agent: radius 0.5, height 2, a step of 0.75 and slopes up to 45 degrees.` },
+      { type: 'text', title: 'Finding and following a path', md: `\`agent.SetDestination(point)\` asks for a path. Then:
+
+1. The navigation system finds the polygons under the agent and under the destination.
+2. It searches the polygons between them with A*, as in [the A* lesson](#/concept/pathfinding-astar), only over polygons: far fewer than the cells of a grid would be.
+3. The resulting chain of polygons is the **corridor**. Each frame, the agent steers towards the next corner of the corridor that it can see, adjusting its velocity to avoid other agents.
 
 The **NavMeshAgent** component's main settings:
 
@@ -2829,7 +3025,9 @@ length — the length of a piece of the path, in metres
 area cost — the cost of the area type under that piece, 1 for Walkable
 :::
 
-Built-in areas are Walkable, Not Walkable and Jump, the area of generated links; up to 29 more can be added in the Areas tab of the Navigation window, and \`agent.SetAreaCost\` changes a cost for one agent. Costs must be at least 1, and they are best treated as hints: a shallow river with cost 3 is avoided unless the detour is more than three times as long.` },
+Three areas are built in: Walkable, Not Walkable and Jump, the area of generated links. Up to 29 more can be added in the Areas tab of the Navigation window, and \`agent.SetAreaCost\` changes a cost for one agent.
+
+Costs must be at least 1, and they are best treated as hints. A shallow river with cost 3 is avoided unless the detour is more than three times as long.` },
       { type: 'code', title: 'Through the river or over the bridge?', md: `Route A is 16 m long and wades 4 m through a river; route B stays on land but is 22 m long. Which one does an agent take as the river's cost rises?`, code: `# Route A wades through a river; route B is longer but stays on land and crosses a bridge.
 routes = {"A, through the river": [(6, "land"), (4, "water"), (6, "land")],
           "B, over the bridge": [(10, "land"), (2, "land"), (10, "land")]}
@@ -2837,11 +3035,13 @@ for water in [1.0, 2.0, 3.0]:
     costs = {"land": 1.0, "water": water}                 # an area cost multiplies the distance
     totals = {name: sum(length * costs[area] for length, area in legs) for name, legs in routes.items()}
     best = min(totals, key=totals.get)
-    print(f"water cost {water}: A costs {totals['A, through the river']:.0f}, B costs {totals['B, over the bridge']:.0f}, so the agent takes route {best}")`, after: `At cost 1 the river is ordinary ground and the shorter route wins. At cost 2 the 4 m of water count as 8, and A still wins, 20 against 22. At cost 3 the water counts as 12 and the bridge wins. The switch comes at a cost of 2.5, where both cost 22: small changes in a cost can flip a route, which is why costs are tuned by watching agents, not by formula alone.`, predict: { type: 'mcq', q: 'Route A is 12 m of land plus 4 m of water; route B is 22 m of land. With a water cost of 3, which route does the agent take?', options: ['B, over the bridge: 22 against 24', 'A, through the river: it is shorter', 'Either: they cost the same', 'Neither: water cannot be crossed'], answer: 0, explain: 'A costs 12 + 4 × 3 = 24, more than B\'s 22.', expect: ['water cost 3.0: A costs 24, B costs 22, so the agent takes route B, over the bridge'] } },
-      { type: 'text', title: 'Obstacles and links', md: `- A **NavMesh Obstacle** marks something that moves, such as a crate or a vehicle. Agents steer around it; with **Carve** ticked it cuts a hole in the NavMesh once it stops moving, so that paths are planned around it, which suits a door that closes or a crate pushed into place.
+    print(f"water cost {water}: A costs {totals['A, through the river']:.0f}, B costs {totals['B, over the bridge']:.0f}, so the agent takes route {best}")`, after: `At cost 1 the river is ordinary ground and the shorter route wins. At cost 2 the 4 m of water count as 8, and A still wins, 20 against 22. At cost 3 the water counts as 12 and the bridge wins.
+
+The switch comes at a cost of 2.5, where both cost 22. Small changes in a cost can flip a route, which is why costs are tuned by watching agents, not by formula alone.`, predict: { type: 'mcq', q: 'Route A is 12 m of land plus 4 m of water; route B is 22 m of land. With a water cost of 3, which route does the agent take?', options: ['B, over the bridge: 22 against 24', 'A, through the river: it is shorter', 'Either: they cost the same', 'Neither: water cannot be crossed'], answer: 0, explain: 'A costs 12 + 4 × 3 = 24, more than B\'s 22.', expect: ['water cost 3.0: A costs 24, B costs 22, so the agent takes route B, over the bridge'] } },
+      { type: 'text', title: 'Obstacles and links', md: `- A **NavMesh Obstacle** marks something that moves, such as a crate or a vehicle. Agents steer around it. With **Carve** ticked, it cuts a hole in the NavMesh once it stops moving, so that paths are planned around it. That suits a door that closes, or a crate pushed into place.
 - A **NavMesh Link** joins two places that the bake left apart: a drop from a ledge, a gap to jump, a ladder. Agents cross links on their own while **Auto Traverse Off Mesh Link** is ticked, or a script plays a jump or a climb.
 - A NavMesh can also be baked while the game runs, for levels built at runtime, by calling \`BuildNavMesh()\` on the NavMesh Surface.` },
-      { type: 'code', title: 'A patrol that gives chase', lang: 'csharp', run: false, md: `NavPatrol walks between waypoints without stopping and chases the player when they come close, asking for a new path a few times a second rather than every frame. It needs the AI Navigation package and a baked NavMesh, and reads no input.`, code: `using UnityEngine;
+      { type: 'code', title: 'A patrol that gives chase', lang: 'csharp', run: false, md: `NavPatrol walks between waypoints without stopping, and chases the player when they come close. It asks for a new path a few times a second, rather than every frame. It needs the AI Navigation package and a baked NavMesh, and reads no input.`, code: `using UnityEngine;
 using UnityEngine.AI;
 
 [RequireComponent(typeof(NavMeshAgent))]
