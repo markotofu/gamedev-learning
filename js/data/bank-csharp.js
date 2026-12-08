@@ -113,6 +113,21 @@
         explain: "The same number of digits has to cover a larger number, so the smallest possible step grows: about 0.0078 units at 100 000 units from the origin." },
       { type: 'fill', q: "A score is an int with the value 7. What does score / 2 * 2 give in C#?", answer: "6",
         explain: "7 / 2 is the int 3, and 3 * 2 is 6. The division dropped the fraction before the multiplication could restore it." }
+    ],
+    'code-architecture': [
+      { type: 'mcq', q: "In Unity 6.4, which call finds any one active object of a type, without depending on an order?",
+        options: ["FindAnyObjectByType<T>()", "FindFirstObjectByType<T>()", "FindObjectOfType<T>()", "GetComponent<T>()"], answer: 0,
+        explain: "FindFirstObjectByType is obsolete in Unity 6.4, and FindObjectOfType was replaced before it. GetComponent looks on one GameObject only." },
+      { type: 'tf', q: "DontDestroyOnLoad works on a child GameObject, as long as its parent is active.", answer: false,
+        explain: "It works only on root GameObjects, or components on them. Keep the manager at the root of the scene." },
+      { type: 'mcq', q: "Where should a script read another manager's data at start-up, so that the order of the Awake calls does not matter?",
+        options: ["In Start", "In Awake", "In OnEnable", "In a field initializer"], answer: 0,
+        explain: "Every Awake in the scene runs before any Start, so in Start the other manager is set up. Awake and OnEnable run in no fixed order between scripts." },
+      { type: 'fill', q: "A needs nothing, B needs A, C needs B and D needs A. The rounds get DefaultExecutionOrder values -100, -90, -80 and so on. Which value does C get?", answer: ["-80"],
+        explain: "Round 1, at -100: A. Round 2, at -90: B and D. Round 3, at -80: C." },
+      { type: 'mcq', q: "Why do the listeners of a ScriptableObject event channel unsubscribe in OnDisable?",
+        options: ["The asset outlives scenes and would keep calling listeners that were destroyed", "Unity requires every OnEnable to have an OnDisable", "Unsubscribing makes the event faster", "The asset is reset whenever a scene loads"], answer: 0,
+        explain: "An asset is not destroyed when a scene unloads, so its event keeps every subscriber until they remove themselves. A destroyed listener left on it causes errors the next time the event is raised." }
     ]
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

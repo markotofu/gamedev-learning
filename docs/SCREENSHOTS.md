@@ -74,8 +74,11 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
   Shots15Greybox, Assets/UI/Menu.uxml and Menu.uss, Shots15Melee with Assets/Animation/Hero_Swing.anim and
   HeroSwing.controller, Assets/Data/Dialogue (Gate, Pass, Refuse) and Shots15Dialogue; then batch 16's *17a* to *17g*:
   Shots16SplitScreen with Assets/Prefabs/Split Player.prefab, and Shots16Touch with Assets/Art/Touch (Disc and Ring,
-  drawn by the builder) and the lesson's SafeArea.cs; the menu sorts by text, so *10a* to *17g* sit right after
-  *1 First scene*), and **F7**, which frames the Scene
+  drawn by the builder) and the lesson's SafeArea.cs; then batch 17's *18a* to *18i*, in
+  `Assets/Editor/Batch17/ShotSetup17.cs`, an assembly of its own so that a mistake there cannot stop ShotCommands,
+  with the lessons' scripts in `Assets/Scripts/Batch17` (assembly Lessons.Batch17): Shots17Gym, Bootstrap,
+  Assets/Data/Quests, Shots17Hex with Assets/Art/Hex, Shots17Cutscene with Assets/Timeline and the Walk and Wave clips,
+  and Assets/Art/Icon; the menu sorts by text, so *10a* to *18i* sit right after *1 First scene*), and **F7**, which frames the Scene
   view from `shot-view.txt` in the project folder: pivot x, y and z, pitch, yaw and size.
 - **Packages added for batch 6**: 2D Sprite and 2D Tilemap Editor (`com.unity.2d.sprite`, `com.unity.2d.tilemap`), added to
   `Packages/manifest.json` from the editor's built-in copies, so nothing was downloaded. The 3D template already holds
@@ -115,6 +118,18 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
   Right, Tablet Large and Small, Wide Pill Cutout, iOS Classic, and iOS Notch Device with its Large and Small
   versions); the Simulator's install button for more devices would be a download. *Dump the simulator's devices*
   lists them, and *Dump the Device Simulator* writes the window's internal types and members to `shot-dump.txt`.
+- **Batch 17**, taken without computer use. Grid snapping works only with the handle orientation set to Global, and
+  `Tools.pivotRotation` saves that as a per-user preference (EditorPrefs). The toolbar's drop-down did not follow a
+  value set for the session alone, so *18a* leaves the orientation at Local and the gym picture is cropped below the
+  Scene view's toolbar, like the greybox. *18a* also turns gizmos off (the labels' TextMeshPro icons) and sets the
+  Scene view's field of view to 30 degrees; both live in the window layout, and *Window > Layouts > Default* puts them
+  back. *18b* sets the managers' orders to the lesson's rounds and takes LifecycleLogger out of the list (*5* gives
+  it -100 again). *18c* enters Play mode in the Bootstrap scene and *18d* selects Bootstrap under DontDestroyOnLoad;
+  *16j* stops Play mode. *18g* opens the Timeline window docked beside the Scene view, and *18h* shows 0 to 8.6 s
+  through the window's internal `state` (by reflection) and moves the playhead to 4.5 s. The ruler counts frames: the
+  time format is a per-user Timeline preference (`TimelinePreferences`, kept in the preferences folder), so it stays
+  as it is. *18i* changes Company Name and Product Name, and with them the folder where the screenshot project's
+  saves and log go. The Web build profile is not pictured again: the builds lesson already shows it.
 - **Known noise**: Windows Smart App Control blocks the DLLs that Burst compiles (error code 4551), so the log shows
   *Unexpected error in Burst compilation* and the status bar keeps a Burst progress bar. Crop above the status bar.
   It is a Windows security setting, so it stays as it is.
@@ -207,6 +222,13 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
 | local-multiplayer | `local-multiplayer-split-screen.png` | Two instances of the Split Player prefab (*17a*: a capsule with a CharacterController, a PlayerInput and a child camera without an Audio Listener) and a Player Input Manager, selected, with Limit Number of Players (4) and Enable Split-Screen ticked; the builder sets the cameras' Viewport Rects to the halves the manager gives two players. Edit mode, after *Repaint all views*; cropped below the toolbar and above the Project window | Split screen | 2026-12-04 |
 | touch-mobile | `touch-mobile-on-screen-stick.png` | The runner's course of *17b*: a Canvas (Scale With Screen Size, 1920 x 1080, Match 1) with a Safe Area panel, the Stick knob with On-Screen Stick (Movement Range 120, `<Gamepad>/leftStick`) inside a ring, and Jump and Attack buttons with On-Screen Button. Stick selected, its Canvas Renderer and Image folded by the builder (*17e* unfolds them). Taken in Play mode, because the Game view drew no UI in Edit mode | On-screen sticks and buttons | 2026-12-04 |
 | touch-mobile | `touch-mobile-device-simulator.png` | The same scene in the Simulator: *17c*, then *17d* with `iOS Notch Device (1170x2532)\|90` in shot-device.txt (landscape, Safe Area and Fit to Screen on), then Play mode, so that SafeArea.cs fits the HUD inside the yellow line. Cropped to the Simulator; *17g* swaps back to the Game view | A HUD inside the safe area | 2026-12-04 |
+| level-design | `level-design-gym.png` | The gym of *18a* (`Shots17Gym`): 2 m cubes on the 1 m grid with gaps of 2, 4, 6 and 7 m and ledges of 1, 2 and 3 m, the ones out of the capstone hero's reach in red, TextMeshPro labels, a 2 m capsule on the first platform, and the platform after the 6 m gap selected with the Move tool. Gizmos off, the Scene view's field of view at 30 degrees, then `14.5 1.0 3.2 30 0 8.6` framing; the Scene view below its toolbar, `-Crop "366,131,1099,498"` | Blocking out a level | 2026-12-08 |
+| code-architecture | `code-architecture-bootstrap-play-mode.png` | Play mode after *18c* (the Bootstrap scene with Bootstrap and its child Audio, which holds an Audio Source and the AudioService) and *18d*: MainMenu loaded, Bootstrap selected under DontDestroyOnLoad, its Audio Service field in the Inspector. `-Crop "0,40,1920,590" -MaxWidth 1600`; *16j* stops Play mode | A bootstrap that registers services | 2026-12-08 |
+| code-architecture | `code-architecture-execution-order.png` | Script Execution Order after *18b*: InputReader and SaveSystem at -100, AudioManager -90, UIManager -80 and GameManager -70, the rounds the lesson's sample prints, among the entries of Unity's packages. The Project Settings window as it opens | Starting managers in rounds | 2026-12-08 |
+| progression | `progression-quest-asset.png` | The quest Ore for the Forge of *18e* (Assets/Data/Quests) in the Inspector, its foldouts opened with `SerializedProperty.isExpanded`: two objectives, Requires holding Meet the Smith, Reward Coins 50. `-Crop "1466,82,454,520"` | A quest and a quest log | 2026-12-08 |
+| turns-grids | `turns-grids-hex-grid.png` | The Grid and Tilemap of *18f*, made with the menu item *GameObject > 2D Object > Tilemap > Hexagonal Point Top* and painted with grass, mud and wall tiles that the builder draws (128 x 148 pixels, 148 to the unit), a red circle for a unit; the Grid selected, tool handles hidden, the Scene view in 2D mode. `-Crop "0,80,1920,550" -MaxWidth 1600` | Grids, and when to pick each | 2026-12-08 |
+| timeline-cutscenes | `timeline-cutscenes-timeline-window.png` | The cutscene of *18g*: Hero with walk (0 to 5 s) and wave (4 to 8 s), Banner active from 6 to 8 s, Music from 1 s with a 2 s ease-in and loop, a Signal Emitter for OpenGate at 5.5 s on the Gate track, whose Signal Receiver calls Gate.Open; then *18h* shows 0 to 8.6 s and puts the playhead at 4.5 s. The Timeline window and the Inspector, `-Crop "366,80,1554,320"` | Tracks, clips and blends | 2026-12-08 |
+| publishing | `publishing-player-settings.png` | Player settings after *18i*: Company Name Unity Atlas, Product Name Cave Runner, Version 1.0.0 and a Default Icon that the builder draws; the Web tab, the project's active platform. The Project Settings window as it opens | The release checklist | 2026-12-08 |
 
 Each image section needs an `alt` of 20 or more characters that says what the picture shows, and an `after` line that
 says what to notice, for example: `{ type: 'image', title: 'The Inspector of a cube', src: 'assets/images/unity/editor-tour-inspector-cube.png', alt: 'The Inspector of a selected cube, listing its Transform, Mesh Filter, Mesh Renderer and Box Collider components', after: 'Every component is a separate panel that you can fold, reset or remove with its menu.' }`.

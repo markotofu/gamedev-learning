@@ -414,4 +414,157 @@
     label(682, 262, 'gets its own copy of the actions') +
     label(410, 290, 'Each player\'s scripts read playerInput.actions, so Gamepad B moves only Player 2'),
     'A device that presses a button while no player uses it makes PlayerInputManager create a player from the Player Prefab, paired with that device. The first player uses the project-wide actions asset itself, and every later player gets a copy; pairing limits each set of actions to its own devices. With Enable Split-Screen on, the manager also gives each player\'s camera its part of the screen.');
+
+  // A rounded frame with no text, for diagrams that nest one area inside another.
+  const frame = (x, y, w, h, cls) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="10" class="' + cls + '"/>';
+
+  // Three design loops, one inside the other: seconds, minutes, a session (lesson game-design)
+  diagram('core-loop', '0 0 820 340', 'Diagram of three loops, one inside the other. Inside, every few seconds, the core loop: see a threat, act, see and hear the result, and again. Around it, every few minutes: enter a room, clear it, collect what it holds and choose the next door. Outside, every session: spend what was earned on upgrades, go further, meet harder rooms and come back for more',
+    frame(10, 10, 800, 320, 'dg-pur') + label(410, 32, 'EVERY SESSION', 'dg-s dg-b') +
+    frame(40, 44, 740, 244, 'dg-grn') + label(410, 66, 'EVERY FEW MINUTES', 'dg-s dg-b') +
+    frame(70, 80, 680, 176, 'dg-acc') + label(410, 102, 'EVERY FEW SECONDS: THE CORE LOOP', 'dg-s dg-b') +
+    box(100, 118, 170, 64, 'dg-box', ['See a threat'], 'an enemy winds up') + arrow('M270 150 H321') +
+    box(325, 118, 170, 64, 'dg-box', ['Act'], 'dodge, block or strike') + arrow('M495 150 H546') +
+    box(550, 118, 170, 64, 'dg-box', ['See the result'], 'a hit, a sound, a number') +
+    arrow('M635 182 V200 H185 V186') +
+    label(410, 236, 'This loop has to be fun on its own, with no reward at all') +
+    label(410, 276, 'Enter a room, clear it, collect what it holds, choose the next door') +
+    label(410, 316, 'Spend what you earned on upgrades, go further, meet harder rooms, come back for more'),
+    'The core loop is what the player does every few seconds: see a threat, act, and see and hear the result. Around it sits a loop of a few minutes, a room or a fight, and around that a loop of a whole session, where what was earned is spent and the player goes further. Each outer loop gives the one inside it a reason, but the core loop has to be fun with no reward at all.');
+
+  // A small room in a layout sketch, centred on (x, y), and a plain link between two points.
+  const room = (x, y, cls) => '<rect x="' + (x - 12) + '" y="' + (y - 9) + '" width="24" height="18" rx="4" class="' + (cls || 'dg-acc') + '"/>';
+  const link = (x1, y1, x2, y2, cls) => '<path d="M' + x1 + ' ' + y1 + ' L' + x2 + ' ' + y2 + '" class="dg-line' + (cls ? ' ' + cls : '') + '"/>';
+
+  // Five level layouts side by side: a line, branches, a hub, an open area and ability gates (lesson level-design)
+  diagram('level-layouts', '0 0 820 262', 'Diagram of five level layouts, each a few rooms joined by paths, with a green start and a purple end. A line: one room after another, for stories and tutorials. Branches: the path splits in two and joins again, for choice and replay. A hub: a central room with paths out to four areas and back, for a home to return to. An open area: a wide space with a tall landmark that players steer by, for exploring freely. Ability gates: a locked way that opens once the player finds an ability in another room, for coming back stronger',
+    // panels and titles
+    [10, 172, 334, 496, 658].map(x => frame(x, 30, 152, 200, 'dg-box')).join('') +
+    label(86, 22, 'A LINE', 'dg-s dg-b') + label(248, 22, 'BRANCHES', 'dg-s dg-b') + label(410, 22, 'A HUB', 'dg-s dg-b') +
+    label(572, 22, 'AN OPEN AREA', 'dg-s dg-b') + label(734, 22, 'ABILITY GATES', 'dg-s dg-b') +
+    // a line
+    room(86, 52, 'dg-grn') + arrow('M86 61 V78') + room(86, 88) + arrow('M86 97 V114') + room(86, 124) +
+    arrow('M86 133 V150') + room(86, 160) + arrow('M86 169 V186') + room(86, 196, 'dg-pur') +
+    // branches
+    room(248, 52, 'dg-grn') + arrow('M244 61 L222 78') + arrow('M252 61 L274 78') +
+    room(218, 88) + room(278, 88) + arrow('M218 97 V114') + arrow('M278 97 V114') + room(218, 124) + room(278, 124) +
+    arrow('M222 133 L244 150') + arrow('M274 133 L252 150') + room(248, 160) + arrow('M248 169 V186') + room(248, 196, 'dg-pur') +
+    // a hub
+    link(410, 111, 410, 73) + link(410, 137, 410, 175) + link(390, 124, 372, 124) + link(430, 124, 448, 124) +
+    room(410, 64) + room(410, 184) + room(360, 124) + room(460, 124) +
+    '<rect x="390" y="111" width="40" height="26" rx="6" class="dg-grn"/>' + label(410, 128, 'hub') +
+    label(410, 214, 'out and back again') +
+    // an open area
+    frame(508, 42, 128, 176, 'dg-grn') +
+    '<rect x="532" y="56" width="12" height="40" rx="2" class="dg-amb"/>' + label(584, 80, 'landmark') +
+    link(530, 194, 548, 140, 'dash') + link(530, 194, 612, 176, 'dash') + link(548, 140, 612, 120, 'dash') +
+    link(612, 176, 612, 120, 'dash') + link(548, 140, 540, 98, 'dash') + link(612, 120, 546, 94, 'dash') +
+    room(530, 194, 'dg-grn') + room(548, 140) + room(612, 176) + room(612, 120) +
+    // ability gates
+    room(734, 52, 'dg-grn') + arrow('M734 61 V82') + room(734, 92) +
+    arrow('M728 101 L706 122') + room(700, 132, 'dg-cyn') + label(700, 156, 'ability') +
+    arrow('M740 101 L758 119') + '<rect x="744" y="122" width="48" height="20" rx="4" class="dg-red"/>' + label(768, 136, 'locked') +
+    arrow('M712 132 H740', 'dash') +
+    arrow('M768 142 V162') + room(768, 172) + arrow('M768 181 V196') + room(768, 206, 'dg-pur') +
+    // what each is for
+    label(86, 250, 'stories, tutorials') + label(248, 250, 'choice and replay') + label(410, 250, 'a home to return to') +
+    label(572, 250, 'exploring freely') + label(734, 250, 'coming back stronger'),
+    'Most levels mix these. A line controls the order exactly; branches let players choose; a hub gives them a home between areas; an open area trusts them to find their way by landmarks; and ability gates show a place early that only a later ability opens, so the player comes back to it stronger.');
+
+  // One game's scripts reaching each other across three scenes and an asset (lesson code-architecture)
+  diagram('script-links', '0 0 820 345', 'Diagram of the scripts of one game reaching each other across three scenes and an asset. In the level scene, the Player caches its Rigidbody with GetComponent, the Enemy finds the Player once, and the Switch holds a reference to the Door in an Inspector field. The Enemy reaches the AudioManager in the bootstrap scene through its static Instance, and the Door looks up the audio service in Services. The Player raises the PlayerDied event channel asset, and the GameOverScreen in the UI scene listens to it',
+    label(630, 24, 'PROJECT: AN ASSET', 'dg-s dg-b') +
+    box(520, 34, 220, 56, 'dg-pur', ['PlayerDied'], 'event channel asset') +
+    frame(10, 130, 170, 206, 'dg-box') + frame(200, 130, 410, 206, 'dg-box') + frame(630, 130, 180, 206, 'dg-box') +
+    label(95, 326, 'BOOTSTRAP SCENE', 'dg-s dg-b') + label(405, 326, 'LEVEL SCENE', 'dg-s dg-b') + label(720, 326, 'UI SCENE', 'dg-s dg-b') +
+    box(20, 160, 150, 56, 'dg-acc', ['AudioManager'], 'static Instance') +
+    box(20, 254, 150, 56, 'dg-acc', ['Services'], 'IAudio, ISaves') +
+    box(260, 160, 140, 56, 'dg-box', ['Enemy'], 'chases the player') +
+    box(460, 160, 140, 56, 'dg-grn', ['Player'], 'GetComponent') +
+    box(260, 254, 140, 56, 'dg-box', ['Door'], 'plays a creak') +
+    box(460, 254, 140, 56, 'dg-box', ['Switch'], 'opens the door') +
+    box(640, 160, 160, 56, 'dg-cyn', ['GameOverScreen'], 'shows on Raised') +
+    arrow('M400 188 H456') + label(430, 180, 'finds') +
+    arrow('M260 188 H174') + label(230, 180, 'Instance') +
+    arrow('M460 282 H404') + label(430, 274, 'a field') +
+    arrow('M260 282 H174') + label(230, 274, 'a lookup') +
+    arrow('M530 160 V94') + label(500, 126, 'raises') +
+    arrow('M720 90 V156') + label(750, 126, 'Raised'),
+    'Nearby links are direct: a cached GetComponent on the same object, a field filled in the Inspector within one scene, a find once at the start. Far links go through something both sides can reach: the static Instance of a singleton or a service locator in a scene that is kept for the whole game, and an event channel asset that the player raises and the UI scene hears, with neither one knowing the other. C# events and dependency injection fit the same picture: an event between objects that already know each other, and a framework that fills in every link at start-up.');
+
+  // The states of a quest, from locked to handed in, and the game events that count its objectives (lesson progression)
+  diagram('quest-states', '0 0 820 280', 'Diagram of the states of a quest. Locked becomes Available when its requirements are met, Available becomes Active when the player accepts it, Active becomes Complete when all its objectives are done, and Complete becomes Handed in when the player talks to the giver and the reward is paid. An active quest with a timer or an escort can become Failed, and a failed quest can be tried again. Game events for defeating, collecting, reaching and talking count the objectives of active quests',
+    label(155, 34, 'requirements met') + label(325, 34, 'the player accepts') + label(495, 34, 'all objectives done') + label(665, 34, 'talk to the giver') +
+    box(8, 50, 124, 56, 'dg-box', ['Locked'], 'not offered yet') + arrow('M132 78 H174') +
+    box(178, 50, 124, 56, 'dg-box', ['Available'], 'can be accepted') + arrow('M302 78 H344') +
+    box(348, 50, 124, 56, 'dg-acc', ['Active'], 'counting progress') + arrow('M472 78 H514') +
+    box(518, 50, 124, 56, 'dg-grn', ['Complete'], 'ready to hand in') + arrow('M642 78 H684') +
+    box(688, 50, 124, 56, 'dg-pur', ['Handed in'], 'reward paid') +
+    arrow('M370 106 V200 H306') +
+    box(178, 172, 124, 56, 'dg-red', ['Failed'], 'a timer, an escort') +
+    arrow('M240 172 V110') + label(196, 145, 'try again') +
+    box(430, 172, 250, 56, 'dg-cyn', ['Game events'], 'defeat, collect, reach, talk') +
+    arrow('M455 172 V110') + label(525, 146, 'count the objectives') +
+    label(410, 262, 'A save keeps only the id, the state and the counts; the text and the objectives stay in the asset'),
+    'A quest is locked until what it needs is done, such as an earlier quest handed in, and available once the player can accept it. It is active while game events count its objectives, complete when they are all done, and handed in once the reward is paid. A quest with a timer or an escort can fail, and most games let the player try again; most also let the player abandon an active quest, which makes it available again.');
+
+  // Game development: commands on an undo stack and a redo stack (lesson turns-grids)
+  diagram('undo-stack', '0 0 820 290', 'Diagram of an undo stack and a redo stack. When the player clicks a cell, a MoveCommand that remembers the unit, the cell it leaves and the cell it goes to is executed and pushed on the undo stack. The undo stack holds three moves, oldest at the bottom: hero B1 to B2, slime F4 to E4, and hero B2 to D2 on top. Undo pops the newest command, calls its Undo method and pushes it on the redo stack, which holds hero D2 to D4, a move taken back. Redo moves it back again. Any new action empties the redo stack',
+    label(105, 84, 'the player clicks a cell') +
+    box(10, 94, 190, 56, 'dg-acc', ['MoveCommand'], 'unit, from cell, to cell') +
+    arrow('M200 122 H312') + label(256, 112, 'Execute(), push') +
+    label(105, 182, 'Execute(): to the new cell') + label(105, 200, 'Undo(): back to the cell it left') +
+    label(415, 30, 'UNDO STACK', 'dg-s dg-b') + frame(310, 40, 210, 214, 'dg-box') +
+    label(415, 70, 'new commands go on top') +
+    box(322, 100, 186, 44, 'dg-grn', ['Move hero B2 to D2']) +
+    box(322, 150, 186, 44, 'dg-grn', ['Move slime F4 to E4']) +
+    box(322, 200, 186, 44, 'dg-grn', ['Move hero B1 to B2']) +
+    arrow('M508 112 H622') + label(565, 102, 'Undo(), pop') +
+    arrow('M622 134 H512') + label(565, 154, 'Redo') +
+    label(715, 30, 'REDO STACK', 'dg-s dg-b') + frame(610, 40, 200, 214, 'dg-box') +
+    label(710, 70, 'moves taken back') +
+    box(622, 100, 176, 44, 'dg-pur', ['Move hero D2 to D4']) +
+    label(415, 274, 'oldest at the bottom, newest on top') + label(710, 274, 'emptied by any new action'),
+    'Each command remembers what it needs to reverse itself. Undo pops the newest command from the undo stack, calls its Undo() and pushes it on the redo stack; Redo does the opposite. A new action empties the redo stack, since the moves taken back no longer follow from the board. To undo a whole turn at once, push a list with the commands of the turn instead of single commands.');
+
+  // Game development: a Timeline asset, the Playable Director that plays it, and the scene objects it binds (lesson timeline-cutscenes)
+  diagram('timeline-parts', '0 0 820 300', 'Diagram of the parts of a Timeline cutscene. The Timeline asset, saved in the Project, holds four tracks: an Animation track with walk then wave, an Activation track that shows a banner from 6 seconds, an Audio track with the theme fading in, and a Signal track with OpenGate at 5.5 seconds. The Playable Director, a component on a GameObject in the scene, plays the asset and binds each track to a scene object: the Animation track to the Hero with its Animator, the Activation track to the Banner, the Audio track to the Music object with its Audio Source, and the Signal track to the Gate, whose Signal Receiver calls Open',
+    label(130, 24, 'TIMELINE ASSET, IN THE PROJECT', 'dg-s dg-b') + frame(10, 34, 240, 236, 'dg-box') +
+    box(22, 46, 216, 44, 'dg-acc', ['Animation track'], 'walk, then wave') +
+    box(22, 98, 216, 44, 'dg-grn', ['Activation track'], 'banner shown from 6 s') +
+    box(22, 150, 216, 44, 'dg-amb', ['Audio track'], 'theme, easing in') +
+    box(22, 202, 216, 44, 'dg-red', ['Signal track'], 'OpenGate at 5.5 s') +
+    arrow('M238 68 L298 116') + arrow('M238 120 L298 138') + arrow('M238 172 L298 160') + arrow('M238 224 L298 182') +
+    box(300, 100, 210, 100, 'dg-pur', ['Playable Director'], 'on a GameObject in the scene') +
+    label(405, 222, 'plays one Timeline asset,') + label(405, 240, 'and binds each track to an object') +
+    arrow('M510 116 L580 70') + arrow('M510 138 L580 120') + arrow('M510 160 L580 172') + arrow('M510 182 L580 222') +
+    label(690, 24, 'SCENE', 'dg-s dg-b') + frame(570, 34, 240, 236, 'dg-box') +
+    box(582, 46, 216, 44, 'dg-box', ['Hero'], 'Animator') +
+    box(582, 98, 216, 44, 'dg-box', ['Banner'], 'GameObject') +
+    box(582, 150, 216, 44, 'dg-box', ['Music'], 'Audio Source') +
+    box(582, 202, 216, 44, 'dg-box', ['Gate'], 'Signal Receiver, calls Open') +
+    label(410, 292, 'A second scene, or a second director, can play the same asset with other objects bound to its tracks'),
+    'The Timeline asset holds tracks and clips and names no scene objects, so it can be reused. The Playable Director plays one asset and stores the bindings: which object each track drives. An Animation track needs an Animator, an Audio track an Audio Source, and a Signal track an object with a Signal Receiver, whose reactions call methods when a signal fires.');
+
+  // Shipping: a release on Steam over time, what the developer does and what the store asks for (lesson publishing)
+  diagram('release-timeline', '0 0 820 310', 'Diagram of a release on Steam over time, from months before release to months after. Above the line, what you do: a vertical slice with screenshots and a trailer, a demo played by strangers, a release build tested on a clean computer, a launch week reading every review, and patches that keep saves working. Below the line, what the store asks for: the Steam Direct fee of 100 US dollars with the tax and bank forms, and at least 21 days between paying and releasing; a Coming Soon page up at least two weeks before release, where wishlists start; one Steam Next Fest per game; the release, when everyone who wishlisted gets an email; and discounts at least 30 days apart',
+    label(410, 20, 'WHAT YOU DO', 'dg-s dg-b') +
+    box(5, 30, 150, 64, 'dg-acc', ['Vertical slice'], 'screenshots, a trailer') +
+    box(170, 30, 150, 64, 'dg-acc', ['A demo'], 'played by strangers') +
+    box(335, 30, 150, 64, 'dg-acc', ['Release build'], 'tested on a clean PC') +
+    box(500, 30, 150, 64, 'dg-grn', ['Launch week'], 'read every review') +
+    box(665, 30, 150, 64, 'dg-grn', ['Patches'], 'saves keep working') +
+    arrow('M155 62 H166') + arrow('M320 62 H331') + arrow('M485 62 H496') + arrow('M650 62 H661') +
+    arrow('M10 136 H808') +
+    '<path d="M80 129 V143 M245 129 V143 M410 129 V143 M575 129 V143 M740 129 V143" class="dg-line"/>' +
+    label(80, 162, 'months before') + label(245, 162, 'weeks before') + label(410, 162, 'release day', 'dg-s dg-b') + label(575, 162, 'days after') + label(740, 162, 'months after') +
+    label(410, 188, 'WHAT THE STORE ASKS FOR', 'dg-s dg-b') +
+    box(5, 198, 150, 64, 'dg-amb', ['Fee and forms'], 'US$100, 21+ days ahead') +
+    box(170, 198, 150, 64, 'dg-amb', ['Coming Soon page'], 'wishlists start') +
+    box(335, 198, 150, 64, 'dg-amb', ['Steam Next Fest'], 'one per game') +
+    box(500, 198, 150, 64, 'dg-grn', ['Release'], 'wishlisters get an email') +
+    box(665, 198, 150, 64, 'dg-amb', ['Discounts'], 'at least 30 days apart') +
+    arrow('M155 230 H166') + arrow('M320 230 H331') + arrow('M485 230 H496') + arrow('M650 230 H661') +
+    label(410, 292, 'Steam rules checked on 8 December 2026; the Coming Soon page must be up at least two weeks before release'),
+    'The store page goes up long before the game is finished, because wishlists need time to grow, and a demo in a festival brings more players to it. On release day Steam emails everyone who wishlisted the game, and a launch discount can be at most 40% for 7 to 14 days. After launch, patches keep the players you have, and each discount of 20% or more emails the wishlisters again.');
 })(typeof globalThis !== 'undefined' ? globalThis : window);

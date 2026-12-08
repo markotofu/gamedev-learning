@@ -2,6 +2,119 @@
 
 Newest first. Read the first section when resuming work.
 
+## Batch 17: design, structure and release (8 December 2026)
+
+Batch 16 so far is committed and pushed (`3f6db8e`); its deploy passed. On 8 December 2026 the owner asked what is
+still missing for a full game-development course, then asked for a plan for the biggest gaps and to start writing as
+soon as it was done. The plan is "Batch 17: designing, structuring and releasing a game" in `docs/COURSE_PLAN.md`:
+game-design, level-design, code-architecture, progression, turns-grids, timeline-cutscenes and publishing, a
+fifteenth goal ("Design a game worth playing"), and no downloads. The prerequisites were tried on the lesson graph as
+stubs and pass the content test's rules. Lessons are written in the plan's order; progress is recorded below as each
+one is done.
+
+- **game-design** (Gameplay Systems, in the new `js/data/concepts-design.js`, listed in `tools/content-files.json`
+  before concepts-gfx.js): the four parts of a game, the core loop and the loops around it (diagram `dg-core-loop`,
+  drawn with a new `frame` helper in `js/views/diagrams.js`), MDA, interesting choices, two predict-first samples
+  (a dominated weapon; a sure jab against a risky swing), four ways to start a design, prototypes and playtests, a
+  tuning component with Range, Tooltip and ContextMenu, and "Unrealistic on purpose" (the two-number roll: a shown
+  90% hits 98.1%, computed in Python; a first time that always works; a lost run that still counts). Problem
+  `dominated-options`; glossary Core loop, Dominant strategy, Prototype; five bank questions; How do I…? task
+  `design-fun`, a game-feel way and a plan-scope link; the new goal `design` ("Design a game worth playing", icon
+  star) after `player`, and "fourteen" changed to "fifteen" in the goals.js and map-view.js comments.
+- **level-design** (Gameplay Systems, `concepts-design.js`): the critical path, five layouts (diagram
+  `dg-level-layouts`), numbers first with a gym level, blocking out with the four kinds of snapping (checked
+  against the 6.4 manual pages GridSnap, SnapIncrements, GridShortcuts and PositioningGameObjects), teaching without
+  words in four steps (not attributed to anyone), a TeachingHint script, guiding the eye, peaks and rests, a
+  predict-first plan check and the chart "Two versions of one level" (`tools/charts/level_pacing.py`, with its README
+  row), and "Unrealistic on purpose". Problem `teach-before-test`; glossary Critical path, Affordance, Pacing (the
+  plan's "blockout" is already part of Greybox); five bank questions; How do I…? task `design-level`, a tile-levels
+  way and a game-feel way; joins the `design` goal; the first-2d and first-3d tracks gain it. Its screenshot, a gym
+  level on the grid, is taken.
+- **code-architecture** (C# for Unity, at the end of `concepts-csharp.js`): near or far, the eight ways in a table
+  (diagram `dg-script-links`: one game across a bootstrap, a level and a UI scene and an event channel asset), a safe
+  AudioManager singleton, a VoidEventChannel with a sender and a listener, a service locator with a bootstrap, where
+  managers live (four ways), the start-up order, a predict-first rounds sample and the walkthrough `startup-order`
+  (in `walks-game.js`). Checked against the 6.4 scripting reference: `FindFirstObjectByType`, and `FindObjectsByType`
+  with a sort mode, are obsolete in 6.4, so the lesson uses `FindAnyObjectByType` and says so (the plan named
+  FindFirstObjectByType; `docs/UNITY_COURSE_PROMPT.md` said FindObjectOfType gave way to it, now corrected).
+  Problem `start-order`; glossary Singleton, Event channel, Service locator, Domain reload; five bank questions in
+  `bank-csharp.js`; two placement `POOL` entries; How do I…? task `scripts-talk`, with ways added to
+  organise-project and scenes; joins `bigger-scripts` after scriptable-objects; the csharp-unity track gains it.
+  Its two screenshots, the bootstrap in Play mode and the rounds in Script Execution Order, are taken.
+- **progression** (Gameplay Systems, in `concepts-design.js` after level-design): currencies in a table with when to
+  pick each (a premium currency named, with why many players distrust it, and Apple's App Store rule 3.1.1 on showing
+  the odds of paid random rewards, checked on Apple's page on 8 December 2026), sources and sinks, a predict-first
+  sample of thirty runs with and without repairs and its chart from `tools/charts/economy.py`, shops with fixed,
+  rotating or random stock and sell prices that cannot print coins, four kinds of upgrade with the cost-curve formula,
+  a Wallet with `TrySpend`, Upgrade assets with prerequisites and an UpgradeShop, quests as data (diagram
+  `dg-quest-states`), counting from game events or from the inventory, QuestData, GameEvents and QuestLog in C#, and
+  "Unrealistic on purpose". Problem `quest-progress` (steps in order); glossary Currency sink, Meta-progression,
+  Objective; five bank questions in `bank-play.js`; How do I…? tasks `shops-upgrades` and `quests`, with ways added to
+  loot, save-load and game-feel and links from inventory and dialogue; joins `game-systems` after balance-curves. Its
+  screenshot, a quest asset in the Inspector, is taken.
+- **turns-grids** (Gameplay Systems, in `concepts-design.js` after progression): five turn structures in a table with
+  when to pick each, a turn manager with two rules (input only while it waits; the rules change at once and the
+  animation follows), four kinds of grid with when to pick each, the Grid's Cell Layout, Size, Gap and Swizzle, point
+  top and flat top hexagons, and WorldToCell, CellToWorld (the bottom-left corner) and GetCellCenterWorld (on Grid and
+  Tilemap, not GridLayout), all checked against the 6.4 manual and scripting reference; picking with `Plane.Raycast`,
+  a dictionary keyed by cell, a predict-first sample of the cells in reach with mud, the demo `grid-range` (square with
+  4 or 8 directions and point top hexagons, walls and mud painted by click or keyboard), buildings with footprints and
+  the quarter-turn formula, undo three ways (diagram `dg-undo-stack`), Unit and GridMap in C#, then ICommand,
+  MoveCommand and an Awaitable TurnManager with undo by whole turns, and "Unrealistic on purpose". Problem
+  `reachable-cells` (keep the cheapest cost, not the first); glossary Initiative, Command pattern, Footprint; five bank
+  questions in `bank-play.js`; How do I…? tasks `turn-based`, `grid-building` and `undo`, with a way added to game-feel
+  and a link from tile-levels; joins `enemies-levels` last. Its screenshot, a hexagonal Grid in the Inspector, is
+  taken, and the hexagon paragraph names the menu items that make a hexagonal tilemap and its palette.
+- **timeline-cutscenes** (Gameplay Systems, in `concepts-design.js` after turns-grids): five ways to make a cutscene
+  in a table with when to pick each (Timeline, an Animator state, a script that waits, a video, a conversation), the
+  Timeline asset against the Playable Director and its bindings (diagram `dg-timeline-parts`), tracks, clips and blends
+  with the ease-in-out formula, a predict-first sample of two clips that blend, the demo `timeline-scrub` (drag the
+  playhead: weights, an activation clip, music that eases in, and a signal that fires during playback and not while
+  scrubbing), signals with Retroactive and Emit Once, Wrap Mode and Update Method, skipping with `Stop()` and the
+  `stopped` event, all checked against the Timeline 1.8 manual and package source; CutsceneTrigger and SaveFlags in C#
+  (plays once, can be skipped, turns the Player actions off and back on), a Gate opened by a signal and again from
+  `onFinished`, and "Unrealistic on purpose". Problem `active-clips` (weights at the playhead, with blends); glossary
+  Timeline, Playable Director, Signal; five bank questions in `bank-play.js`; How do I…? task `cutscene`, with ways
+  added to dialogue, pause and game-feel; joins `game-systems` last. Its screenshot, the Timeline window with four
+  tracks, is taken.
+- **publishing** (Shipping, in `concepts-ship.js` after industry-practices): seven places to release in a table with
+  when to pick each (itch.io, Steam, other PC stores, the phone stores, Web portals, consoles, a publisher), then what
+  the stores charge, each checked on its own pages on 8 December 2026 and dated in the text: itch.io's open revenue
+  sharing (0 to 100%, 10% by default), Steam Direct (US$100, paid back after US$1,000, 21 days before release,
+  paperwork 15 to 30 days), Apple (US$99 a year, 30% or 15% in the Small Business Program), Google Play (US$25, the
+  12-tester closed test, and the 2026 fees: 10% on the first US$1 million plus a 5% billing fee in the US, UK and EEA
+  since 30 June 2026, other regions by 30 September 2027) and Unity Personal (under US$200,000). Valve does not publish
+  its share, so the lesson attributes 30%, 25% and 20% to reports of Valve's 2018 announcement. Diagram
+  `dg-release-timeline`; the release checklist with the log file's path on each platform (from the 6.4 manual);
+  ReleaseInfo in C# (`Application.version`, credits from a TextAsset, `Application.consoleLogPath`); licences in a
+  table (Asset Store EULA, CC0, CC BY, CC BY-SA, CC BY-NC, the SIL OFL, royalty-free music) checked against their own
+  texts, with TASL credits; the store page and wishlists from Steamworks; prices, Steam's discount rules and a formula
+  with a legend; a predict-first sample of 2,000 copies and its chart from `tools/charts/net_revenue.py`; IARC, Apple's
+  questionnaire and privacy policies; and the work after launch. Problem `net-revenue` (shares in bands, like tax
+  brackets); glossary Store page, Wishlist, Revenue share; five bank questions in `bank-ship.js`; How do I…? tasks
+  `release` and `licences`, with a way and a link added to share-build; joins `ship` last; the 2D and 3D tracks gain
+  it. Its screenshot, Player settings ready for a release, is taken.
+- **Screenshots, seven**, all without computer use (*18a* to *18i* in the screenshot project; notes in
+  `docs/SCREENSHOTS.md`): a gym level, the bootstrap in Play mode, the rounds in Script Execution Order, a quest
+  asset, a hexagonal Grid, the Timeline window and Player settings. Grid snapping is not shown switched on: it needs
+  the Global handle orientation, which Unity saves as a per-user preference, so the gym picture is cropped below the
+  Scene view's toolbar. The Web build profile from the plan is not pictured again, since the builds lesson shows it.
+- **Docs**: CLAUDE.md now says fifteen learning goals; `docs/SCREENSHOTS.md` lists the seven pictures, the *18a* to
+  *18i* builders and the batch 17 notes.
+- **Checks**: `npm test` passes (9 suites; content 11714, problems 475, narrate 1937), `npm run test:e2e` passes 16 of 16
+  (its label check caught two labels of `dg-script-links` crossing the level scene's frame; they now sit inside it),
+  and at 375 px
+  none of the seven lessons scrolls sideways and all their pictures load.
+
+### For next time (needs the owner)
+
+1. **Downloads that still wait**: Netcode for GameObjects 2.11.2 with Multiplayer Play Mode 2.0.2
+   (online-multiplayer), a rigged humanoid with animations (character-animation-3d), optionally the Android Build
+   Support module, and Cinemachine 3.1. For batch 17, optionally ProBuilder, for a picture of a shaped blockout.
+2. **Optional**: a gym picture with grid snapping shown switched on needs the handle orientation set to Global in the
+   owner's Unity, a per-user preference. If the owner sets it (Global in the Scene view's Tool Settings overlay), *18a*
+   can be run again and the picture taken with the toolbar.
+
 ## Batch 16, part one: two players and phones (4 December 2026)
 
 Not committed: the owner commits and pushes when they ask. `main` is still 5 commits ahead of `origin/main` (the

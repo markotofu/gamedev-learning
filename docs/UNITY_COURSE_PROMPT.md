@@ -1,7 +1,7 @@
 # Brief: a Unity game-development course built on the course template
 
 > Note, 3 December 2026: the owner asked to remove the Python Playground, so skip its templates (section 4). Lesson
-> samples stay editable and runnable in place. Navigation for beginners now comes from `js/data/goals.js` (fourteen
+> samples stay editable and runnable in place. Navigation for beginners now comes from `js/data/goals.js` (fifteen
 > learning goals) and `js/data/howto.js` (How do I…?); add new lessons to a goal and to the tasks they teach. ML Atlas's
 > example demos and walkthroughs were deleted; the course's own are in `demos-game.js`, `diagrams.js` and `walks-game.js`.
 
@@ -71,8 +71,8 @@ next one. Each lesson follows the template's rules (`docs/MAKING_A_COURSE.md`, s
    JSON. Add a "predict first" question to samples whose output is worth guessing.
 3. The **Unity C# script** that does the same (`lang: 'csharp', run: false`): complete, with its `using` lines, and
    correct for the chosen Unity version. Check API names in the Unity Manual and Scripting API for that version (for
-   example, Unity 6 renamed `Rigidbody.velocity` to `Rigidbody.linearVelocity`, and `FindObjectOfType` gave way to
-   `FindFirstObjectByType`). Say which input system a script needs (the Input System package or the old Input Manager).
+   example, Unity 6 renamed `Rigidbody.velocity` to `Rigidbody.linearVelocity`, `FindObjectOfType` gave way to
+   `FindAnyObjectByType`, and 6.4 marks `FindFirstObjectByType` obsolete as well). Say which input system a script needs (the Input System package or the old Input Manager).
 4. **Editor screenshots** wherever the lesson uses the editor (section 5), as image sections with a precise alt text
    and an `after` line that says what to notice.
 5. A quick check, a quiz of 4 or more questions, a **Python practice problem** on game logic (health and damage,

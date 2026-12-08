@@ -1,4 +1,4 @@
-/* Learning goals: fourteen milestones, from installing Unity to finishing a whole game. Each is a few lessons long and ends
+/* Learning goals: fifteen milestones, from installing Unity to finishing a whole game. Each is a few lessons long and ends
  * in something you can do. Every lesson belongs to exactly one goal, and its prerequisites sit in the same goal or an
  * earlier one (tests/content.test.js checks both), so taking the goals in order is a valid learning order for beginners.
  * The map's Goals view, the dashboard and the "Up next" recommendation follow them.
@@ -31,15 +31,18 @@
     G('player', 'play', 'Make a playable character',
       'A character you steer, a camera that follows it smoothly, animations that react to its movement, and sound.',
       ['character-controller', 'cameras-cinemachine', 'animation-animator', 'audio']),
+    G('design', 'star', 'Design a game worth playing',
+      'You can describe a game by its loops, give players choices with real trade-offs, test a design before any art is made, and build levels that teach each mechanic without text and give the player a rest after every peak.',
+      ['game-design', 'level-design']),
     G('bigger-scripts', 'sparkles', 'Organise bigger scripts',
-      'You can keep a growing game tidy with lists and dictionaries, inheritance and interfaces, events, coroutines and ScriptableObjects.',
-      ['cs-collections', 'cs-inheritance-interfaces', 'cs-events', 'coroutines', 'scriptable-objects']),
+      'You can keep a growing game tidy with lists and dictionaries, inheritance and interfaces, events, coroutines and ScriptableObjects, and decide how scripts reach each other and in which order managers start.',
+      ['cs-collections', 'cs-inheritance-interfaces', 'cs-events', 'coroutines', 'scriptable-objects', 'code-architecture']),
     G('game-systems', 'target', 'Add menus, dialogue, items and saving',
-      'Your game has a HUD and menus that work with a gamepad, characters who talk in a dialogue box, settings that are remembered, items in an inventory, saves and loads, and a difficulty you tuned with numbers.',
-      ['ui-basics', 'dialogue-system', 'game-state-saving', 'ui-toolkit-menus', 'items-inventory', 'balance-curves']),
+      'Your game has a HUD and menus that work with a gamepad, characters who talk in a dialogue box, settings that are remembered, items in an inventory, saves and loads, a difficulty you tuned with numbers, shops, upgrades and quests whose coins keep their value, and cutscenes that play once and can be skipped.',
+      ['ui-basics', 'dialogue-system', 'game-state-saving', 'ui-toolkit-menus', 'items-inventory', 'balance-curves', 'progression', 'timeline-cutscenes']),
     G('enemies-levels', 'route', 'Add enemies, combat and random levels',
-      'Enemies patrol, chase and find their way around; attacks hit each target once, knock it back and leave it briefly invincible; and levels can be generated from a seed: different on every run, and checked so that every one can be finished.',
-      ['enemy-state-machines', 'melee-combat', 'knockback-iframes', 'pathfinding-astar', 'navmesh', 'procedural-maps']),
+      'Enemies patrol, chase and find their way around; attacks hit each target once, knock it back and leave it briefly invincible; and levels can be generated from a seed: different on every run, and checked so that every one can be finished. Or the fights take turns on a grid, with ranges, buildings and moves that undo.',
+      ['enemy-state-machines', 'melee-combat', 'knockback-iframes', 'pathfinding-astar', 'navmesh', 'procedural-maps', 'turns-grids']),
     G('together', 'users', 'Play together',
       'Two to four friends play on one computer, each with their own gamepad or half of the keyboard, on one shared screen that widens to keep everyone in view or on a split screen.',
       ['local-multiplayer']),
@@ -47,8 +50,8 @@
       'You can set up the render pipeline, write materials and shaders, light a scene, bake light, and add particles and post-processing.',
       ['urp-basics', 'materials-shaders', 'lights-shadows', 'global-illumination', 'particles', 'post-processing']),
     G('ship', 'download', 'Test, measure and ship',
-      'Your project is under version control, measured with the Profiler, tried by players, checked by tests and built for other people to play on computers, in browsers and on phones, and you plan and work the way game teams do.',
-      ['version-control', 'profiling-performance', 'playtesting-telemetry', 'unity-tests', 'builds', 'touch-mobile', 'industry-practices']),
+      'Your project is under version control, measured with the Profiler, tried by players, checked by tests and built for other people to play on computers, in browsers and on phones; you plan and work the way game teams do; and you release it with a store page, a licence for every asset and a price whose numbers you have worked through.',
+      ['version-control', 'profiling-performance', 'playtesting-telemetry', 'unity-tests', 'builds', 'touch-mobile', 'industry-practices', 'publishing']),
     G('capstone', 'trophy', 'Finish a whole game',
       'You put everything together, step by step, into a complete 2D platformer or a 3D arena game.',
       ['capstone-platformer', 'capstone-arena'])

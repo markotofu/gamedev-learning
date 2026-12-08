@@ -43,7 +43,7 @@ K capstone checkpoints.
 The colours are ML Atlas's, already checked for contrast in all six themes. A branch is added when its first lesson
 is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a recommended prerequisite (`softPrereqs`).
 
-## Lessons (68)
+## Lessons (75)
 
 ### Start Here
 
@@ -68,6 +68,7 @@ is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a reco
 | cs-collections | Lists and Dictionaries | 1 | cs-classes | Inventories, lookups, removing items while iterating | C, Pr |
 | cs-events | Events and Delegates | 2 | cs-methods, monobehaviour-lifecycle; soft: cs-inheritance-interfaces | Action, C# events, UnityEvent, unsubscribing | Dg, S |
 | coroutines | Coroutines and Awaitable | 2 | monobehaviour-lifecycle | Work spread over frames, yield instructions, Unity 6's Awaitable | W, C |
+| code-architecture | How Scripts Find Each Other | 2 | cs-events, scriptable-objects, scenes; soft: cs-inheritance-interfaces | Eight ways for one script to reach another, by distance; singletons done safely (duplicates, DontDestroyOnLoad, statics reset when domain reload is off); ScriptableObject event channels and runtime sets; a service locator and dependency injection; where managers live; the start-up order in rounds, and circles no order can fix | Dg, W, T, S, Pr |
 
 ### Game Math
 
@@ -126,6 +127,11 @@ is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a reco
 | procedural-maps | Procedural Maps: Caves, Rooms and Noise | 2 | randomness, cs-collections, prefabs; soft: sprites-tilemaps | Random walks, cellular automata, rooms and corridors, noise, hand-made chunks; flood-fill checks; a Tilemap generator | D, Pr |
 | navmesh | NavMesh Navigation | 2 | colliders-triggers, enemy-state-machines; soft: pathfinding-astar | NavMeshSurface, NavMeshAgent, obstacles (AI Navigation package) | S |
 | local-multiplayer | Two Players on One Computer | 2 | character-controller, cameras-cinemachine, prefabs; soft: ui-basics | A shared camera, a fixed split, a split that opens as players part, taking turns; PlayerInputManager and one PlayerInput per player, two players on one keyboard, a camera that frames everyone (by script or a CinemachineTargetGroup), Camera.rect, a menu per player, gamepads that disconnect | Dg, D, C, S, Pr |
+| game-design | Designing a Game: Loops, Goals and Choices | 1 | game-loop, randomness | A goal, rules, choices and feedback; core loops at three time scales; mechanics, dynamics and aesthetics (MDA); interesting choices, dominated options and dominant strategies; expected value against whole hits; four ways to start a design; paper and greybox prototypes, one-page designs and silent playtests; tuning in Play mode | Dg, T, Pr |
+| level-design | Level Design: Levels That Teach | 2 | character-controller, game-design; soft: sprites-tilemaps, lights-shadows | What a level does and the critical path; five layouts (a line, branches, a hub, an open area, ability gates); numbers first and a gym level; blocking out with grid, increment, vertex and surface snapping, ProBuilder or Tilemaps; teaching without words in four steps; a hint only when needed; guiding the eye and affordances; peaks and rests, checked on a plan written as data | Dg, C, S, Pr |
+| progression | Shops, Upgrades and Quests | 2 | items-inventory, balance-curves; soft: dialogue-system, ui-toolkit-menus | Currencies and when to pick each; sources and sinks, with thirty runs simulated with and without repairs; shops with fixed, rotating or random stock and sell prices that cannot print coins; upgrades on a cost curve, skill trees, unlocks and meta-progression, tuned by the time to the next upgrade; quests as assets with objectives and states, counted from game events and saved by id | Dg, C, S, Pr |
+| turns-grids | Turn-Based and Grid Games | 2 | cs-collections, coroutines, sprites-tilemaps; soft: enemy-state-machines, input-system | Five turn structures with when to pick each; a turn manager that reads input only while it waits; square, hexagonal and isometric grids with Unity's Grid, Cell Swizzle and the three conversions; the cell under the pointer and who stands where; cells in reach with move points and terrain costs; buildings with footprints, ghosts and quarter turns; undo with commands, snapshots or a replay | D, Dg, S, Pr |
+| timeline-cutscenes | Cutscenes with Timeline | 2 | animation-animator, cameras-cinemachine, cs-events; soft: audio | Five ways to make a cutscene with when to pick each; the Timeline asset, the Playable Director and its bindings; animation, activation, audio and signal tracks; clips that blend on an ease-in-out curve; signals that fire during playback and not while scrubbing; Wrap Mode, Update Method and a skip that hands control back; a cutscene that plays once, saved by id | D, Dg, S, Pr |
 
 ### Graphics
 
@@ -150,6 +156,7 @@ is written. Levels: 1 beginner, 2 intermediate, 3 advanced. "soft:" marks a reco
 | touch-mobile | Phones and Touch Screens | 2 | input-system, ui-basics, builds; soft: raycasts, profiling-performance | Six ways to control a game by touch: on-screen sticks and buttons, tap to move, one touch anywhere, swipes and pinches, tilt; finger-sized controls from Screen.dpi; the safe area; the Device Simulator, touch simulation and Unity Remote; 30 or 60 frames per second; a Web build in the phone's browser, Android or iOS | D, T, C, S, Pr |
 | unity-tests | Tests with the Unity Test Framework | 3 | debugging, cs-classes | Edit Mode and Play Mode tests for game rules | S |
 | industry-practices | Industry Practices: How Game Teams Work | 2 | version-control, builds; soft: playtesting-telemetry, unity-tests | Production phases, prototypes and greyboxes, scope and estimates, folders and naming, reviews and CI, bug reports | Dg, Pr |
+| publishing | Releasing Your Game | 2 | builds, industry-practices; soft: playtesting-telemetry, touch-mobile | Seven places to release with when to pick each; what itch.io, Steam, the App Store, Google Play and Unity charge, checked and dated; a release timeline on Steam; the release checklist with the version, old saves, credits, a clean computer and the log file; licences for art, music and fonts with a record of every asset; the store page and wishlists; regional prices, discounts and what reaches the developer, with shares in bands; age ratings, privacy policies and the work after launch | T, Dg, C, S, Pr |
 | capstone-platformer | Capstone: A 2D Platformer | 3 | character-controller, physics-2d, sprites-tilemaps, ui-basics, game-state-saving, enemy-state-machines, builds | Movement, collisions, enemies, UI, saving, a build | K, P |
 | capstone-arena | Capstone: A 3D Arena Game | 3 | character-controller, cameras-cinemachine, navmesh, ui-basics, audio, particles, builds | Movement, camera, enemies, waves, effects, a build | K, P |
 
@@ -369,8 +376,178 @@ prerequisite of local-multiplayer, not a recommended one, because at the same de
 - Cinemachine 3.1, already waiting for the owner's OK for the cameras-cinemachine picture, would also give
   local-multiplayer a picture of a Target Group.
 
-Still not planned: VFX Graph, Timeline and cutscenes, Terrain and large open worlds, Addressables, XR, DOTS and ECS,
-localisation beyond a mention, vehicles, ragdolls, turn-based games, rhythm games, behaviour trees and ML-Agents.
+## Batch 17: designing, structuring and releasing a game (8 December 2026)
+
+Status (8 December 2026): planned at the owner's request, who asked to start writing as soon as the plan was done.
+Written so far, in the plan's order, each with all its pieces and passing every check: game-design, level-design, code-architecture, progression, turns-grids, timeline-cutscenes, publishing.
+
+On 8 December 2026 the owner asked what is still missing for a full game-development course. A check of about fifty
+topics against the text of every lesson found the basics covered and seven gaps that matter most: nothing on game
+design itself or on level design, no lesson on how scripts find each other (the word "singleton" appears in no
+lesson), no turn-based or grid games, no shops, upgrades or quests, no cutscenes, and nothing between a finished build
+and a release. Seven lessons fill them, and none needs a download. Each follows "How each lesson is built" above, as
+batch 16 does: a Python sample whose numbers come from a real run, predict-first questions, C# checked against the 6.4
+scripting reference and the package documentation, every common approach with when to pick it, an "Unrealistic on
+purpose" section where the topic bends reality, a quiz of six, a practice problem with hidden tests, four bank
+questions and three or four glossary terms.
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| game-design | Designing a Game: Loops, Goals and Choices | 1 | game-loop, randomness | Goals, rules, choices and feedback; core loops at three time scales; mechanics, dynamics and aesthetics; dominated options; risk and reward; four ways to start a design; finding the fun with a prototype; tuning in Play mode | Dg, T, Pr |
+| level-design | Level Design: Levels That Teach | 2 | character-controller, game-design; soft: sprites-tilemaps, lights-shadows | Five layouts; building from the character's numbers; blockouts from primitives with snapping; teaching a mechanic without text; guiding the eye; pacing and checkpoints | Dg, C, S, Pr |
+| code-architecture | How Scripts Find Each Other | 2 | cs-events, scriptable-objects, scenes; soft: cs-inheritance-interfaces | Eight ways for one script to reach another; singletons done safely; ScriptableObject event channels; a bootstrap scene; the start-up order | Dg, W, T, S, Pr |
+| progression | Shops, Upgrades and Quests | 2 | items-inventory, balance-curves; soft: dialogue-system, ui-toolkit-menus | Currencies with sources and sinks; shops; upgrade costs, skill trees, unlocks and progress between runs; quests with objectives and states, counted from events and saved by id | Dg, C, S, Pr |
+| turns-grids | Turn-Based and Grid Games | 2 | cs-collections, coroutines, sprites-tilemaps | Five turn structures; square, hexagonal and isometric grids with Unity's Grid; picking a cell; occupancy; movement ranges with costs; placing buildings; undo | D, Dg, S, Pr |
+| timeline-cutscenes | Cutscenes with Timeline | 2 | animation-animator, cameras-cinemachine, cs-events; soft: audio | Five ways to make a cutscene; the Timeline asset, the Playable Director and bindings; tracks and blends; signals; playing, skipping and handing control back | D, Dg, S, Pr |
+| publishing | Releasing Your Game | 2 | builds, industry-practices; soft: playtesting-telemetry, touch-mobile | Where to release; the release checklist; licences for art, music and fonts; the store page; prices and what reaches the developer; age ratings; patches after launch | T, Dg, C, S, Pr |
+
+These prerequisites were tried on the lesson graph with the seven lessons added as stubs, by a check that applies the
+rules of `tests/content.test.js`: no cycles with or without the recommended prerequisites, every recommended
+prerequisite earlier in the tree and not already required on the way, and a valid goal order with the new goal. The
+text of turns-grids links raycasts, procedural-maps and pathfinding-astar, and the text of timeline-cutscenes links
+dialogue-system, instead of listing them as recommended prerequisites: they sit no earlier in the tree, so the content
+test would fail.
+
+### What the batch 17 lessons cover
+
+- **game-design** (Gameplay Systems, 2D and 3D). What every game is made of: a goal, rules that make it hard to reach,
+  choices, and feedback on each choice. Core loops at three time scales (seconds: jump and dodge; minutes: clear a
+  room, collect, upgrade; sessions: open a new area), in the diagram `core-loop`. Mechanics, dynamics and aesthetics
+  (the MDA paper by Hunicke, LeBlanc and Zubek, 2004, checked before it is cited): designers change rules, players feel
+  the result, so a design is judged by playing it. Interesting choices: an option that another beats on every count is
+  never picked (Python sample: the dominated weapons in a table of damage, speed, range and cost; predict first which
+  one nobody would choose), risk against reward with expected values (randomness), and trade-offs that depend on the
+  situation. Four ways to start a design, with when to pick each: from a verb, from a feeling for the player, from a
+  theme or story, or from a constraint such as a game jam's theme. Finding the fun: a paper prototype, a greybox
+  prototype in Unity built from primitives in a day or two, a one-page design, and playtests before any art. C#: tuning
+  values on a component with `[Range]` and `[Tooltip]`, changed in Play mode and kept with Copy Component and Paste
+  Component Values. Unrealistic on purpose: odds that feel fair rather than are fair, help for players who fall behind,
+  early wins. Problem: `dominated-options`. How do I…?: a new task, "Make the game fun"; plan-scope gains a link.
+- **level-design** (Gameplay Systems, 2D and 3D). Five layouts with when to pick each: a line, branching paths, a hub
+  with spokes, an open area with landmarks, and areas opened by new abilities; hand-made chunks joined by code are
+  linked from procedural-maps. Numbers first: gaps, heights and corridor widths come from the character's numbers
+  (character-controller, and capstone-platformer's "How wide can a gap be?"). A blockout from primitives with grid,
+  increment and vertex snapping, or Tilemaps in 2D; ProBuilder is named as the package for shaped blockouts. Teaching
+  without text: meet a mechanic where failing is safe, use it where it matters, combine it with another, then twist it
+  (a source is checked before the four steps are attributed to anyone). Guiding the eye: light, colour, landmarks,
+  lines that lead, pickups as a trail, and shapes that show what they do. Pacing: rests after peaks and checkpoints
+  before hard parts (Python sample: a level as a list of rooms with intensities, checked for rests and for mechanics
+  met before they are tested; chart from `tools/charts/level_pacing.py`). C#: a hint that appears only when the player
+  has not used the new action a few seconds after reaching the room that teaches it. Unrealistic on purpose: enemies
+  placed to be seen before they attack, ledges that catch a falling player, checkpoints closer than they look. Diagram
+  `level-layouts`. Problem: `teach-before-test`. How do I…?: a new task, "Design a level that teaches"; tile-levels
+  gains a link.
+- **code-architecture** (C# for Unity, 2D and 3D). Eight ways for one script to reach another, with when to pick each:
+  a reference set in the Inspector; `GetComponent` on the same object, cached in `Awake`; finding once at the start
+  (`FindAnyObjectByType`, `FindWithTag`; `FindFirstObjectByType` turned out to be obsolete in 6.4); a singleton with a static `Instance`; C# events and
+  UnityEvents; ScriptableObject event channels and runtime sets, wired in the Inspector across scenes; a service
+  locator that tests can fill with stand-ins; and dependency-injection frameworks, named only. Singletons done safely:
+  a duplicate check, `DontDestroyOnLoad`, and statics reset with `[RuntimeInitializeOnLoadMethod]` for projects that
+  turn off domain reloading in the Enter Play Mode settings. Where managers live: a bootstrap scene loaded first, or
+  additive scenes. The start-up order: `Awake`, `OnEnable`, `Start`, `[DefaultExecutionOrder]` and the Script
+  Execution Order settings, and why two managers that each need the other at the start cannot both go first (Python
+  sample: a start-up order from who needs whom, with the cycle reported; walkthrough `startup-order`). Diagram
+  `script-links`. C#: a safe singleton, a ScriptableObject event channel and its listener, and a bootstrap that
+  registers services. Problem: `start-order`. How do I…?: a new task, "Let scripts talk to each other";
+  organise-project and scenes gain links.
+- **progression** (Gameplay Systems, 2D and 3D). Currencies with when to pick each: one coin, several for separate
+  systems, and a premium currency bought with money (named, with why many players distrust it). Sources and sinks:
+  without sinks, savings grow until prices stop mattering (Python sample: thirty runs of earnings against upgrade costs
+  that grow by a factor, with and without a repair cost as a sink; chart from `tools/charts/economy.py`). Shops: fixed
+  stock, rotating stock or random offers, and a sell price below the buy price so trading cannot make money. Upgrades:
+  stat upgrades on a cost curve (balance-curves), skill trees with prerequisites, unlocks, and progress kept between
+  runs, with the time to the next upgrade as the number to tune. Quests: objectives (collect, defeat, reach, talk),
+  states from not started to handed in (diagram `quest-states`), progress counted from game events, quest definitions
+  in ScriptableObjects, and progress saved by id. C#: a wallet with `TrySpend` and a changed event, an upgrade with a
+  cost curve, and a quest log that listens for game events. Unrealistic on purpose: cheap first upgrades, a shop that
+  always stocks healing, objectives that count items already in the bag. Problem: `quest-progress`. How do I…?: new
+  tasks, "Money, shops and upgrades" and "Quests and objectives"; loot gains a link.
+- **turns-grids** (Gameplay Systems, 2D and 3D). Five turn structures with when to pick each: sides that alternate, an
+  initiative order from a speed stat, action points to spend, simultaneous turns resolved together, and real time with
+  pause. A turn manager as a state machine whose loop waits with coroutines or Awaitable while each move plays out.
+  Grids with when to pick each: square with four or eight neighbours, hexagonal and isometric, all from Unity's Grid
+  component (Cell Layout) with `WorldToCell`, `CellToWorld` and `GetCellCenterWorld`, and the cell under the pointer
+  from a ray to a ground `Plane`. Occupancy in a dictionary keyed by `Vector3Int`. Movement ranges with terrain costs
+  (Python sample: the cells a unit can reach with its move points, by a search that keeps the cheapest cost). Placing
+  buildings: a footprint of cells that must all be free, a ghost tinted for valid or not, turned in steps of 90
+  degrees. Undo with when to pick each: commands with `Execute` and `Undo` on a stack (diagram `undo-stack`), snapshots
+  of a small board, or a replay from the start with a fixed seed. Demo `grid-range`: move points and walls, and the
+  cells in reach. C#: a grid map with occupancy and picking, a turn loop, and a move command that undoes. Unrealistic on
+  purpose: unlimited undo in puzzles, enemy intentions shown before they act, the last enemy always shown. Problem:
+  `reachable-cells`. How do I…?: new tasks, "Make a turn-based game", "Build on a grid" and "Undo a move".
+- **timeline-cutscenes** (Gameplay Systems, 2D and 3D). Five ways to make a cutscene with when to pick each: Timeline,
+  an Animator state, a script that waits with coroutines or Awaitable, a pre-rendered video with VideoPlayer, and a
+  conversation in the dialogue system. Timeline: the Timeline asset, which can be reused, and the Playable Director in
+  the scene, which binds its tracks to objects (diagram `timeline-parts`); Animation, Activation, Audio, Control and
+  Signal tracks, and the Cinemachine track for projects with Cinemachine; clips that blend where they overlap; Signal
+  Emitters and a Signal Receiver that call methods. Playing from a script: `Play`, the `stopped` event, wrap modes,
+  playing once from a trigger with the flag saved, skipping to the end, gameplay held during the cutscene by turning
+  off the Player action map or by `Time.timeScale` 0 with the director on unscaled game time, and control handed back
+  with the player placed where the scene ends. Python sample: which clips play at a given time, and their weights while
+  two overlap (blend shapes checked against the Timeline 1.8 documentation when written). Demo `timeline-scrub`: drag
+  the playhead across three tracks. C#: a cutscene trigger that can be skipped and hands control back, and a door
+  opened by a signal. Unrealistic on purpose: enemies that wait, a player moved to where the scene ends, cuts no real
+  camera could make. Problem: `active-clips`. How do I…?: a new task, "Make a cutscene"; dialogue and pause gain links.
+- **publishing** (Shipping, 2D and 3D). Where to release, with when to pick each: itch.io (free, Web builds that play
+  in the browser, game jams), Steam (a fee per game, a store page weeks before release, wishlists), the phone stores,
+  consoles (developer programmes under non-disclosure agreements, often through a publisher), and a publisher. Every
+  fee, revenue share and refund rule is checked on the store's own pages when the lesson is written, and dated in the
+  text. The release checklist: the version number and saves from older versions, Player settings (company and product
+  name, version, icons, splash screen), a credits screen with third-party notices, a test on a clean computer, and
+  where the player's log file is. Licences, with what each allows: the Asset Store's licence, CC0, CC BY (credit),
+  CC BY-NC (no sales), the SIL Open Font License, and music sold as royalty-free; a record of every asset's source and
+  licence. The store page: capsule art, screenshots, a trailer that shows play in its first seconds, a short
+  description, tags and a demo. Prices: what reaches the developer after refunds and the store's share (Python sample
+  and chart from `tools/charts/net_revenue.py`, with the shares as named inputs), regional prices and discounts. Age
+  ratings (the IARC questionnaire) and a privacy policy when the game collects data. After launch: patches that keep
+  saves working, bug reports and reviews. Diagram `release-timeline`. C#: the version on the title screen from
+  `Application.version`, a credits screen read from a text asset, and the log file's path from
+  `Application.consoleLogPath`. Problem: `net-revenue`. How do I…?: new tasks, "Release your game" and "Use free art,
+  music and fonts legally"; share-build gains a link.
+
+### Batch 17 goals, tracks and order
+
+- A fifteenth goal, "Design a game worth playing" (`design`, icon `star`), after "Make a playable character", holds
+  game-design and level-design. code-architecture joins "Organise bigger scripts" after scriptable-objects; progression
+  and timeline-cutscenes join "Add menus, dialogue, items and saving"; turns-grids joins "Add enemies, combat and
+  random levels"; publishing joins "Test, measure and ship" after industry-practices. The outcomes of those four goals
+  gain the new skills. All seven lessons are 2D and 3D, so `lessonDims` does not change. `CLAUDE.md`,
+  `docs/UNITY_COURSE_PROMPT.md` and the comments in `js/data/goals.js` and `js/views/map-view.js` change from fourteen
+  goals to fifteen.
+- Tracks: "Your First 2D Game" and "Your First 3D Game" gain level-design and publishing as goals, so both teach
+  designing levels and releasing; "C# for Unity" gains code-architecture.
+- Placement test: code-architecture is the only new lesson in its branches (csharp), so it gets `POOL` entries. It is
+  one more lesson that nothing else in the test builds on, 15 in all, still within `MAX` (18).
+- Order: game-design, level-design, code-architecture, progression, turns-grids, timeline-cutscenes, publishing. None
+  needs a download, so batch 17 can be written while batch 16's last two lessons wait for theirs.
+- Files: the five Gameplay Systems lessons go in a new file, `js/data/concepts-design.js` (listed in
+  `tools/content-files.json`); code-architecture goes in `js/data/concepts-csharp.js` and publishing in
+  `js/data/concepts-ship.js`. Demos go in `js/views/demos-game.js`, diagrams in `js/views/diagrams.js`, the walkthrough
+  in `js/views/walks-game.js`, and bank questions in `js/data/bank-play.js`, `js/data/bank-csharp.js` and
+  `js/data/bank-ship.js`. Glossary terms, none in the glossary yet: core loop, dominant strategy, prototype; blockout,
+  pacing, affordance; singleton, event channel, service locator; currency sink, meta-progression; initiative, command
+  pattern, footprint; Timeline, Playable Director, signal; store page, wishlist, revenue share. Five more lessons get an
+  "Unrealistic on purpose" section, linked from the `game-feel` task.
+
+### Batch 17 screenshots, and what needs the owner's OK
+
+- **No download** (the screenshot project already has Timeline 1.8.12): a greybox level with snapping in the Scene
+  view; the Script Execution Order settings and a bootstrap scene in Play mode with DontDestroyOnLoad; a Grid with
+  hexagonal cells; a quest asset in the Inspector; the Timeline window with Animation, Activation, Audio and Signal
+  tracks and the Playable Director; Player settings with the version and icon, and the Web build profile. Taken on
+  8 December 2026, seven pictures (see `docs/SCREENSHOTS.md`); the Web build profile is left to the builds lesson,
+  which already shows it, and the gym picture leaves out the toolbar, because grid snapping needs the Global handle
+  orientation, a per-user preference.
+- **Needs the owner's OK, all optional:** ProBuilder, for a picture of a shaped blockout (the lesson uses primitives
+  without it); Cinemachine 3.1, already waiting for the cameras-cinemachine picture, for a picture of a Cinemachine
+  track. Store pages are not pictured: they need the owner's accounts, so the lesson describes them with a table and a
+  diagram.
+
+Still not planned after batch 17, with the reason: Terrain, vehicles, 2D lights and shader effects, graphics
+performance (LOD Groups, occlusion culling, the Frame Debugger), editor tools, render textures, and Jobs with Burst
+(none needs a download); ProBuilder, Splines, 2D Animation, VFX Graph, Localization, Addressables and the Behavior
+package for behaviour trees (each needs a download); ECS, XR, ML-Agents, online services such as leaderboards and
+cloud saves, in-app purchases and ads (beyond a first course, or needing accounts); rhythm games and ragdolls.
 
 ## Around the lessons
 
@@ -451,3 +628,5 @@ to install the Unity extension for VS Code. The `basics` track is replaced by fi
     knockback-iframes and dialogue-system, with their screenshots (see "Additions on 4 December 2026")
 16. (approved on 4 December 2026) local-multiplayer and touch-mobile, written with their screenshots; then
     character-animation-3d and online-multiplayer (see "Batch 16: the biggest gaps")
+17. (8 December 2026) game-design, level-design, code-architecture, progression, turns-grids, timeline-cutscenes and
+    publishing, none needing a download (see "Batch 17: designing, structuring and releasing a game")

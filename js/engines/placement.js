@@ -46,6 +46,7 @@
     ['cs-inheritance-interfaces', ['An explosion should damage enemies, barrels', 'Which keyword lets a derived class replace']],
     ['cs-events', ['Which delegate type fits a method', 'What does HealthChanged?.Invoke(50) do']],
     ['coroutines', ['Frames start every 0.04 s.', 'What return type does a coroutine']],
+    ['code-architecture', ['A movement script needs the Rigidbody on its own', 'Managers A, B, C and D: B needs A']],
     ['vectors', ['What is the length of the vector (6, 8)?', 'The player is at (1, 2) and a coin']],
     ['trig-aiming', ['Why use Atan2(dy, dx) rather than', 'A turret faces 10 degrees and its target']],
     ['interpolation-easing', ['What does Mathf.Lerp(0, 100, 0.3f)', 'Which line moves x towards target']],

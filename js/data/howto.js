@@ -304,6 +304,26 @@
           see: [['trig-aiming', 'Unrealistic on purpose'], ['raycasts', 'Thicker rays and every hit']] }
       ], related: ['shoot', 'game-feel'] },
 
+    { id: 'turn-based', group: 'Combat', title: 'Make a turn-based game: turns, initiative and action points', dims: 'both',
+      keywords: ['turn-based', 'turn based', 'turns', 'turn order', 'whose turn', 'initiative', 'speed', 'action points', 'tactics', 'strategy', 'rpg battle', 'jrpg', 'board game', 'card game', 'simultaneous turns', 'real time with pause', 'turn manager', 'end turn', 'enemy turn'],
+      intro: 'A turn-based game decides who acts when, then waits for each choice before carrying it out. These are the common structures, each with when to pick it, and the turn manager that runs them.',
+      ways: [
+        { name: 'Sides take turns', when: 'Board games and small tactics games: the player moves every unit, then every enemy moves.',
+          see: [['turns-grids', 'Five turn structures']] },
+        { name: 'Initiative order', when: 'Fights between a few characters, where speed should decide who acts first, whichever side they are on.', how: 'Sort every unit by speed into a queue, show the queue on screen, and give each unit its turn in that order.',
+          see: [['turns-grids', 'Five turn structures'], ['cs-collections', 'A List keeps things in order']] },
+        { name: 'Action points', when: 'Every action should be a trade-off, such as moving further or attacking twice.', how: 'Give each unit points at the start of its turn, and let moves and attacks spend them until none are left.',
+          see: [['turns-grids', 'Five turn structures']] },
+        { name: 'Simultaneous turns', when: 'Games against other players, where nobody should wait, or where guessing the other side is the game.', how: 'Collect every side\'s choice in secret, then carry them all out together.',
+          see: [['turns-grids', 'Five turn structures']] },
+        { name: 'Real time with pause', when: 'The game should keep moving while still letting the player plan.', how: 'Stop time while the player gives orders, and let it run again when they are done.', api: ['Time.timeScale'],
+          see: [['turns-grids', 'Five turn structures']] },
+        { name: 'A turn manager as a loop', how: 'An async loop waits for the player\'s choice, carries it out, waits for the animation, then lets each enemy act; input is read only while it waits.', api: ['Awaitable', 'Awaitable.NextFrameAsync'],
+          see: [['turns-grids', 'A turn manager'], ['turns-grids', 'A turn loop with moves that undo'], ['coroutines', 'Awaitable: async and await']] },
+        { name: 'Turns that play fair', how: 'Show what each enemy will do next turn, highlight the whole range before a move, and allow undo in puzzles.',
+          see: [['turns-grids', 'Unrealistic on purpose']] }
+      ], related: ['grid-building', 'undo', 'pause'] },
+
     // ---------------------------------------------------------------- Enemies
     { id: 'chase', group: 'Enemies', title: 'Make an enemy chase the player', dims: 'both',
       keywords: ['enemy', 'chase', 'follow player', 'ai', 'hunt', 'pursue', 'seek', 'pathfinding', 'navmesh', 'line of sight', 'vision', 'detect player'],
@@ -377,8 +397,10 @@
           see: [['randomness', 'Streaks and shuffle bags'], ['randomness', 'A loot table and a shuffle bag']] },
         { name: 'Repeatable randomness with a seed', how: 'The same seed gives the same rolls: useful for testing and for daily challenges.',
           see: [['randomness', 'Seeds make randomness repeatable']] },
-        { name: 'Check the rates against data', see: [['randomness', 'Checking a table against 3000 kills']] }
-      ], related: ['pickups', 'inventory'] },
+        { name: 'Check the rates against data', see: [['randomness', 'Checking a table against 3000 kills']] },
+        { name: 'Drops as part of the economy', when: 'Drops include coins, or items that sell.', how: 'Count every drop as a source of coins, and balance it against the sinks that take coins out again.',
+          see: [['progression', 'Sources and sinks'], ['progression', 'Thirty runs, with and without repairs']] }
+      ], related: ['pickups', 'inventory', 'shops-upgrades'] },
 
     { id: 'inventory', group: 'Items and the world', title: 'Make an inventory: items, stacks, slots and equipment', dims: 'both',
       keywords: ['inventory', 'items', 'item', 'stack', 'stacking', 'slots', 'bag', 'backpack', 'hotbar', 'equipment', 'equip', 'gear', 'weight limit', 'item data', 'stats', 'buff', 'crafting', 'shop'],
@@ -401,7 +423,66 @@
           see: [['items-inventory', 'Equipment and stat modifiers'], ['items-inventory', 'Adding percentages or multiplying them'], ['problem', 'stat-modifiers']] },
         { name: 'Show it and save it', how: 'Raise a Changed event for the UI to redraw, and save item ids and counts, never references.', api: ['JsonUtility'],
           see: [['items-inventory', 'Pickups, events and the UI'], ['items-inventory', 'Saving an inventory']] }
-      ], related: ['pickups', 'loot', 'save-load'] },
+      ], related: ['pickups', 'loot', 'save-load', 'shops-upgrades'] },
+
+    { id: 'shops-upgrades', group: 'Items and the world', title: 'Money, shops and upgrades', dims: 'both',
+      keywords: ['money', 'coins', 'gold', 'currency', 'gems', 'premium currency', 'economy', 'shop', 'store', 'merchant', 'buy', 'sell', 'sell price', 'price', 'upgrade', 'upgrades', 'skill tree', 'tech tree', 'perk', 'unlock', 'meta-progression', 'roguelite', 'progression', 'too much money', 'inflation', 'sink', 'wallet'],
+      intro: 'Coins that come in and go out, a shop that cannot be gamed, and upgrades that arrive at a pace you chose. These are the common pieces, each with when to pick it.',
+      ways: [
+        { name: 'Pick how many currencies', when: 'Before anything else: one coin for most games, one per system when systems must not compete, a premium currency only in a game that sells things.',
+          see: [['progression', 'Currencies, and when to pick each']] },
+        { name: 'A wallet that cannot go below zero', how: 'One component holds the coins, with Add, a TrySpend that pays only when it can, and a Changed event that the HUD listens to.',
+          see: [['progression', 'A wallet and an upgrade shop'], ['cs-events', 'Events: announce, and let others listen']] },
+        { name: 'Balance sources against sinks', how: 'Simulate a whole game of earning and spending, and add sinks such as repairs, fees and rerolls until savings keep their value.',
+          see: [['progression', 'Sources and sinks'], ['progression', 'Thirty runs, with and without repairs'], ['progression', 'Coins in the bag over thirty runs']] },
+        { name: 'A shop with fixed, rotating or random stock', when: 'Fixed stock when players should plan, rotating stock to bring them back, random offers when every run should differ.',
+          how: 'Keep each price in the item\'s asset, and buy back at a share of the lowest price anywhere, so that trading cannot print coins.',
+          see: [['progression', 'Shops'], ['randomness', 'Weighted tables']] },
+        { name: 'Upgrades on a cost curve', how: 'Each level costs a fixed factor times the one before; tune the factor by the runs between upgrades, not by one price.', api: ['Mathf.Pow', 'Mathf.RoundToInt'],
+          see: [['progression', 'Upgrades'], ['balance-curves', 'Curves, not numbers']] },
+        { name: 'A skill tree', when: 'Players should be able to build different heroes.', how: 'Each upgrade asset lists the upgrades it needs, and the shop refuses it until they are owned.',
+          see: [['progression', 'Upgrades'], ['progression', 'A wallet and an upgrade shop']] },
+        { name: 'Progress kept between runs', when: 'Games built from short runs, such as roguelites.', how: 'Save the permanent upgrades by id, apart from the run, and spend part of what each run earns on them.',
+          see: [['progression', 'Upgrades'], ['game-state-saving', 'Saving and loading JSON']] }
+      ], related: ['inventory', 'quests', 'loot'] },
+
+    { id: 'quests', group: 'Items and the world', title: 'Quests and objectives', dims: 'both',
+      keywords: ['quest', 'quests', 'mission', 'missions', 'objective', 'objectives', 'task', 'quest log', 'journal', 'quest giver', 'side quest', 'fetch quest', 'kill quest', 'escort', 'deliver', 'collect', 'defeat', 'quest chain', 'quest state'],
+      intro: 'A quest is data with objectives and states; the rest of the game reports what happens, and the quest log counts it. These are the common pieces.',
+      ways: [
+        { name: 'Quests in ScriptableObject assets', how: 'One asset per quest, with an id, a title, a description, the objectives, the quests needed first and the reward.', api: ['ScriptableObject', 'CreateAssetMenuAttribute', 'TextAreaAttribute'],
+          see: [['progression', 'Quests are data'], ['progression', 'A quest and a quest log']] },
+        { name: 'States from locked to handed in', how: 'Locked, available, active, complete and handed in, with failed for quests on a timer or with an escort.',
+          see: [['progression', 'The states of a quest']] },
+        { name: 'Count objectives from game events', how: 'Enemies, pickups, trigger volumes and the dialogue box report what happened, and the quest log listens; nothing is checked every frame.',
+          see: [['progression', 'Counting progress from events'], ['cs-events', 'Events: announce, and let others listen']] },
+        { name: 'Read the inventory for items handed over', when: 'Delivery quests, or items that can be sold or eaten on the way.', how: 'Ask the bag how many it holds, so that the progress follows what the player really has.',
+          see: [['progression', 'Counting progress from events'], ['items-inventory', 'Kinds of inventory']] },
+        { name: 'Steps one after another', when: 'Quest chains that tell a story in order.', how: 'Count only the current step, and move on when its count is reached.',
+          see: [['problem', 'quest-progress']] },
+        { name: 'Save progress by id', how: 'Save each quest\'s id, state and counts with JsonUtility, and fit them to the quest assets when loading.', api: ['JsonUtility'],
+          see: [['progression', 'Quests are data'], ['game-state-saving', 'Saving and loading JSON']] },
+        { name: 'Quest givers', how: 'Offer or hand in a quest at the end of a conversation, and show a mark over everyone who has one to give.',
+          see: [['dialogue-system', 'Choices that branch']] }
+      ], related: ['dialogue', 'shops-upgrades', 'save-load'] },
+
+    { id: 'grid-building', group: 'Items and the world', title: 'Build on a grid: cells, picking, ranges and placing buildings', dims: 'both',
+      keywords: ['grid', 'grid game', 'cell', 'cells', 'hex', 'hexagon', 'hex grid', 'square grid', 'isometric', 'board', 'tactics', 'city builder', 'base building', 'building placement', 'place a building', 'ghost', 'footprint', 'snap to grid', 'mouse to cell', 'click a tile', 'movement range', 'move range', 'reachable cells', 'occupancy', 'WorldToCell', 'GetCellCenterWorld'],
+      intro: 'Everything on cells: pick a kind of grid, find the cell under the pointer, keep track of who stands where, show how far a unit can go, and place buildings that cover several cells.',
+      ways: [
+        { name: 'Pick a kind of grid', when: 'Square with 4 directions for puzzles, 8 when movement should feel freer, hexagons when ranges should look round, isometric for a 3D look from 2D art.',
+          see: [['turns-grids', 'Grids, and when to pick each']] },
+        { name: 'Convert between positions and cells', how: 'WorldToCell gives the cell under a position and GetCellCenterWorld the middle of a cell; CellToWorld gives its corner.', api: ['GridLayout.WorldToCell', 'Grid.GetCellCenterWorld', 'GridLayout.CellToWorld'],
+          see: [['turns-grids', 'Grids, and when to pick each'], ['sprites-tilemaps', 'From a world position to a cell']] },
+        { name: 'The cell under the pointer', how: 'Cast a ray from the camera through the pointer, meet it with the plane of the board, and convert that point to a cell.', api: ['Camera.ScreenPointToRay', 'Plane.Raycast'],
+          see: [['turns-grids', 'The cell under the pointer, and who stands where'], ['turns-grids', 'A grid map with occupancy and picking']] },
+        { name: 'Who stands where', how: 'A Dictionary keyed by cell, changed through one method only, says at once whether a cell is free.',
+          see: [['turns-grids', 'The cell under the pointer, and who stands where'], ['cs-collections', 'A Dictionary looks things up by key']] },
+        { name: 'Show the cells in reach', how: 'Search outwards from the unit, keep the cheapest cost found for each cell, and stop at its move points.',
+          see: [['turns-grids', 'Cells in reach'], ['turns-grids', 'Move points and walls'], ['pathfinding-astar', 'Dijkstra against A*'], ['problem', 'reachable-cells']] },
+        { name: 'Place buildings that cover several cells', how: 'Store the footprint as offsets from an anchor cell, check every cell, show a green or red ghost, and rotate the offsets a quarter turn at a time.',
+          see: [['turns-grids', 'Placing buildings']] }
+      ], related: ['turn-based', 'undo', 'tile-levels'] },
 
     { id: 'doors', group: 'Items and the world', title: 'Doors, switches and levers', dims: 'both',
       keywords: ['door', 'switch', 'lever', 'button', 'open door', 'gate', 'pressure plate', 'trigger zone', 'locked door', 'key'],
@@ -458,8 +539,10 @@
         { name: 'Keep the hero still while people talk', how: 'Switch off the Player action map when the box opens and on again when it closes, so that the press that moves a line on does not also attack or jump. Pause time as well if enemies must freeze.', api: ['InputActionMap.Disable', 'InputActionMap.Enable'],
           see: [['dialogue-system', 'One press, one action']] },
         { name: 'Start a conversation', how: 'A trigger zone around the character, and the Interact action read with WasPressedThisFrame while the player is inside it.', api: ['OnTriggerEnter', 'InputAction.WasPressedThisFrame'],
-          see: [['dialogue-system', 'A dialogue box in Unity'], ['colliders-triggers', 'Responding in a script']] }
-      ], related: ['interact', 'ui-hud', 'game-feel'] },
+          see: [['dialogue-system', 'A dialogue box in Unity'], ['colliders-triggers', 'Responding in a script']] },
+        { name: 'Conversations in a cutscene', how: 'A signal at the right moment of a Timeline starts the conversation; a scene that is mostly talk often needs no Timeline at all.',
+          see: [['timeline-cutscenes', 'Five ways to make a cutscene'], ['timeline-cutscenes', 'Signals']] }
+      ], related: ['interact', 'ui-hud', 'game-feel', 'quests', 'cutscene'] },
 
     { id: 'timers', group: 'Items and the world', title: 'Timers, cooldowns and delays', dims: 'both',
       keywords: ['timer', 'cooldown', 'delay', 'wait', 'countdown', 'seconds', 'after a while', 'later', 'clock'],
@@ -523,6 +606,26 @@
           see: [['audio', 'Unrealistic on purpose']] }
       ], related: ['game-feel'] },
 
+    { id: 'cutscene', group: 'Look and sound', title: 'Make a cutscene', dims: 'both',
+      keywords: ['cutscene', 'cut scene', 'cinematic', 'scripted scene', 'intro', 'ending', 'timeline', 'sequence', 'sequencer', 'playable director', 'signal', 'skip', 'skip cutscene', 'video', 'movie', 'camera shot', 'story scene'],
+      intro: 'A scene that plays out on its own while the player watches. These are the common ways to make one, each with when to pick it, and the script that makes it play once, skip and hand control back.',
+      ways: [
+        { name: 'Timeline', when: 'Several characters, cameras and sounds must stay in step.', how: 'Create a Timeline asset and a Playable Director from the Timeline window, add Animation, Activation, Audio and Signal tracks, and bind each to an object.',
+          see: [['timeline-cutscenes', 'The Timeline asset and the Playable Director'], ['timeline-cutscenes', 'How the parts fit together'], ['timeline-cutscenes', 'Tracks, clips and blends']] },
+        { name: 'An Animator state', when: 'Only one object moves, such as a chest or a lever.', how: 'Start its animation with a trigger parameter.', api: ['Animator.SetTrigger'],
+          see: [['animation-animator', 'Driving the Animator from code']] },
+        { name: 'A script that waits', when: 'The scene depends on the game state, or is mostly logic.', how: 'Move things, then wait with a coroutine or Awaitable, one step after another.', api: ['Awaitable.WaitForSecondsAsync'],
+          see: [['coroutines', 'Awaitable: async and await']] },
+        { name: 'A video', when: 'An intro or an ending made outside the game.', how: 'A Video Player component plays the film onto the camera or a texture.', api: ['Video.VideoPlayer'],
+          see: [['timeline-cutscenes', 'Five ways to make a cutscene']] },
+        { name: 'A conversation', when: 'The scene is mostly people talking.',
+          see: [['dialogue-system', 'A conversation is data'], ['timeline-cutscenes', 'Five ways to make a cutscene']] },
+        { name: 'Events at set times', how: 'A Signal Emitter on a track calls methods through the Signal Receiver on the bound object, during playback only.',
+          see: [['timeline-cutscenes', 'Signals'], ['timeline-cutscenes', 'A gate opened by a signal']] },
+        { name: 'Play once, skip and hand control back', how: 'Play from a trigger whose id is saved, skip with Stop(), hold gameplay while it plays, and place the player where it ends.', api: ['PlayableDirector.Play', 'PlayableDirector.Stop', 'PlayableDirector.stopped'],
+          see: [['timeline-cutscenes', 'Playing, skipping and handing control back'], ['timeline-cutscenes', 'A cutscene that plays once and can be skipped'], ['problem', 'active-clips']] }
+      ], related: ['dialogue', 'animations', 'camera-follow', 'pause'] },
+
     { id: 'tile-levels', group: 'Look and sound', title: 'Build 2D levels from tiles', dims: '2d',
       keywords: ['tilemap', 'tiles', 'tile palette', '2d level', 'level design', 'pixel art', 'platformer level', 'grid'],
       intro: 'Paint levels from tiles, give them colliders, and read or change them from code.',
@@ -534,8 +637,28 @@
         { name: 'Crisp pixel art and draw order', see: [['sprites-tilemaps', 'A pixel-art sprite\'s import settings'], ['sprites-tilemaps', 'Sorting layers']] },
         { name: 'Generate the level from code', how: 'Build a grid from a seed, then set all of its tiles in one call.', api: ['Tilemap.SetTiles'],
           see: [['procedural-maps', 'A cave generator in Unity']] },
-        { name: 'A whole level, step by step', see: [['capstone-platformer', 'Step 2: levels from tiles']] }
-      ], related: ['random-maps'] },
+        { name: 'A whole level, step by step', see: [['capstone-platformer', 'Step 2: levels from tiles']] },
+        { name: 'Plan the level before the tiles', how: 'Pick a layout, take every gap from the hero\'s jump, block it out in plain tiles, and teach each mechanic before testing it.',
+          see: [['level-design', 'Choosing a layout'], ['level-design', 'Blocking out a level'], ['level-design', 'Teaching without words']] }
+      ], related: ['random-maps', 'design-level', 'grid-building'] },
+
+    { id: 'design-level', group: 'Menus, saving and levels', title: 'Design a level that teaches', dims: 'both',
+      keywords: ['level design', 'level', 'layout', 'map design', 'hub', 'open world', 'linear', 'metroidvania', 'backtracking', 'tutorial', 'teach', 'onboarding', 'players get lost', 'guide the player', 'landmark', 'affordance', 'pacing', 'too hard', 'checkpoint', 'blockout', 'greybox', 'snapping', 'ProBuilder', 'gym level'],
+      intro: 'A level teaches each mechanic, tests it, and gives the player a rest after every peak. These are the common steps, from the layout to the last checkpoint.',
+      ways: [
+        { name: 'Pick a layout', how: 'A line, branches, a hub, an open area or ability gates, for how much freedom the player should have.',
+          see: [['level-design', 'Choosing a layout'], ['level-design', 'Five layouts']] },
+        { name: 'Build to the character\'s numbers', how: 'Gaps, ledges and corridors taken from the jump and the camera, shown in a gym level.',
+          see: [['level-design', 'Numbers first'], ['capstone-platformer', 'How wide can a gap be?']] },
+        { name: 'Block it out', how: 'Plain cubes with grid, increment, vertex and surface snapping in 3D, or plain tiles in 2D, played before any art.',
+          see: [['level-design', 'Blocking out a level'], ['industry-practices', 'Prototypes and greyboxes']] },
+        { name: 'Teach without text', how: 'Meet a mechanic where failing is safe, use it, combine it, twist it; show a hint only to players who need it.', api: ['OnTriggerEnter', 'InputAction.WasPressedThisFrame'],
+          see: [['level-design', 'Teaching without words'], ['level-design', 'A hint only when it is needed']] },
+        { name: 'Guide the eye', how: 'Light, colour, landmarks, lines that lead, trails of pickups, and shapes that show what they do.',
+          see: [['level-design', 'Guiding the eye'], ['lights-shadows', 'Unrealistic on purpose']] },
+        { name: 'Pace it', how: 'A rest after every peak, a checkpoint before every hard part, checked on the level plan written as data.',
+          see: [['level-design', 'Peaks and rests'], ['level-design', 'Checking a level plan']] }
+      ], related: ['tile-levels', 'random-maps', 'design-fun'] },
 
     { id: 'light-3d', group: 'Look and sound', title: 'Light a 3D scene', dims: '3d',
       keywords: ['lighting', 'light', 'shadows', 'baked lighting', 'lightmap', 'reflection', 'dark', 'torch', 'sun', 'glow'],
@@ -574,6 +697,10 @@
           see: [['enemy-state-machines', 'Unrealistic on purpose']] },
         { name: 'Luck that feels fair', how: 'Shuffle bags and pity timers cap the bad streaks that true randomness allows.',
           see: [['randomness', 'Streaks and shuffle bags']] },
+        { name: 'Choices that feel fair', how: 'Shown chances that lean the player\'s way, a first time that always works, and a lost run that still counts towards the next unlock.',
+          see: [['game-design', 'Unrealistic on purpose']] },
+        { name: 'Levels that play fair', how: 'Enemies placed to be seen before they attack, ledges that catch a missed jump, checkpoints right before the hard part, and edges that look like edges.',
+          see: [['level-design', 'Unrealistic on purpose']] },
         { name: 'Difficulty that bends', how: 'A generous last sliver of health, dynamic difficulty after repeated deaths, rubber banding in races, and big round numbers.',
           see: [['balance-curves', 'Unrealistic on purpose']] },
         { name: 'A camera that helps', how: 'Look-ahead, a horizon that ignores ordinary jumps, screen shake, a camera that never hides behind walls, and a wider view at speed.',
@@ -586,6 +713,12 @@
           see: [['game-state-saving', 'Unrealistic on purpose']] },
         { name: 'Conveniences', how: 'Magnet pickups, bottomless bags, ammunition that is never wasted, and items that rarely break.',
           see: [['items-inventory', 'Unrealistic on purpose']] },
+        { name: 'Shops and quests that help', how: 'Cheap first upgrades, a shop that always stocks healing, quests that count what is already in the bag, and quest items that weigh nothing.',
+          see: [['progression', 'Unrealistic on purpose']] },
+        { name: 'Turns that play fair', how: 'Enemies that show what they will do next, the whole range shown before a move, undo in puzzles, and the last enemy always found.',
+          see: [['turns-grids', 'Unrealistic on purpose']] },
+        { name: 'Cutscenes that respect the player', how: 'Enemies that wait during a scene, the hero placed where the scene ends, cuts no real camera could make, and a skip every time.',
+          see: [['timeline-cutscenes', 'Unrealistic on purpose']] },
         { name: 'Generated levels that are fair', how: 'A generator that rules out starts that cannot be won and puts help before the hardest room.',
           see: [['procedural-maps', 'Checking the map']] },
         { name: 'Touch that forgives', how: 'Touch areas larger than the buttons drawn, a stick that appears where the thumb lands, and taps that find the nearest target.',
@@ -654,8 +787,10 @@
           see: [['game-state-saving', 'Pausing with Time.timeScale']] },
         { name: 'One owner for the game\'s state', how: 'A game manager decides when pausing is allowed, so that two scripts do not fight over it.',
           see: [['game-state-saving', 'One owner for the game\'s state'], ['game-state-saving', 'A game manager']] },
-        { name: 'A pause menu', see: [['ui-basics', 'A HUD with a pause menu']] }
-      ] },
+        { name: 'A pause menu', see: [['ui-basics', 'A HUD with a pause menu']] },
+        { name: 'Cutscenes that keep playing, or wait too', how: 'A Playable Director on Unscaled Game Time keeps playing at a time scale of 0; on Game Time it waits with everything else.', api: ['PlayableDirector.timeUpdateMode'],
+          see: [['timeline-cutscenes', 'Playing, skipping and handing control back']] }
+      ], related: ['cutscene'] },
 
     { id: 'save-load', group: 'Menus, saving and levels', title: 'Save and load progress', dims: 'both',
       keywords: ['save', 'load', 'save game', 'checkpoint', 'persist', 'json', 'playerprefs', 'settings', 'progress'],
@@ -667,8 +802,26 @@
           see: [['game-state-saving', 'What to save, and where'], ['audio', 'Pickups, impacts and a volume setting']] },
         { name: 'Saves that survive updates', how: 'Store a version number, and upgrade old saves when you load them.',
           see: [['game-state-saving', 'Versions and upgrades'], ['game-state-saving', 'Upgrading old saves']] },
-        { name: 'Checkpoints', see: [['capstone-platformer', 'Checkpoints and respawning']] }
-      ] },
+        { name: 'Checkpoints', see: [['capstone-platformer', 'Checkpoints and respawning']] },
+        { name: 'Upgrades and quest progress', how: 'Save upgrade ids with their levels, and quest ids with their states and counts, never references to the assets.',
+          see: [['progression', 'Quests are data'], ['items-inventory', 'Saving an inventory']] }
+      ], related: ['inventory', 'quests'] },
+
+    { id: 'undo', group: 'Menus, saving and levels', title: 'Undo and redo a move', dims: 'both',
+      keywords: ['undo', 'redo', 'take back', 'take a move back', 'rewind', 'command pattern', 'command', 'history', 'snapshot', 'replay', 'puzzle', 'ctrl z', 'step back'],
+      intro: 'Three ways to take a move back, each with when to pick it, and how to add redo and undo whole turns.',
+      ways: [
+        { name: 'Commands on a stack', when: 'Most games: each command stores only what it changed.', how: 'Every action is an object with Execute and Undo, pushed on a stack when it runs; undo pops the newest and calls its Undo.',
+          see: [['turns-grids', 'Undo, and when to pick each'], ['turns-grids', 'Commands on a stack'], ['turns-grids', 'A turn loop with moves that undo']] },
+        { name: 'Snapshots', when: 'Small states, such as a puzzle board, where copying is less work than writing an Undo for every action.', how: 'Copy the whole state before each action, and put the last copy back to undo.',
+          see: [['turns-grids', 'Undo, and when to pick each']] },
+        { name: 'Replay from the start', when: 'Rules that are deterministic and quick to run again.', how: 'Keep the starting state, the random seed and the list of actions, and replay all but the last.',
+          see: [['turns-grids', 'Undo, and when to pick each'], ['randomness', 'Seeds make randomness repeatable']] },
+        { name: 'Redo', how: 'Push each command that is undone on a second stack, and empty that stack as soon as the player does anything new.',
+          see: [['turns-grids', 'Commands on a stack']] },
+        { name: 'Undo a whole turn', how: 'Push a list with the player\'s move and every enemy reply, and undo the list newest first.',
+          see: [['turns-grids', 'A turn loop with moves that undo']] }
+      ], related: ['turn-based', 'save-load'] },
 
     { id: 'scenes', group: 'Menus, saving and levels', title: 'Load levels and switch scenes', dims: 'both',
       keywords: ['scene', 'level', 'load level', 'next level', 'loading screen', 'main menu', 'scene manager', 'dontdestroyonload'],
@@ -679,8 +832,10 @@
           see: [['scenes', 'Loading in the background'], ['scenes', 'A loading bar that reaches the end']] },
         { name: 'Several scenes at once', see: [['scenes', 'Single and additive loads'], ['scenes', 'Several scenes at once']] },
         { name: 'Keep something alive between scenes', api: ['Object.DontDestroyOnLoad'],
-          see: [['scenes', 'A loading screen and a music player']] }
-      ] },
+          see: [['scenes', 'A loading screen and a music player']] },
+        { name: 'Managers for the whole game', how: 'A bootstrap scene loaded first, a Managers scene beside additive levels, or a prefab created before the first scene.', api: ['RuntimeInitializeOnLoadMethod'],
+          see: [['code-architecture', 'Where managers live'], ['code-architecture', 'A bootstrap that registers services']] }
+      ], related: ['scripts-talk'] },
 
     { id: 'random-maps', group: 'Menus, saving and levels', title: 'Generate random levels and maps', dims: 'both',
       keywords: ['procedural', 'procedural generation', 'random map', 'random level', 'level generator', 'roguelike', 'roguelite', 'dungeon', 'cave', 'seed', 'terrain', 'perlin noise', 'noise', 'endless', 'rooms', 'wave function collapse'],
@@ -775,22 +930,82 @@
         { name: 'On a phone', when: 'Touch games, and testing speed and heat on a real device.',
           how: 'A Web build opens in the phone\'s browser with nothing new to install. Android needs the Android Build Support module and USB debugging; iOS needs the iOS Build Support module and a Mac with Xcode.',
           see: [['touch-mobile', 'Getting it onto a phone'], ['touch-mobile', 'Frame rate, battery and heat']] },
-        { name: 'Version control and a release checklist', see: [['version-control', 'What to commit'], ['builds', 'Versions and a release checklist']] }
-      ], related: ['team-workflow'] },
+        { name: 'Version control and a release checklist', see: [['version-control', 'What to commit'], ['builds', 'Versions and a release checklist']] },
+        { name: 'On a store', when: 'The game is finished and should reach players who do not know you yet.',
+          see: [['publishing', 'Where to release, and when to pick each'], ['publishing', 'The release checklist']] }
+      ], related: ['team-workflow', 'release'] },
+
+    { id: 'release', group: 'Making and shipping', title: 'Release your game', dims: 'both',
+      keywords: ['release', 'publish', 'publishing', 'launch', 'sell', 'sell my game', 'store', 'steam', 'steam direct', 'itch', 'itch.io', 'app store', 'google play', 'play store', 'console', 'publisher', 'store page', 'wishlist', 'wishlists', 'trailer', 'screenshots', 'capsule', 'next fest', 'demo', 'price', 'pricing', 'discount', 'launch discount', 'refund', 'revenue share', 'fees', 'cut', 'age rating', 'iarc', 'privacy policy', 'patch', 'patch notes', 'reviews', 'log file', 'player.log', 'credits'],
+      intro: 'Get a finished game in front of players. These are the places to release, each with when to pick it, and the steps every release needs, from the store page to the first patch.',
+      ways: [
+        { name: 'itch.io', when: 'First games, game jams, free games and Web builds that play in the browser.', how: 'Upload a zip of the Web build, with its index.html, to play in the browser; you choose itch.io\'s share of each sale.',
+          see: [['publishing', 'Where to release, and when to pick each'], ['publishing', 'What the stores charge'], ['builds', 'Serving a Web build']] },
+        { name: 'Steam', when: 'A PC game you sell, with a store page up months ahead to gather wishlists.', how: 'Pay the Steam Direct fee, put the page up as Coming Soon at least two weeks before release, and show a demo in a Steam Next Fest.',
+          see: [['publishing', 'What the stores charge'], ['publishing', 'From store page to first patch'], ['publishing', 'The store page']] },
+        { name: 'The phone stores', when: 'A game made for touch.', how: 'Join the Apple Developer Program or Google Play; a new personal Google Play account first runs a closed test with at least 12 testers for 14 days.',
+          see: [['publishing', 'What the stores charge'], ['touch-mobile', 'Getting it onto a phone']] },
+        { name: 'Consoles or a publisher', when: 'A game that already sells, or a team that needs money, marketing or console experience.',
+          see: [['publishing', 'Where to release, and when to pick each']] },
+        { name: 'The release checklist', how: 'The version on the title screen, saves from older versions, credits with every licence notice, a test on a clean computer, and the log file\'s path for bug reports.', api: ['Application.version', 'Application.consoleLogPath'],
+          see: [['publishing', 'The release checklist'], ['publishing', 'The version, the credits and the log file'], ['builds', 'Versions and a release checklist']] },
+        { name: 'A price that pays', how: 'Take off discounts, refunds, tax and the store\'s share before planning on the money; some shares fall in bands as revenue grows.',
+          see: [['publishing', 'Prices, and what reaches the developer'], ['publishing', 'What 2,000 copies earn'], ['problem', 'net-revenue']] },
+        { name: 'Age ratings and a privacy policy', how: 'Answer the IARC questionnaire, or Apple\'s own, and publish a privacy policy if the game collects data about its players.',
+          see: [['publishing', 'Age ratings and privacy']] },
+        { name: 'After launch', how: 'Patches that keep old saves working, one place for bug reports, and calm answers to reviews.',
+          see: [['publishing', 'After launch'], ['game-state-saving', 'Versions and upgrades']] }
+      ], related: ['share-build', 'licences', 'team-workflow'] },
+
+    { id: 'licences', group: 'Making and shipping', title: 'Use free art, music and fonts legally', dims: 'both',
+      keywords: ['license', 'licence', 'licensing', 'copyright', 'free assets', 'free art', 'free music', 'free sounds', 'free fonts', 'royalty-free', 'royalty free', 'creative commons', 'cc0', 'cc by', 'cc by-sa', 'cc by-nc', 'public domain', 'attribution', 'credit', 'credits', 'ofl', 'open font license', 'font license', 'asset store', 'eula', 'mit license', 'can i use', 'commercial use', 'sell'],
+      intro: 'Most games use art, sounds, music or fonts made by others. Each comes with a licence that says what you may do with it. These are the common ones, with what each asks of you, and the record that keeps a release safe.',
+      ways: [
+        { name: 'CC0', when: 'You want an asset with no conditions at all.', how: 'Use it anywhere, selling included; a credit is welcome but not required.',
+          see: [['publishing', 'Licences for art, music and fonts']] },
+        { name: 'CC BY and CC BY-SA', when: 'You can credit the author.', how: 'Give the title, the author, the source and the licence, and say what you changed; with SA, share what you build from the asset under the same licence.',
+          see: [['publishing', 'Licences for art, music and fonts']] },
+        { name: 'CC BY-NC', when: 'Only in a game that will never earn money.',
+          see: [['publishing', 'Licences for art, music and fonts']] },
+        { name: 'Asset Store assets', when: 'You bought or downloaded the asset in the Asset Store.', how: 'Use it built into your games, and never share its files, not even in a public repository of the project.',
+          see: [['publishing', 'Licences for art, music and fonts']] },
+        { name: 'Fonts under the SIL Open Font License', how: 'Bundle the font in the game, and ship its copyright notice and the licence text with it.',
+          see: [['publishing', 'Licences for art, music and fonts']] },
+        { name: 'A record and a credits screen', how: 'Note every asset as you download it, with its title, author, source and licence, then show the credits from a text file.', api: ['TextAsset.text'],
+          see: [['publishing', 'The version, the credits and the log file']] }
+      ], related: ['release', 'share-build'] },
+
+    { id: 'design-fun', group: 'Making and shipping', title: 'Make a game fun: loops, goals and choices', dims: 'both',
+      keywords: ['fun', 'not fun', 'boring', 'game design', 'design', 'core loop', 'gameplay loop', 'loop', 'goal', 'choice', 'choices', 'meaningful choice', 'interesting choice', 'trade-off', 'tradeoff', 'dominant strategy', 'dominated', 'overpowered', 'useless option', 'risk and reward', 'expected value', 'MDA', 'mechanics', 'dynamics', 'aesthetics', 'paper prototype', 'playtest', 'idea', 'where to start', 'tuning'],
+      intro: 'Most dull games are not broken: their core loop is not fun yet, or every choice has one right answer. These are the common ways to find and fix that, before the art is made.',
+      ways: [
+        { name: 'Find the core loop', how: 'Name what the player does every few seconds, and make that fun in a test scene before adding rooms, rewards and upgrades around it.',
+          see: [['game-design', 'The core loop and the loops around it'], ['game-design', 'Loops inside loops']] },
+        { name: 'Give every option a trade-off', how: 'Check every table of weapons, upgrades or routes for options that another beats on every count, and give each one a strength and a price.',
+          see: [['game-design', 'Interesting choices'], ['game-design', 'Finding a dominated weapon']] },
+        { name: 'Weigh a sure option against a risky one', when: 'An attack, a shot or a route can fail.', how: 'Compare the expected value, the chance times the result, and the whole hits each needs, and let the enemies decide which one wins.',
+          see: [['game-design', 'A sure hit or a big one']] },
+        { name: 'Start from a verb, a feeling, a theme or a constraint', how: 'Pick the starting point that fits the project, then find the core loop it suggests.',
+          see: [['game-design', 'Four ways to start a design']] },
+        { name: 'Test on paper or in grey', how: 'Rules and economies on paper, movement and feel in a greybox, and silent playtests with people who have never seen the game.',
+          see: [['game-design', 'Finding the fun before the art'], ['playtesting-telemetry', 'Watching and counting']] },
+        { name: 'Tune while playing', how: 'Every number that shapes the feel in one component, with ranges and tooltips, changed in Play mode and copied back afterwards.', api: ['RangeAttribute', 'TooltipAttribute', 'ContextMenu'],
+          see: [['game-design', 'Numbers a designer can tune'], ['inspector-serialization', 'Play mode changes are undone']] }
+      ], related: ['plan-scope', 'game-feel', 'loot'] },
 
     { id: 'plan-scope', group: 'Making and shipping', title: 'Plan a game and keep it small enough to finish', dims: 'both',
       keywords: ['plan', 'planning', 'scope', 'scope creep', 'schedule', 'deadline', 'estimate', 'prototype', 'greybox', 'blockout', 'vertical slice', 'milestone', 'cut', 'too big', 'finish a game', 'sprint', 'backlog'],
       intro: 'Find out early whether the idea works, then protect the schedule.',
       ways: [
         { name: 'Prototype first', how: 'Answer one question, such as whether the core mechanic is fun, with grey shapes and placeholder sound, before any art.',
-          see: [['industry-practices', 'Prototypes and greyboxes'], ['playtesting-telemetry', 'Watching and counting']] },
+          see: [['industry-practices', 'Prototypes and greyboxes'], ['game-design', 'Finding the fun before the art'], ['playtesting-telemetry', 'Watching and counting']] },
         { name: 'Greybox every level', how: 'Lay out the paths, heights and sight lines with untextured shapes, and play them before decorating.',
           see: [['industry-practices', 'Prototypes and greyboxes']] },
         { name: 'A vertical slice', when: 'Before committing to a long production.', how: 'Finish one short part at final quality to learn what the whole game will take.',
           see: [['industry-practices', 'From prototype to release'], ['industry-practices', 'The phases of a production']] },
         { name: 'A buffer and a cut list', how: 'Plan above the sum of your estimates, rank the features, and cut from the bottom when time runs short.',
           see: [['industry-practices', 'Scope and estimates'], ['industry-practices', 'Twelve tasks, a thousand projects']] }
-      ], related: ['organise-project', 'team-workflow'] },
+      ], related: ['design-fun', 'organise-project', 'team-workflow'] },
 
     { id: 'organise-project', group: 'Making and shipping', title: 'Organise a project: folders, names and code style', dims: 'both',
       keywords: ['folders', 'folder structure', 'organise', 'organize', 'project structure', 'naming', 'naming convention', 'file names', 'code style', 'coding conventions', 'clean code', 'assembly definition', 'asmdef', 'compile time'],
@@ -804,8 +1019,27 @@
           see: [['industry-practices', 'Folders, names and code conventions'], ['inspector-serialization', 'What the Inspector shows']] },
         { name: 'Assembly definitions', when: 'Large projects where recompiling takes long.', how: 'Split the scripts into assemblies, so that a change recompiles only its own part and what uses it.',
           see: [['industry-practices', 'Folders, names and code conventions'], ['unity-tests', 'Test assemblies']] },
-        { name: 'Version control from the first day', see: [['version-control', 'What to commit'], ['version-control', '.meta files and GUIDs']] }
-      ], related: ['plan-scope', 'team-workflow'] },
+        { name: 'Version control from the first day', see: [['version-control', 'What to commit'], ['version-control', '.meta files and GUIDs']] },
+        { name: 'Decide how scripts reach each other', how: 'Inspector references nearby, a few safe singletons or a service locator for managers, and events where the sender should not know who listens.',
+          see: [['code-architecture', 'Eight ways, and when to pick each'], ['code-architecture', 'Where managers live']] }
+      ], related: ['plan-scope', 'team-workflow', 'scripts-talk'] },
+
+    { id: 'scripts-talk', group: 'Making and shipping', title: 'Let scripts talk to each other', dims: 'both',
+      keywords: ['architecture', 'reference', 'references', 'find', 'find object', 'GetComponent', 'singleton', 'manager', 'game manager', 'instance', 'static', 'global', 'events', 'event channel', 'scriptableobject event', 'service locator', 'dependency injection', 'null reference', 'NullReferenceException', 'execution order', 'awake order', 'bootstrap', 'dontdestroyonload', 'domain reload', 'spaghetti code'],
+      intro: 'How one script reaches another depends on how far apart they are. These are the common ways, from a field in the Inspector to an event that nobody has to find.',
+      ways: [
+        { name: 'Drag a reference in the Inspector', when: 'Both objects are in one scene or prefab.', see: [['code-architecture', 'Eight ways, and when to pick each'], ['inspector-serialization', 'What the Inspector shows']] },
+        { name: 'GetComponent, cached in Awake', when: 'The other component is on the same GameObject.', api: ['GetComponent'], see: [['code-architecture', 'Eight ways, and when to pick each']] },
+        { name: 'Find once at the start', when: 'The other object is created while the game runs, or lives in another scene.', api: ['Object.FindAnyObjectByType', 'GameObject.FindWithTag'],
+          see: [['code-architecture', 'Eight ways, and when to pick each'], ['gameobjects-components', 'Tags and finding objects']] },
+        { name: 'A safe singleton', when: 'One manager for the whole game, used from many places.', api: ['Object.DontDestroyOnLoad', 'RuntimeInitializeOnLoadMethod'],
+          see: [['code-architecture', 'Singletons done safely'], ['code-architecture', 'A singleton that is safe']] },
+        { name: 'Events, in code or in an asset', when: 'The sender should not know who reacts.', see: [['cs-events', 'Events: announce, and let others listen'], ['code-architecture', 'Event channels in assets'], ['code-architecture', 'An event channel and its listener']] },
+        { name: 'A service locator or dependency injection', when: 'Tests need stand-ins, or a large team needs the needs written down.',
+          see: [['code-architecture', 'A service locator, and dependency injection'], ['code-architecture', 'A bootstrap that registers services']] },
+        { name: 'Managers that start in the right order', how: 'Read other scripts in Start; when an Awake must, give the managers DefaultExecutionOrder values in rounds, and break circles with events.', api: ['DefaultExecutionOrder'],
+          see: [['code-architecture', 'The start-up order'], ['code-architecture', 'Starting managers in rounds'], ['monobehaviour-lifecycle', 'Awake, Start and the order of set-up']] }
+      ], related: ['organise-project', 'scenes', 'debugging'] },
 
     { id: 'team-workflow', group: 'Making and shipping', title: 'Work with others: branches, reviews, builds and bug reports', dims: 'both',
       keywords: ['team', 'teamwork', 'collaborate', 'git', 'branch', 'feature branch', 'pull request', 'merge request', 'code review', 'review', 'continuous integration', 'ci', 'build server', 'build automation', 'bug report', 'bug tracker', 'issue', 'version number'],

@@ -1774,6 +1774,278 @@ Example: \`check_paths(["Assets/_Project/Scripts/player controller.cs", "Assets/
   },
   // =====================================================================================
   {
+    id: 'publishing',
+    branch: 'ship',
+    title: 'Releasing Your Game',
+    short: 'Releasing',
+    level: 2,
+    minutes: 50,
+    prereqs: ['builds', 'industry-practices'],
+    softPrereqs: ['playtesting-telemetry', 'touch-mobile'],
+    tags: ['publishing', 'release', 'launch', 'itch.io', 'Steam', 'Steamworks', 'Steam Direct', 'App Store', 'Google Play', 'Epic Games Store', 'console', 'publisher', 'store page', 'capsule', 'screenshots', 'trailer', 'wishlist', 'Coming Soon', 'Next Fest', 'demo', 'price', 'regional pricing', 'discount', 'launch discount', 'refund', 'revenue share', 'VAT', 'sales tax', 'licence', 'license', 'Creative Commons', 'CC0', 'CC BY', 'CC BY-NC', 'SIL Open Font License', 'Asset Store EULA', 'royalty-free', 'credits', 'age rating', 'IARC', 'privacy policy', 'patch', 'patch notes', 'reviews', 'Player.log', 'Application.version', 'Application.consoleLogPath', 'TextAsset', 'Unity Personal'],
+    summary: "Release a finished game: choose where (itch.io, Steam, the phone stores, consoles or a publisher), get the build, the credits and the licences of every asset in order, make a store page that gathers wishlists, work out what a sale really pays after discounts, refunds, tax and the store's share, and keep players' saves working through the patches after launch.",
+    why: `A finished game still has to reach players, and the last steps decide whether it does. Fees, store rules and licences trip up first releases: a font that may not be sold, a music track that needed a credit nobody wrote, a store page put up too late to gather an audience, or a price that pays far less than expected once refunds, tax and the store's share are taken. None of it is hard, but all of it is easier planned months ahead than discovered on release day.`,
+    objectives: [
+      'Choose where to release a game, and explain what each store charges and asks for',
+      'Prepare a release: the version, saves from older versions, credits, the log file and a test on a clean computer',
+      'Use art, music and fonts legally by reading their licences and keeping a record of every asset',
+      'Work out what reaches the developer after discounts, refunds, tax and a store\'s share, including shares that change in bands'
+    ],
+    sections: [
+      { type: 'text', title: 'Where to release, and when to pick each', md: `A finished build is not yet a released game: players have to find it, buy or download it, and trust it. Where you release decides much of what comes next, and many games use more than one place, such as a free Web demo on itch.io and the full game on Steam.
+
+| Where | Pick it when |
+| --- | --- |
+| **itch.io** | Your first games, game jam entries, free or pay-what-you-want games, and Web builds that play in the browser |
+| **Steam** | A PC game you sell, with a store page up months before release to gather wishlists |
+| **Other PC stores**, such as the Epic Games Store or GOG | A PC game that already sells, as a second place to sell it |
+| **App Store and Google Play** | A game made for touch, as in [the touch lesson](#/concept/touch-mobile); iPhone builds need a Mac with Xcode |
+| **Web game portals**, such as CrazyGames, Poki or Newgrounds | A free browser game that should reach many players quickly; each portal sets its own terms, often a share of the advertising shown with the game |
+| **Consoles**: Nintendo, PlayStation, Xbox | A game that already sells elsewhere, or one whose publisher handles the port; the console makers' tools come only after you register with them and sign confidentiality agreements |
+| **A publisher** | You need money, marketing, testing or console experience more than the share of revenue you would give up; deals often let the publisher earn back what it paid before your share begins, so read the contract with someone who knows them |
+
+Whichever you pick, put a page up early. A page with nothing to buy yet still gathers followers, wishlists and feedback.` },
+      { type: 'text', title: 'What the stores charge', md: `Fees and shares change, and differ between countries, so check each store's own pages before you plan a release, and write down the date. These were checked on 8 December 2026:
+
+- **itch.io**: nothing to upload. You choose itch.io's share of each sale, from 0 to 100%, 10% by default, and the payment provider's fee is taken as well.
+- **Steam**: US$100 per game, the Steam Direct fee, paid back in the first payment after the game has earned US$1,000. At least 21 days must pass between paying it and releasing, and Valve puts the tax and bank paperwork at 15 to 30 days. Valve's share is set in the Steam Distribution Agreement, which you read when you sign up rather than on a public page; reports of Valve's 2018 announcement give 30%, falling to 25% on revenue beyond US$10 million and to 20% beyond US$50 million. A player can have any game refunded that was bought in the last two weeks and played for less than two hours.
+- **App Store**: US$99 a year for the Apple Developer Program. Apple keeps 30% of each sale, or 15% for members of its Small Business Program, developers who earned up to US$1 million in the previous calendar year; once a member passes US$1 million during the year, later sales pay the full rate. Terms differ in the European Union.
+- **Google Play**: US$25, once. A new personal account must run a closed test with at least 12 testers for 14 days before its first release. In the US, the UK and the European Economic Area since 30 June 2026, Google takes a service fee of 10% on a developer's first US$1 million each year and 20 to 25% above it, depending on when the player installed the game, plus a 5% billing fee when players pay through Google Play. Australia and Japan followed on 30 September 2026, South Korea, Turkey and South Africa follow on 31 December 2026, and the rest of the world on 30 September 2027, with the older rates until then.
+- **Unity** itself: Unity Personal is free for individuals and small organizations with less than US$200,000 of revenue and funds raised in the last 12 months; above that, a paid plan is needed.
+
+A store's share is usually taken from what is left after refunds and sales tax, so the price on the store page is far from what reaches you, as the sample further down shows.` },
+      { type: 'demo', title: 'From store page to first patch', md: `A release on Steam, as the example: what you do, above the line, and what the store asks for, below it. Other stores have steps of their own.`, demo: 'dg-release-timeline' },
+      { type: 'text', title: 'The release checklist', md: `[The builds lesson's checklist](#/concept/builds) gets a build out of the editor. A release needs more, and the earlier each step starts, the cheaper it is:
+
+1. **The version** in Player settings, shown on the title screen and written into every save and bug report.
+2. **Saves from older versions**: a new version must read the saves of the one before, or convert them, as in [the saving lesson](#/concept/game-state-saving). Never change the Company Name or the Product Name after release: they name the folder the saves live in.
+3. **Player settings**: Company Name, Product Name, Version, Default Icon, and the splash screen, which **Show Splash Screen** and **Show Unity Logo** under **Splash Image** turn off or keep.
+4. **Credits** that name everyone who worked on the game and every asset you did not make, with the notice each licence asks for, and the licence texts that must ship with the game.
+5. **A test on a clean computer**, one that has never had Unity on it, played from the first screen to the last; for a Web build, a fresh browser and the site that will host it.
+6. **The log file**, so that players can attach it to a bug report. A built game writes to it everything that Debug.Log prints, and every error.
+7. **What the store asks for**: an age rating, a privacy policy if the game collects data, and the store page, all further down.
+
+Where a built game writes its log:
+
+| Player | Log file |
+| --- | --- |
+| Windows | \`%USERPROFILE%\\AppData\\LocalLow\\CompanyName\\ProductName\\Player.log\` |
+| macOS | \`~/Library/Logs/Company Name/Product Name/Player.log\` |
+| Linux | \`~/.config/unity3d/CompanyName/ProductName/Player.log\` |
+| Web | the browser's JavaScript console, not a file |` },
+      { type: 'image', title: 'Player settings for a release', src: 'assets/images/unity/publishing-player-settings.png', alt: "The Player page of the Unity Project Settings with Company Name Unity Atlas, Product Name Cave Runner, Version 1.0.0 and a Default Icon showing a runner in the mouth of a cave, above the tabs for each platform.", after: `The top of *Edit > Project Settings > Player*, which every platform shares. Product Name is the game's name in the build; Company Name and Product Name together name the folder for saves and the log; Version is what \`Application.version\` returns, so the title screen and every bug report can show it. The tabs below hold the settings of each platform, such as its own icons, which replace the Default Icon there.` },
+      { type: 'code', title: 'The version, the credits and the log file', lang: 'csharp', run: false, md: `A script for the title screen. It shows the version in a corner, fills a credits panel from a text file in the project, and gives players a button that copies the path of the log file, ready to paste into a bug report. Make Credits.txt in the project, drag it onto the **Credits** field, and set the button's **On Click** to CopyLogPath.`, code: `using TMPro;
+using UnityEngine;
+
+public class ReleaseInfo : MonoBehaviour
+{
+    [SerializeField] TMP_Text versionText;        // a small text in a corner of the title screen
+    [SerializeField] TMP_Text creditsText;        // the text on the credits panel
+    [SerializeField] TextAsset credits;           // Credits.txt: the team, then every asset with its licence
+
+    void Start()
+    {
+        versionText.text = "Version " + Application.version;    // the Version in Player settings
+        creditsText.text = credits.text;
+    }
+
+    // On Click of a "Copy log path" button. The path is empty where the platform writes no log file.
+    public void CopyLogPath()
+    {
+        string path = Application.consoleLogPath;
+        GUIUtility.systemCopyBuffer = path == "" ? "This version writes no log file." : path;
+        Debug.Log("Log path copied: " + path);
+    }
+}`, after: `Application.version returns the **Version** from Player settings, so the number on the title screen always matches the build. A credits file lives in the project like any other asset: Unity imports .txt, .md, .json, .csv and a few more kinds of file as a TextAsset, whose text property holds the whole file. Credits.txt can follow this pattern, with the brackets filled in:
+
+\`\`\`text
+A game by (your names)
+
+Music: "Harbour Lights" by (author), (link to where you found it), CC BY 4.0, shortened to 90 seconds
+Footstep sounds by (author), (link), CC0
+Font: (font name), Copyright (year) (authors), SIL Open Font License 1.1, full text in Licences.txt
+\`\`\`
+
+Each line names what the asset is, who made it, where it came from and its licence, the four facts the next section asks you to record.` },
+      { type: 'text', title: 'Licences for art, music and fonts', md: `Everything in the game that you did not make comes with a **licence**: the terms on which you may use it. "Free" on a download page is not a licence, and a file with no licence stated is not free to use at all. The common ones, checked against their own texts on 8 December 2026:
+
+| Licence | What it lets you do | What you must do |
+| --- | --- | --- |
+| **Asset Store** (Standard Unity Asset Store EULA) | Use the asset built into your games, including games you sell | Ship it only inside a built game, never as its own files, so never in a public repository of the project. Art and sound may go on all of your own computers; editor tools and scripts need a seat for each user, on at most 2 computers |
+| **CC0** | Anything, selling included | Nothing; a credit is welcome but not required |
+| **CC BY** | Anything, selling included | Credit the author, link to the licence and say whether you changed the work |
+| **CC BY-SA** | Anything, selling included | As CC BY, and share what you build from the asset under the same licence |
+| **CC BY-NC** | Use and change it, but not for commercial purposes | As CC BY; a game you sell, or one that earns money in other ways, may not use it |
+| **SIL Open Font License** | Bundle the font in any game, sold or free | Include its copyright notice and the licence text; never sell the font on its own; rename a changed font if its name is reserved |
+| **Royalty-free music** | Use the track without paying for each copy sold | Read its own licence: royalty-free only means no fee per copy, and the licence still sets the limits |
+| **No licence stated** | Nothing: the author keeps every right | Ask for written permission, or leave it out |
+
+Keep a record from the first download: for every asset, the file, its title, the author, where it came from, its licence, and what you changed. Creative Commons suggests crediting with four of those facts, **title, author, source and licence** (TASL for short), and the credits file above is that record, tidied. Authors sometimes change a licence later, so save a copy of the page as it was, or a screenshot, with the record.
+
+Code has licences too. A package or a script from the internet under the MIT licence, for example, asks for its copyright and licence notice to ship with the game.` },
+      { type: 'check', question: { type: 'mcq', q: 'A font you like is under the SIL Open Font License. Can it go into a game you sell, and what must go with it?', options: ['Yes; ship its copyright notice and the licence text with the game, for example beside the credits', 'Yes, and nothing needs to go with it', 'No; the licence forbids games that are sold', 'Only if the font file is also sold on the game\'s store page'], answer: 0, explain: 'The OFL lets you bundle a font with any program, sold or free. The font may not be sold on its own, and its notice and licence text go with it.' } },
+      { type: 'text', title: 'The store page', md: `A store page has a few seconds to tell a stranger what the game is. Its parts, with what Steam asks for as the example (checked on 8 December 2026):
+
+- **Capsule images**: the small pictures that stand for the game in lists and search results, in several sizes. They must read when small: the game's name and one clear image.
+- **Screenshots**: at least five on Steam, 1920 × 1080 or larger, showing only gameplay, not concept art or pictures made for the page.
+- **A trailer** that shows the game being played in its first seconds; Steam recommends that the first trailer on a page be mostly gameplay.
+- **A short description** of one or two sentences that says what the player does, then a longer one below.
+- **Tags** that name the genre and the features, which help players who like such games find it.
+- **A demo**, a free slice of the game. On Steam, an upcoming game can show its demo in one **Steam Next Fest**, a week-long event for upcoming games with playable demos.
+
+**Wishlists** are how a page gathers an audience before release. When the game comes out, Steam emails everyone who wishlisted it, and again when it is discounted by 20% or more, at most once every two weeks. A page must be up as **Coming Soon** for at least two weeks before release, and Valve asks for it to be submitted for review at least 7 business days before it should go live. Putting it up months ahead gives the wishlists time to grow.` },
+      { type: 'text', title: 'Prices, and what reaches the developer', md: `Set one base price in US dollars and let the store suggest the rest: Steam proposes a price in every currency from it, converted by exchange rate, by what money buys in each region, or by a mix of both, and you can change any of them. Regional prices are lower where incomes are lower, so the same game earns less per copy in some countries.
+
+Every store has rules for discounts. Steam's, checked on 8 December 2026:
+
+- a discount between 10% and 95%;
+- a launch discount of at most 40%, lasting 7 to 14 days, set up before release;
+- 30 days between discounts, except during Steam's seasonal sales;
+- no discount for 30 days after a price increase.
+
+Then the money passes through several hands, and each takes a share of what the one before left:
+
+$$ D = P × (1 − r) × (1 − t) × (1 − s) $$
+:::where
+D — what reaches the developer, before income tax
+P — what players paid, after discounts
+r — the share refunded
+t — the share of each payment that is sales tax or VAT, which the store passes on to governments
+s — the store's share
+:::
+
+A publisher's share, if you have one, comes out of D, and income tax out of what is left after that. When a store's share falls in bands as revenue grows, s changes band by band, as in the practice problem.` },
+      { type: 'code', title: 'What 2,000 copies earn', md: `A 10-dollar game's first year on a store: 2,000 copies, most of them sold at a discount. The refund rate, the tax and the store's share are named inputs, and these are an example rather than any store's figures; change them to match your own.`, code: `# A 10-dollar game's first year on a store: what players paid, and what reaches the developer. The shares are named
+# inputs, and these are an example: change them to match your store, your countries and your deal.
+PRICE = 10.00
+SOLD = [(600, 0.20),          # (copies, discount): a launch week at 20% off,
+        (500, 0.00),          # full price,
+        (900, 0.50)]          # and sales at half price
+REFUNDED = 0.05               # share of the money paid back to players
+TAX = 0.10                    # share of each payment that is sales tax or VAT, passed on to governments
+STORE = 0.30                  # the store's share of what is left
+
+def usd(amount):
+    return "$" + format(amount, ",.2f")
+
+copies = sum(n for n, off in SOLD)
+paid = sum(n * PRICE * (1 - off) for n, off in SOLD)
+kept = paid * (1 - REFUNDED)
+net = kept * (1 - TAX)
+developer = net * (1 - STORE)
+
+print(copies, "copies at full price:", usd(copies * PRICE))
+print("players paid:   ", usd(paid))
+print("after refunds:  ", usd(kept))
+print("after tax:      ", usd(net))
+print("after the store:", usd(developer), "or", usd(developer / copies), "a copy")`, after: `Players paid $14,300, not the $20,000 that 2,000 full-price copies would suggest, and $8,558.55 reached the developer: $4.28 of each $10 copy, before income tax. With a publisher who keeps 30% of what the store pays, it would be about $3.00 a copy. Plan with numbers like these, made from your own inputs, before you set a price or sign a deal.`, predict: { type: 'mcq', q: 'Players pay $14,300 for the 2,000 copies. After 5% in refunds, a tenth of each payment in tax and a 30% store share, about how much reaches the developer?', options: ['About $8,600', 'About $10,000', 'About $11,400', 'About $14,300'], answer: 0, explain: 'Each step takes its share of what is left: 14,300 × 0.95 × 0.90 × 0.70 = 8,558.55, about 60% of what players paid.', expect: ['after the store: $8,558.55 or $4.28 a copy'] } },
+      { type: 'chart', title: 'Where the money from 2,000 copies goes', md: `The same sales, step by step: what is left after each hand takes its share.`, chart: { kind: 'bar', x: ['At full price', 'After discounts', 'After refunds', 'After tax', 'After the store'], series: [{ name: 'Dollars left', y: [20000, 14300, 13585, 12226.5, 8558.55] }], xLabel: 'Step', yLabel: 'Dollars left from 2,000 copies', yMin: 0 }, after: `Discounts and the store's share are the two largest steps here, $5,700 and $3,667.95; refunds and tax are smaller but never zero. Numbers from tools/charts/net_revenue.py.` },
+      { type: 'check', question: { type: 'mcq', q: 'A store keeps 30% of a game\'s first $10 million and 25% of everything above. What does it keep of $10,000,100?', options: ['$3,000,025', '$2,500,025', '$3,000,030', '$2,500,000'], answer: 0, explain: '30% of the first $10 million is $3,000,000, and 25% of the last $100 is $25. The lower share applies only to the revenue above the limit.' } },
+      { type: 'text', title: 'Age ratings and privacy', md: `Most stores need an **age rating** before a game can go on sale. **IARC**, the International Age Rating Coalition, rates a game for many stores at once from one free questionnaire about its content: violence, language, gambling, purchases inside the game, and whether players can talk to each other. Each region's rating board applies its own rules to the answers, such as the ESRB in North America and PEGI in most of Europe. The stores that use it include Google Play, the Microsoft, Nintendo and PlayStation stores, and the Epic Games Store; Apple asks its own questions in App Store Connect. Answer for the whole game, chat and updates included.
+
+A game that collects anything about its players needs a **privacy policy**: analytics such as [the playtesting lesson's](#/concept/playtesting-telemetry) events, crash reports, accounts or advertising all count. The policy says what is collected, why, who else receives it, and how a player can have it deleted. Apple asks every app for a link to its privacy policy, both in App Store Connect and inside the app. Privacy laws protect players where they live, such as the GDPR for players in the European Union, so they apply to a small developer on another continent too, and games made for children face stricter rules still.` },
+      { type: 'text', title: 'After launch', md: `Release day starts the next part of the work:
+
+- **Patches** fix what players find. Raise the version as in [the builds lesson](#/concept/builds), test each patch over saves made by the version before it, and write short patch notes that say what changed.
+- **Bug reports** need one place to go, such as a form or an email address on the store page, and the details from [the bug report section](#/concept/industry-practices): the version, the steps and the log file, which the button above makes easy to find.
+- **Reviews** are read by other buyers. Read them all, answer calmly and only with facts, and fix what many players mention; a patch note that names a fixed complaint shows that someone is listening.
+- **Sales and updates** bring players back. On Steam, each discount of 20% or more emails the wishlisters again, and discounts must be 30 days apart outside the seasonal sales.
+
+Keep the asset record, the credits file and this checklist: the next release reuses all three.` }
+    ],
+    when: `- itch.io for first games, game jams and Web builds; Steam for PC games you sell, with the store page up months ahead; the phone stores for touch games; consoles once a game sells, or with a publisher.
+- Start the asset record and the credits on the day you download the first asset, not the week before release.
+- Work out what a sale pays, with your own numbers, before you set a price or sign with a publisher.`,
+    pitfalls: `- Using assets marked "free" without reading their licences, or NC assets in a game that earns money.
+- Publishing the project's repository with Asset Store assets inside it.
+- A store page that goes up a week before release, with screenshots of menus instead of play.
+- Planning income as the price times the copies, without discounts, refunds, tax and the store's share.
+- A patch that cannot read the saves of the version before it.
+- Applying a band's lower share to all the revenue instead of only to the part above its limit.`,
+    takeaways: [
+      'Pick where to release by the game: itch.io for jams and Web games, Steam for PC games you sell, phone stores for touch games, consoles after success or with a publisher.',
+      'Fees and shares change: check them on each store\'s own pages, and date what you write down.',
+      'Every asset you did not make has a licence; keep a record from the first download and credit as each licence asks.',
+      'In the lesson\'s example, $4.28 of a $10 copy reached the developer after discounts, refunds, tax and a 30% store share.',
+      'After launch, keep saves working across patches and make bug reports easy, with the version and the log file.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'Your first game is a small Web game made for a game jam. Where is the usual first place to release it?', options: ['itch.io', 'A console store', 'The App Store', 'A publisher'], answer: 0, explain: 'itch.io costs nothing to upload, plays Web builds in the browser and hosts many game jams.' },
+      { type: 'tf', q: 'A sound effect under CC BY-NC can be used in a game you sell.', answer: false, explain: 'NC means NonCommercial: no use mainly meant for commercial advantage or money. A game you sell is commercial; look for CC0 or CC BY instead.' },
+      { type: 'mcq', q: 'A music track in your game is under CC BY 4.0. What must the credits give?', options: ['The title, the author, where it came from and the licence, and whether you changed it', 'Nothing: CC BY allows any use', 'Only the words Creative Commons', 'The price you paid for it'], answer: 0, explain: 'CC BY asks for credit, a link to the licence and a note of any changes; title, author, source and licence cover all of it.' },
+      { type: 'fill', q: 'A store keeps 30% of the first $10 million of a game\'s revenue and 25% of the rest. How many million dollars of a $12 million revenue reach the developer?', answer: ['8.5', '8.5 million', '$8.5 million', '8500000', '8,500,000', '$8,500,000'], explain: '7 of the first 10 million, plus 75% of the other 2 million, which is 1.5: 8.5 million. One 25% share for everything would wrongly give 9.' },
+      { type: 'multi', q: 'Which of these belong on a release checklist? Select all that apply.', options: ['The version in Player settings, shown on the title screen', 'Credits with the notice of every third-party asset', 'A test on a computer that has never had Unity', 'Development Build ticked, so that players can use the Profiler'], answer: [0, 1, 2], explain: 'The version, the credits and a clean test belong in every release. Development builds are for profiling on your own machines, not for players.' },
+      { type: 'order', q: 'Put the steps of a release on Steam in order.', items: ['Pay the Steam Direct fee and fill in the tax and bank forms', 'Put the store page up as Coming Soon', 'Show a demo in Steam Next Fest', 'Release, and everyone who wishlisted gets an email', 'Ship the first patch'], explain: 'The fee creates the game on Steam, the page gathers wishlists, a festival brings players to the demo, the release emails the wishlisters, and the first patch fixes what they find.' }
+    ],
+    problems: [
+      {
+        id: 'net-revenue',
+        title: 'What Reaches the Developer',
+        difficulty: 'medium',
+        prompt: `Some stores lower their share as a game's revenue grows, in **bands**, like income tax brackets: each band's share applies only to the revenue inside that band. \`tiers\` lists the bands as \`(limit, share)\` pairs, from the lowest limit up, and the last limit is \`None\`, which means no limit. For example, \`[(10_000_000, 0.30), (50_000_000, 0.25), (None, 0.20)]\` keeps 30% of the first $10 million, 25% of the revenue between $10 million and $50 million, and 20% of everything above.
+
+Write \`net_revenue(paid, refunded, tax, tiers)\`:
+
+- \`paid\` is what players paid in total, in dollars;
+- \`refunded\` is the share of it paid back to players;
+- \`tax\` is the share of what is left that goes to sales tax or VAT;
+- the store's bands apply to the revenue left after refunds and tax.
+
+Return what reaches the developer, rounded with \`round(amount, 2)\`.
+
+Example: \`net_revenue(14300, 0.05, 0.10, [(None, 0.30)])\` returns \`8558.55\`.`,
+        starter: `def net_revenue(paid, refunded, tax, tiers):
+    revenue = paid * (1 - refunded) * (1 - tax)
+    for limit, share in tiers:
+        if limit is None or revenue <= limit:
+            return round(revenue * (1 - share), 2)    # one share for all of it: the share of the band where it ends`,
+        solution: `def net_revenue(paid, refunded, tax, tiers):
+    revenue = paid * (1 - refunded) * (1 - tax)
+    store, lower = 0.0, 0.0
+    for limit, share in tiers:
+        top = revenue if limit is None else min(revenue, limit)
+        if top > lower:
+            store += (top - lower) * share
+        if limit is None or revenue <= limit:
+            break
+        lower = limit
+    return round(revenue - store, 2)`,
+        hints: ['Work out the revenue first: what players paid, less the refunds, less the tax.', 'Walk the bands from the lowest, remembering where the current band starts. A band\'s share applies to the part of the revenue between that start and the band\'s limit; stop at the band where the revenue ends.'],
+        explain: `Bands work like income tax brackets: crossing a limit lowers the share only of the revenue above it. With one share for everything, as in the starter, a game at exactly $10,000,000 would receive $7,000,000 and a game at $10,000,001 would receive $7,500,000.75, half a million dollars more for one more dollar of sales. The order of refunds and tax makes no difference, since each takes a share of what is left. Google Play's fee, for one, is lower on a developer's first $1 million each year; put in the shares from your own store's page, dated, and the same function tells you what a year of sales will pay.`,
+        tests: [
+          { call: 'net_revenue(14300, 0.05, 0.10, [(None, 0.30)])', expect: '8558.55' },
+          { call: 'net_revenue(1000, 0, 0, [(10_000_000, 0.30), (50_000_000, 0.25), (None, 0.20)])', expect: '700.0' },
+          { call: 'net_revenue(12_000_000, 0, 0, [(10_000_000, 0.30), (50_000_000, 0.25), (None, 0.20)])', expect: '8500000.0' },
+          { name: 'all three bands', call: 'net_revenue(60_000_000, 0, 0, [(10_000_000, 0.30), (50_000_000, 0.25), (None, 0.20)])', expect: '45000000.0', hidden: true },
+          { name: 'refunds and tax come off before the bands', call: 'net_revenue(2_500_000, 0.04, 0.12, [(1_000_000, 0.10), (None, 0.20)])', expect: '1789600.0', hidden: true },
+          { name: 'exactly at a limit', call: 'net_revenue(10_000_000, 0, 0, [(10_000_000, 0.30), (50_000_000, 0.25), (None, 0.20)])', expect: '7000000.0', hidden: true },
+          { name: 'nothing sold', call: 'net_revenue(0, 0.05, 0.10, [(10_000_000, 0.30), (None, 0.20)])', expect: '0.0', hidden: true },
+          { name: 'everything refunded', call: 'net_revenue(5000, 1.0, 0.10, [(None, 0.30)])', expect: '0.0', hidden: true },
+          { name: 'a store that keeps nothing', call: 'net_revenue(500, 0, 0, [(None, 0.0)])', expect: '500.0', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Payments and open revenue sharing (itch.io)', url: 'https://itch.io/docs/creators/payments' },
+      { title: 'Uploading HTML5 games (itch.io)', url: 'https://itch.io/docs/creators/html5' },
+      { title: 'Steam Direct (Steamworks)', url: 'https://partner.steamgames.com/steamdirect' },
+      { title: 'Coming Soon pages (Steamworks documentation)', url: 'https://partner.steamgames.com/doc/store/coming_soon' },
+      { title: 'Discounting (Steamworks documentation)', url: 'https://partner.steamgames.com/doc/marketing/discounts' },
+      { title: 'Wishlists (Steamworks documentation)', url: 'https://partner.steamgames.com/doc/marketing/wishlist' },
+      { title: 'Steam refunds (Valve)', url: 'https://store.steampowered.com/steam_refunds/' },
+      { title: 'App Store Small Business Program (Apple)', url: 'https://developer.apple.com/app-store/small-business-program/' },
+      { title: 'Service fees (Play Console Help)', url: 'https://support.google.com/googleplay/android-developer/answer/112622' },
+      { title: 'Content ratings (Play Console Help)', url: 'https://support.google.com/googleplay/android-developer/answer/9859655' },
+      { title: 'International Age Rating Coalition (IARC)', url: 'https://www.globalratings.com/' },
+      { title: 'Recommended practices for attribution (Creative Commons)', url: 'https://wiki.creativecommons.org/wiki/Recommended_practices_for_attribution' },
+      { title: 'OFL FAQ (SIL Open Font License)', url: 'https://openfontlicense.org/ofl-faq/' },
+      { title: 'Asset Store Terms of Service and EULA (Unity)', url: 'https://unity.com/legal/as-terms' },
+      { title: 'Log files (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/log-files.html' },
+      { title: 'Application.consoleLogPath (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Application-consoleLogPath.html' }
+    ]
+  },
+  // =====================================================================================
+  {
     id: 'capstone-platformer',
     branch: 'ship',
     title: 'Capstone: A 2D Platformer',

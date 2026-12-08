@@ -1866,6 +1866,308 @@ Example: \`resume_times([250, 0, 250], 100)\` returns \`[300, 400, 700]\`: the f
       { title: 'Awaitable (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Awaitable.html' },
       { title: 'Introduction to asynchronous programming with Awaitable (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/async-awaitable-introduction.html' }
     ]
+  },
+
+  // =====================================================================================
+  {
+    id: 'code-architecture',
+    branch: 'csharp',
+    title: 'How Scripts Find Each Other',
+    short: 'Script architecture',
+    level: 2,
+    minutes: 50,
+    prereqs: ['cs-events', 'scriptable-objects', 'scenes'],
+    softPrereqs: ['cs-inheritance-interfaces'],
+    tags: ['architecture', 'references', 'dependencies', 'SerializeField', 'GetComponent', 'FindAnyObjectByType', 'FindWithTag', 'FindFirstObjectByType', 'singleton', 'Instance', 'DontDestroyOnLoad', 'static', 'events', 'UnityEvent', 'event channel', 'ScriptableObject', 'runtime set', 'service locator', 'dependency injection', 'bootstrap scene', 'additive scenes', 'RuntimeInitializeOnLoadMethod', 'Enter Play Mode Settings', 'domain reload', 'Awake', 'OnEnable', 'Start', 'DefaultExecutionOrder', 'Script Execution Order', 'circular dependency', 'manager'],
+    summary: 'Every script that uses another one needs a way to reach it. There are eight common ways, from a reference dragged in the Inspector to an event that nobody has to find, and each fits a different distance between the scripts. Managers that live for the whole game need a safe singleton or a bootstrap scene, and the order in which they start matters as soon as one of them reads another in Awake.',
+    why: `A first game holds a dozen scripts that find each other however works. By the time it holds a hundred, every find, every static Instance and every reference dragged in the Inspector is a thread that can break: a scene that will not start on its own, a manager that is missing on one run and fine on the next, a test that cannot run without the whole game. Choosing on purpose how scripts reach each other keeps a growing game easy to change.`,
+    objectives: [
+      'Pick between Inspector references, GetComponent, a find at the start, a singleton, events, ScriptableObject event channels, a service locator and dependency injection for a given pair of scripts',
+      'Write a singleton that refuses duplicates, survives scene loads and resets its statics when domain reload is off, and choose where long-lived managers live',
+      'Work out a start-up order from which managers need which, and recognise a circle of needs that no execution order can fix'
+    ],
+    sections: [
+      { type: 'text', title: 'Near or far: who needs whom', md: `Almost every script uses another one: the health bar reads the player's health, an enemy asks where the player is, the pause menu tells the game manager to pause. How a script reaches the other one depends mostly on how far apart they are:
+
+- **On the same GameObject**, such as a movement script and its Rigidbody.
+- **In the same scene or prefab**, such as a door and the switch that opens it.
+- **In different scenes, or alive for the whole game**, such as an audio manager that every level uses.
+
+The further apart, the more the choice matters. A reference that is easy to set between two components of one object cannot be dragged from one scene to another, and a global that is handy for one manager becomes a tangle when every script reaches for every other one.` },
+      { type: 'demo', title: 'Eight ways to reach a script', demo: 'dg-script-links' },
+      { type: 'text', title: 'Eight ways, and when to pick each', md: `Every common way for one script to reach another, from the nearest to the most general:
+
+| Way | How | Pick it when |
+| --- | --- | --- |
+| **A reference in the Inspector** | a \`[SerializeField]\` field, filled by dragging | both objects are in the same scene or prefab: the default choice |
+| **GetComponent, cached** | \`GetComponent<Rigidbody>()\` once in Awake, kept in a field | the other component is on the same GameObject |
+| **A find at the start** | \`FindAnyObjectByType<T>()\` or \`GameObject.FindWithTag("Player")\` once, in Start | the other object is created while the game runs, or lives in another scene; never in Update, because it searches every object |
+| **A singleton** | a static \`Instance\` set by the one copy of a manager | one manager for the whole game, used from many places, such as audio or saves |
+| **C# events and UnityEvents** | the sender raises an event and listeners subscribe | the sender should not know who reacts: the player dies, and the HUD, the music and the camera each react |
+| **A ScriptableObject event channel** | an event kept in an asset, raised and heard by scripts that reference the asset | sender and listeners live in different scenes or prefabs, and the wiring should show in the Inspector |
+| **A service locator** | a central list of services, looked up by type | many scripts need a service, and tests should be able to put a stand-in in its place |
+| **Dependency injection** | a framework hands every object what it needs | large projects and teams; Unity has none built in, and packages such as VContainer and Extenject provide one |
+
+Unity 6.4 marks \`FindFirstObjectByType\` as obsolete, because the order it relied on is going away: use \`FindAnyObjectByType\` when any one copy will do, which is nearly always. For the same reason, \`FindObjectsByType\` with a sort mode is obsolete; its versions without one stay.
+
+A ScriptableObject can also hold a **runtime set**: a list that every enemy adds itself to in OnEnable and removes itself from in OnDisable, so a wave spawner or a minimap reads the list instead of searching the scene.` },
+      { type: 'text', title: 'Singletons done safely', md: `A **singleton** is a class with exactly one live copy, reachable from anywhere through a static field. It is the quickest way to reach a manager, and the most overused: every script that calls \`AudioManager.Instance\` depends on it, and a scene cannot run without it. Keep singletons for the few managers that truly exist once, and follow three rules:
+
+- **Refuse duplicates.** Loading a scene that also contains the manager creates a second copy. The newcomer sees that \`Instance\` is already set and destroys itself.
+- **Survive scene loads when needed.** \`DontDestroyOnLoad(gameObject)\` moves the manager into a scene of its own that is never unloaded. It works only on a root GameObject, not on a child.
+- **Reset statics when domain reload is off.** Under *Edit > Project Settings > Editor*, the **Enter Play Mode Settings** can skip reloading the scripts (Reload Scene only, or Do not reload Domain or Scene), so Play mode starts much faster. Static fields then keep their values from the last run: \`Instance\` still points at a destroyed manager, and static events still call last run's listeners. A static method marked \`[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]\` runs before the first scene in every run and can set them back.
+
+[The game state lesson](#/concept/game-state-saving) builds its game manager this way.` },
+      { type: 'code', title: 'A singleton that is safe', lang: 'csharp', run: false, md: `An audio manager for the whole game. The attribute at the top makes its Awake run before ordinary scripts, so it is ready when they look for it.`, code: `// AudioManager.cs: one copy for the whole game, reachable as AudioManager.Instance
+using UnityEngine;
+
+[DefaultExecutionOrder(-100)]                         // its Awake runs before ordinary scripts
+public class AudioManager : MonoBehaviour
+{
+    public static AudioManager Instance { get; private set; }
+
+    [SerializeField] AudioSource musicSource;
+
+    void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);                      // a second copy from another scene: keep the first
+            return;
+        }
+        Instance = this;
+        DontDestroyOnLoad(gameObject);                // stays when the next scene loads
+    }
+
+    void OnDestroy()
+    {
+        if (Instance == this) Instance = null;        // nobody reaches a destroyed manager
+    }
+
+    // Runs before the first scene in every Play mode run, even when domain reload is off
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void ResetStatics() => Instance = null;
+
+    public void PlayMusic(AudioClip clip)
+    {
+        if (musicSource.clip == clip) return;         // already playing: do not restart it
+        musicSource.clip = clip;
+        musicSource.Play();
+    }
+}` },
+      { type: 'text', title: 'Event channels in assets', md: `A C# event, as in [the events lesson](#/concept/cs-events), needs each listener to find the sender before it can subscribe. A **ScriptableObject event channel** keeps the event in an asset instead, as in [the ScriptableObjects lesson](#/concept/scriptable-objects). The sender and the listeners each reference the same asset in the Inspector, and none of them needs to know that the others exist. The player in the level scene raises PlayerDied; the game-over screen in the UI scene and the music in the bootstrap scene listen. Point a field at another asset, and the wiring changes with no new code.
+
+The price: the links live in Inspector fields, so following them means clicking through objects, and an asset keeps its subscribers until they unsubscribe, so OnEnable and OnDisable must always come in pairs. Unity's free e-book on modular game architecture with ScriptableObjects describes the pattern in detail.` },
+      { type: 'code', title: 'An event channel and its listener', lang: 'csharp', run: false, md: `Three files. Create the asset with *Assets > Create > Events > Void Event Channel*, name it PlayerDied, and drag it into both scripts' fields.`, code: `// VoidEventChannel.cs: an event that lives in an asset
+using System;
+using UnityEngine;
+
+[CreateAssetMenu(menuName = "Events/Void Event Channel")]
+public class VoidEventChannel : ScriptableObject
+{
+    public event Action Raised;
+    public void Raise() => Raised?.Invoke();
+}
+
+// PlayerDeath.cs: on the player, in the level scene
+using UnityEngine;
+
+public class PlayerDeath : MonoBehaviour
+{
+    [SerializeField] VoidEventChannel playerDied;     // the PlayerDied asset
+
+    public void Die()
+    {
+        playerDied.Raise();                           // whoever listens reacts; the player knows none of them
+        gameObject.SetActive(false);
+    }
+}
+
+// GameOverScreen.cs: on an active object in the UI scene; the panel is a child, hidden at the start
+using UnityEngine;
+
+public class GameOverScreen : MonoBehaviour
+{
+    [SerializeField] VoidEventChannel playerDied;     // the same asset
+    [SerializeField] GameObject panel;
+
+    void OnEnable() => playerDied.Raised += Show;
+    void OnDisable() => playerDied.Raised -= Show;    // always in pairs
+    void Show() => panel.SetActive(true);
+}` },
+      { type: 'text', title: 'A service locator, and dependency injection', md: `A **service locator** is one static class that holds the game's services by type: the audio, the saves, the input. Scripts ask it for what they need, such as \`Services.Get<IAudio>()\`, instead of naming a concrete manager. Its strength is the interface, as in [the interfaces lesson](#/concept/cs-inheritance-interfaces): a test registers a silent stand-in for IAudio, and the code under test never knows, which [the testing lesson](#/concept/unity-tests) puts to use. Its weakness is a singleton's: a script's needs are hidden in its code, so nothing in the Inspector shows that an enemy needs the audio service until the game runs without one.
+
+**Dependency injection** goes a step further: a framework builds each object and hands it what it needs, usually through a constructor or a method, so the needs are written in one place and checked at start-up. Unity has no injection framework built in, and MonoBehaviours, which Unity creates itself, need the framework's own way of injecting. Packages such as VContainer and Extenject provide it. They pay off in large projects with many programmers, and add more structure than a small game needs.` },
+      { type: 'code', title: 'A bootstrap that registers services', lang: 'csharp', run: false, md: `The bootstrap is the only object in the first scene of the build list. It registers the services, then loads the main menu; AudioService is a MonoBehaviour of yours that implements IAudio.`, code: `// Services.cs: a small service locator
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+public static class Services
+{
+    static readonly Dictionary<Type, object> registered = new Dictionary<Type, object>();
+
+    public static void Register<T>(T service) where T : class => registered[typeof(T)] = service;
+
+    public static T Get<T>() where T : class
+    {
+        if (registered.TryGetValue(typeof(T), out object service)) return (T)service;
+        throw new InvalidOperationException(typeof(T).Name + " is not registered: was the bootstrap scene loaded?");
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    static void Clear() => registered.Clear();         // a fresh list in every Play mode run
+}
+
+// IAudio.cs: what the game needs from audio, not how it is done
+public interface IAudio
+{
+    void PlaySound(string name);
+}
+
+// Bootstrap.cs: in the first scene of the build list
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+[DefaultExecutionOrder(-1000)]
+public class Bootstrap : MonoBehaviour
+{
+    [SerializeField] AudioService audioService;       // implements IAudio, on a child of this object
+
+    void Awake()
+    {
+        DontDestroyOnLoad(gameObject);                // the services outlive every scene
+        Services.Register<IAudio>(audioService);
+        SceneManager.LoadScene("MainMenu");
+    }
+}` },
+      { type: 'image', title: 'The bootstrap in Play mode', src: 'assets/images/unity/code-architecture-bootstrap-play-mode.png', alt: "The Unity editor in Play mode: the Hierarchy shows two scenes, MainMenu and DontDestroyOnLoad, the second holding Bootstrap and its child Audio, and the Inspector shows the Bootstrap component with its Audio Service field set to Audio.", after: `The scripts above in a scene of their own, called Bootstrap, after Play was pressed in it (in a build it is the first scene in the build list). Awake moved Bootstrap and its child Audio, which holds an Audio Source and the AudioService, into the DontDestroyOnLoad scene, registered the service, and loaded MainMenu, which replaced the bootstrap scene. The Inspector shows the field that links the two objects. [Debug Updater] comes from the Universal Render Pipeline's debugging tools, not from the game.` },
+      { type: 'text', title: 'Where managers live', md: `Managers that live for the whole game need a home that every scene can count on. The common ways, with when to pick each:
+
+- **A bootstrap scene first.** The first scene in the build list holds the managers, keeps them with DontDestroyOnLoad, and loads the first real scene. Pick it for most games. Its catch: pressing Play in a level scene in the editor skips it, so the managers are missing; start from the bootstrap scene, or add one of the ways below for testing.
+- **Additive scenes.** A Managers scene stays loaded, and levels are loaded and unloaded additively beside it, as in [the scenes lesson](#/concept/scenes). Pick it when the UI or the lighting should also live in scenes of their own.
+- **A prefab created before the first scene.** A static method marked \`[RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]\` loads a Managers prefab from a Resources folder, creates it with Instantiate and keeps it with DontDestroyOnLoad. It works in whichever scene you press Play, which makes testing easy; the catch is that every scene gets the managers, test scenes included.
+- **A copy in every scene**, kept single by the duplicate check. Each scene can be played alone, which suits small games, but every new scene must remember to include it.` },
+      { type: 'text', title: 'The start-up order', md: `Unity calls Awake and then OnEnable on each object as it loads, and every Start only after every Awake in the scene has run, as [the lifecycle lesson](#/concept/monobehaviour-lifecycle) shows. Between two scripts it promises no order: two managers may run their Awake either way round, and a script's OnEnable can run before another script's Awake. The ways to make start-up safe, from the best:
+
+1. **Need nothing from others in Awake or OnEnable.** Set up the script's own fields in Awake, and read other scripts in Start, when every Awake has run. This alone fixes most start-up bugs.
+2. **Give the order explicitly**, when one manager's Awake really needs another: \`[DefaultExecutionOrder(-100)]\` on the class, or a place in the list under *Edit > Project Settings > Script Execution Order*. Lower numbers run earlier.
+3. **Start in rounds.** With several managers, list which needs which, and give each round its own value: first the managers that need nothing, then those that need only the first round, and so on.
+
+Rounds fail in one case: a circle. If the save system needs the UI to show a saving icon, the UI needs the audio, and the audio needs the save system for its volume, no order starts any of them, because each waits for another. No setting fixes that. The design has to change, usually so that one of them stops calling the other at start-up and listens to an event instead.` },
+      { type: 'code', title: 'Starting managers in rounds', md: `Five managers, and the managers each one reads in its own Awake. The sample groups them into rounds and gives each round a DefaultExecutionOrder value, then tries again after the save system starts to need the UI.`, code: `needs = {                   # each manager, and the managers it reads in its own Awake
+    "GameManager": ["SaveSystem", "UIManager"],
+    "UIManager": ["InputReader", "AudioManager"],
+    "AudioManager": ["SaveSystem"],
+    "SaveSystem": [],
+    "InputReader": [],
+}
+
+def rounds(needs):
+    started, result = set(), []
+    while len(started) < len(needs):
+        ready = sorted(m for m in needs if m not in started and all(n in started for n in needs[m]))
+        if not ready:
+            return result, sorted(m for m in needs if m not in started)   # they wait for each other
+        result.append(ready)
+        started.update(ready)
+    return result, []
+
+def show(needs):
+    order, stuck = rounds(needs)
+    for i, group in enumerate(order):
+        print(f"[DefaultExecutionOrder({-100 + 10 * i})] on {', '.join(group)}")
+    print("never ready:", ", ".join(stuck) if stuck else "none")
+
+show(needs)
+print()
+needs["SaveSystem"] = ["UIManager"]          # the save system now shows a saving icon
+show(needs)`, after: `The first plan starts in four rounds, and the numbers go straight into the attributes. The second has a circle: the save system waits for the UI, the UI for the audio, and the audio for the save system. Only the input reader, which needs nothing, can start, and the game manager is stuck as well, because it waits for two managers in the circle. The fix is in the design: the save system raises a Saving event, and the UI listens and shows its icon. Now the UI needs the save system and not the other way round, and the circle is gone.`, predict: { type: 'mcq', q: 'Once the save system also needs the UI, which managers can still start?', options: ['Only InputReader', 'All five, in a different order', 'None of them', 'InputReader and SaveSystem'], answer: 0, explain: 'SaveSystem, UIManager and AudioManager each wait for another of the three, and GameManager waits for two of them. InputReader needs nothing, so it still starts in the first round.', expect: ['never ready: AudioManager, GameManager, SaveSystem, UIManager'] } },
+      { type: 'image', title: 'The rounds in the Script Execution Order settings', src: 'assets/images/unity/code-architecture-execution-order.png', alt: "The Script Execution Order page of the Project Settings, listing InputReader and SaveSystem at -100, AudioManager at -90, UIManager at -80 and GameManager at -70 above the Default Time bar, among entries that came with Unity packages.", after: `The rounds of the sample's first plan, set in *Edit > Project Settings > Script Execution Order* instead of with attributes: the + button adds a script, its number places it, and Apply saves the list. The other entries came with Unity's packages: the EventSystem, TextMeshPro, the Input System's PlayerInput and Cinemachine. Two scripts with the same number, such as InputReader and SaveSystem, still run in no promised order, which is why one round only holds managers that need nothing from each other.` },
+      { type: 'demo', title: 'Step through the rounds', demo: 'walk-startup-order' },
+      { type: 'check', question: { type: 'tf', q: 'With the right DefaultExecutionOrder values, there is always an order in which each manager\'s Awake runs after the managers it needs.', answer: false, explain: 'Not when the needs form a circle: each manager in it waits for another one in it. Only a change in the design, such as an event instead of a call, breaks the circle.' } }
+    ],
+    when: `- Drag references in the Inspector whenever both objects are in one scene or prefab, and cache GetComponent in Awake for components on the same object.
+- Find an object once, at the start, only when it is created while the game runs or lives in another scene: FindAnyObjectByType or FindWithTag, never in Update.
+- Use a singleton for the few managers that exist once for the whole game, with a duplicate check, DontDestroyOnLoad and statics reset for runs without domain reload.
+- Raise an event when the sender should not know who reacts, and put it in a ScriptableObject channel when sender and listeners live in different scenes.
+- Reach services through a locator, or a dependency-injection package, when tests need stand-ins or a large team needs the needs written down.
+- Keep long-lived managers in a bootstrap scene, beside additive scenes, or in a prefab created before the first scene, and read other scripts in Start rather than Awake.`,
+    pitfalls: `- A find in Update: a search through every object in the scene, in every frame.
+- Reading another manager in Awake or OnEnable, which works on some runs and not others, because the order between scripts is not fixed.
+- A singleton with no duplicate check, so loading a scene makes a second copy, or DontDestroyOnLoad on a child object, which does nothing.
+- Statics and static events that keep last run's values when domain reload is off: a destroyed Instance, or listeners called twice.
+- Subscribing in OnEnable without unsubscribing in OnDisable, which leaves an event channel asset calling destroyed objects.
+- FindFirstObjectByType, and FindObjectsByType with a sort mode, which Unity 6.4 marks as obsolete.
+- A circle of managers that each need another at start-up, which no execution order can fix.`,
+    takeaways: [
+      'Pick the way by distance: Inspector references and cached GetComponent nearby, finds and singletons for what is far, events when the sender should not know who listens.',
+      'A safe singleton refuses duplicates, survives scene loads with DontDestroyOnLoad, and resets its statics when domain reload is off.',
+      'ScriptableObject event channels connect scripts in different scenes through an asset that both reference.',
+      'A service locator or dependency injection lets tests swap in stand-ins, at the cost of more structure.',
+      'Read other scripts in Start; when an Awake must, order the managers in rounds with DefaultExecutionOrder, and break circles with events.'
+    ],
+    quiz: [
+      { type: 'mcq', q: 'A movement script needs the Rigidbody on its own GameObject. What is the usual way to reach it?', options: ['GetComponent<Rigidbody>() once in Awake, kept in a field', 'FindAnyObjectByType<Rigidbody>() in Update', 'A singleton on the Rigidbody', 'A ScriptableObject event channel'], answer: 0, explain: 'The component is on the same object, so GetComponent finds it directly, and caching it in Awake avoids looking it up every frame. A find would search the whole scene and could return another object\'s Rigidbody.' },
+      { type: 'mcq', q: 'The player in the level scene dies, and a game-over screen in a separate UI scene must appear. Which way connects them without either one finding the other?', options: ['A ScriptableObject event channel that both reference', 'Dragging the screen onto the player in the Inspector', 'GetComponent on the player', 'DefaultExecutionOrder on the screen'], answer: 0, explain: 'A reference cannot be dragged from one scene to another, but an asset can be referenced from both. The player raises the channel and the screen listens, and neither knows the other.' },
+      { type: 'mcq', q: 'An AudioManager with DontDestroyOnLoad sits in every level scene, and its Awake sets Instance = this with no duplicate check. What happens when the second level loads?', options: ['Two AudioManagers exist, and Instance now points at the new one', 'Unity refuses to load the scene', 'Unity ignores the new copy by itself', 'Unity destroys the first copy'], answer: 0, explain: 'DontDestroyOnLoad keeps the first copy, and the new scene brings its own. Without a check the second Awake overwrites Instance, and both copies play music. The check destroys the newcomer.' },
+      { type: 'fill', q: 'Managers A, B, C and D: B needs A, C needs A, and D needs B and C. Started in rounds, how many rounds does it take?', answer: ['3', 'three'], display: '3', explain: 'Round 1: A, which needs nothing. Round 2: B and C, which need only A. Round 3: D.' },
+      { type: 'mcq', q: 'Domain reload is off in the Enter Play Mode settings. What happens to a static Instance field when Play mode starts again?', options: ['It keeps last run\'s value, a destroyed object, unless code resets it', 'Unity sets it to null by itself', 'It is saved to disk and loaded again', 'Static fields cannot be used in that mode'], answer: 0, explain: 'Without a domain reload, static fields keep their values between runs. A method marked [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] resets them before the first scene loads.' },
+      { type: 'tf', q: 'FindAnyObjectByType is a good way for an enemy to reach the player in every Update.', answer: false, explain: 'It searches every loaded object, in every frame. Find the player once in Start, or get the reference from the spawner, and keep it in a field.' }
+    ],
+    problems: [
+      {
+        id: 'start-order',
+        title: 'An Order for the Managers',
+        difficulty: 'medium',
+        prompt: `Write \`start_order(needs)\`. \`needs\` is a dictionary from each manager's name to the list of managers that must be set up before it.
+
+Return a list of every manager, in an order where each one comes after all the managers it needs. When several managers are ready at once, take the one that comes first in alphabetical order, then look again. If some managers can never start, because they wait for each other in a circle, return \`None\`.
+
+Example: \`start_order({"Game": ["Save", "UI"], "UI": ["Audio"], "Audio": [], "Save": []})\` returns \`['Audio', 'Save', 'UI', 'Game']\`: Audio and Save are ready first, Audio comes first in the alphabet, and UI is ready once Audio has started.`,
+        starter: `def start_order(needs):
+    order = []
+    for name in sorted(needs):
+        for other in needs[name]:         # puts a manager's needs just before it,
+            if other not in order:        # but not the needs of those needs
+                order.append(other)
+        if name not in order:
+            order.append(name)
+    return order`,
+        solution: `def start_order(needs):
+    order, started = [], set()
+    while len(order) < len(needs):
+        ready = [m for m in sorted(needs) if m not in started and all(n in started for n in needs[m])]
+        if not ready:
+            return None                   # the rest wait for each other
+        order.append(ready[0])
+        started.add(ready[0])
+    return order`,
+        hints: ['Keep a set of the managers started so far. A manager is ready when it has not started and every manager it needs has.', 'Take only the first ready manager in alphabetical order, add it, and look again: starting it may make others ready.', 'If no manager is ready while some are left, they are waiting for each other: return None.'],
+        explain: `This is the rounds of the lesson, taken one manager at a time, and it is known as a topological sort, an order of a graph's nodes in which every node comes after the nodes it depends on. Looking again after each manager matters: starting one can make others ready, and the alphabetical rule makes the answer the same on every run, which a test needs. When no manager is ready but some are left, the ones left all wait on each other or on a manager that does, which is the circle no execution order can fix.`,
+        tests: [
+          { call: 'start_order({"Game": ["Save", "UI"], "UI": ["Audio"], "Audio": [], "Save": []})', expect: "['Audio', 'Save', 'UI', 'Game']" },
+          { call: 'start_order({"A": ["B"], "B": ["A"]})', expect: 'None' },
+          { call: 'start_order({"Input": [], "Audio": []})', expect: "['Audio', 'Input']" },
+          { name: 'a chain', call: 'start_order({"D": ["C"], "C": ["B"], "B": ["A"], "A": []})', expect: "['A', 'B', 'C', 'D']", hidden: true },
+          { name: 'alphabetical among the ready ones only', call: 'start_order({"Zeta": [], "Alpha": ["Zeta"], "Beta": []})', expect: "['Beta', 'Zeta', 'Alpha']", hidden: true },
+          { name: 'a circle behind a chain', call: 'start_order({"Game": ["Save"], "Save": ["UI"], "UI": ["Audio"], "Audio": ["Save"], "Input": []})', expect: 'None', hidden: true },
+          { name: 'the managers of the lesson', call: 'start_order({"GameManager": ["SaveSystem", "UIManager"], "UIManager": ["InputReader", "AudioManager"], "AudioManager": ["SaveSystem"], "SaveSystem": [], "InputReader": []})', expect: "['InputReader', 'SaveSystem', 'AudioManager', 'UIManager', 'GameManager']", hidden: true },
+          { name: 'no managers', call: 'start_order({})', expect: '[]', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Object.FindAnyObjectByType (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Object.FindAnyObjectByType.html' },
+      { title: 'GameObject.FindWithTag (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/GameObject.FindWithTag.html' },
+      { title: 'Object.DontDestroyOnLoad (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Object.DontDestroyOnLoad.html' },
+      { title: 'RuntimeInitializeOnLoadMethodAttribute (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/RuntimeInitializeOnLoadMethodAttribute.html' },
+      { title: 'Enter Play mode with domain reload disabled (Unity manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/domain-reloading.html' },
+      { title: 'Configure Play mode settings (Unity manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/configurable-enter-play-mode.html' },
+      { title: 'DefaultExecutionOrder (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/DefaultExecutionOrder.html' },
+      { title: 'Script Execution Order settings (Unity manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/class-MonoManager.html' },
+      { title: 'Create modular game architecture in Unity with ScriptableObjects (Unity e-book)', url: 'https://unity.com/resources/create-modular-game-architecture-with-scriptable-objects-ebook' }
+    ]
   }
   ]);
 })(typeof globalThis !== 'undefined' ? globalThis : window);

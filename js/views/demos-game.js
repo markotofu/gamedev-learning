@@ -4,7 +4,9 @@
  * jump buffering on a ledge, a follow camera with a dead zone, a difficulty curve of time to kill over 30 levels, and
  * seek and arrive steering, A* on a grid the learner can edit, diffuse and specular light on a sphere, a particle
  * emitter with its count of particles alive, exposure and tonemapping on seven lamps, a cave grown by a cellular
- * automaton with its unreachable pockets, a shared camera that frames two players until it splits the screen, and an on-screen stick dragged with a finger or the mouse. They use the canvas helpers that js/views/demos.js exports as MLA.demoKit. Each canvas
+ * automaton with its unreachable pockets, a shared camera that frames two players until it splits the screen, an on-screen stick dragged with a finger or the mouse, and
+ * the cells a unit can reach with its move points on a square or hexagonal grid, and a Timeline whose playhead is dragged
+ * across three tracks and a signal. They use the canvas helpers that js/views/demos.js exports as MLA.demoKit. Each canvas
  * carries its own text alternative (aria-label), and every control is a labelled slider, checkbox or button, so the
  * demos work from the keyboard. */
 (function (global) {
@@ -1654,6 +1656,228 @@
         <label>Then moved up <b>{{ moveY }} units</b><input type="range" min="-150" max="150" step="5" v-model.number="moveY" @input="touching = true"></label>
       </div>
       <p class="small muted mt">Drag on the left of the picture with a finger or the mouse, or use the sliders. The blue knob is where the stick is drawn, the amber circle is the thumb, and the cross is where the thumb landed. Inside the red circle Move reads nothing; past the green one it reads full strength. With Relative Position the value starts at 0 wherever the thumb lands on the knob; with Exact Position and a static origin, landing off the centre already moves the character; with a dynamic origin the stick starts wherever the thumb lands inside the larger area. Units are those of a Canvas Scaler matched to 1080 units of height, so the same stick is a few millimetres on a phone and more than twice that on a tablet.</p>
+    </div>`
+  };
+
+  // 23 ---------- Move points on a square or hexagonal grid, with walls and mud the learner can paint ----------
+  const GR = { rows: 9, cols: 16, hero: [4, 5], hex: 17.5, W: 560, H: 300 };
+  function grMap() {                                    // a wall to the right of the unit and a pond of mud to its left
+    const t = {};
+    for (let r = 1; r <= 5; r++) t[r + ',8'] = 'wall';
+    for (let r = 3; r <= 6; r++) for (let c = 2; c <= 3; c++) t[r + ',' + c] = 'mud';
+    return t;
+  }
+  function grNeighbours(r, c, shape) {                  // hexagons point top, with every odd row shifted right by half a cell
+    if (shape === 'hex') { const d = r % 2 ? 0 : -1; return [[r, c - 1], [r, c + 1], [r - 1, c + d], [r - 1, c + d + 1], [r + 1, c + d], [r + 1, c + d + 1]]; }
+    const out = [[r - 1, c], [r + 1, c], [r, c - 1], [r, c + 1]];
+    if (shape === 'eight') out.push([r - 1, c - 1], [r - 1, c + 1], [r + 1, c - 1], [r + 1, c + 1]);
+    return out;
+  }
+  function grReach(terrain, shape, points, mudCost) {   // the cheapest cost of every cell in reach; looks again from any cell that gets cheaper
+    const best = new Map([[GR.hero.join(','), 0]]), waiting = [GR.hero];
+    while (waiting.length) {
+      const [r, c] = waiting.shift(), here = best.get(r + ',' + c);
+      for (const [nr, nc] of grNeighbours(r, c, shape)) {
+        const k = nr + ',' + nc;
+        if (nr < 0 || nr >= GR.rows || nc < 0 || nc >= GR.cols || terrain[k] === 'wall') continue;
+        const cost = here + (terrain[k] === 'mud' ? mudCost : 1);
+        if (cost <= points && cost < (best.has(k) ? best.get(k) : Infinity)) { best.set(k, cost); waiting.push([nr, nc]); }
+      }
+    }
+    return best;
+  }
+  function grCenter(r, c, shape) {                      // the centre of a cell in canvas pixels
+    if (shape !== 'hex') return [55 + 30 * c, 30 + 30 * r];
+    const s = GR.hex, w = Math.sqrt(3) * s;
+    return [30 + w / 2 + c * w + (r % 2 ? w / 2 : 0), 27 + s + 1.5 * s * r];
+  }
+  C['demo-grid-range'] = {
+    mixins: [redrawOnChange, kbCursor],
+    data() { return { terrain: grMap(), shape: 'four', points: 5, mudCost: 3 }; },
+    computed: {
+      best() { return grReach(this.terrain, this.shape, this.points, this.mudCost); },
+      count() { return this.best.size; },
+      label() {
+        const kinds = Object.values(this.terrain), walls = kinds.filter(t => t === 'wall').length, mud = kinds.filter(t => t === 'mud').length;
+        return 'A grid of ' + GR.cols + ' by ' + GR.rows + ' cells, ' + { four: 'squares with 4 directions', eight: 'squares with 8 directions', hex: 'hexagons' }[this.shape] + ', with ' + walls + ' wall cells and ' + mud + ' mud cells. The unit in row ' + GR.hero[0] + ', column ' + GR.hero[1] + ' has ' + this.points + ' move points and mud costs ' + this.mudCost +
+          ', so ' + this.count + ' cells are in reach, counting its own, each marked with the points it takes. Arrow keys move a cross-hair over the grid; Enter turns open ground into mud, mud into a wall and a wall back into open ground.';
+      }
+    },
+    mounted() { this._T = { inv: (px, py) => [px, py] }; },
+    methods: {
+      cellAt(px, py) {                                  // the cell whose centre is nearest, if the point is inside it
+        let found = null, near = this.shape === 'hex' ? GR.hex : 21.3;
+        for (let r = 0; r < GR.rows; r++) for (let c = 0; c < GR.cols; c++) {
+          const [x, y] = grCenter(r, c, this.shape), d = Math.hypot(px - x, py - y);
+          if (d < near) { near = d; found = [r, c]; }
+        }
+        if (found && this.shape !== 'hex') { const [x, y] = grCenter(found[0], found[1], this.shape); if (Math.abs(px - x) > 15 || Math.abs(py - y) > 15) return null; }
+        return found;
+      },
+      kbDescribe(px, py) {
+        const cell = this.cellAt(px, py);
+        if (!cell) return 'Cross-hair outside the grid.';
+        const k = cell.join(','), t = this.terrain[k];
+        if (k === GR.hero.join(',')) return 'Row ' + cell[0] + ', column ' + cell[1] + ': the unit.';
+        return 'Row ' + cell[0] + ', column ' + cell[1] + ': ' + (t === 'wall' ? 'a wall' : (t === 'mud' ? 'mud' : 'open ground') + (this.best.has(k) ? ', in reach for ' + this.best.get(k) + ' points' : ', out of reach')) + '.';
+      },
+      toggleAt(px, py) {
+        const cell = this.cellAt(px, py);
+        if (!cell) return '';
+        const k = cell.join(',');
+        if (k === GR.hero.join(',')) return 'The unit stands there.';
+        const was = this.terrain[k], next = !was ? 'mud' : was === 'mud' ? 'wall' : null;   // open, then mud, then a wall
+        if (next) this.terrain[k] = next; else delete this.terrain[k];
+        return 'Row ' + cell[0] + ', column ' + cell[1] + ' is now ' + (next === 'wall' ? 'a wall' : next === 'mud' ? 'mud' : 'open ground') + ': ' + this.count + ' cells in reach.';
+      },
+      click(e) { const [px, py] = canvasPoint(this.$refs.cv, e, GR.W, GR.H); this.said = this.toggleAt(px, py); },
+      reset() { this.terrain = grMap(); },
+      clear() { this.terrain = {}; },
+      draw() {
+        const cv = this.$refs.cv; if (!cv) return;
+        const ctx = setup(cv, GR.W, GR.H), P = palette(), best = this.best, hex = this.shape === 'hex', s = GR.hex;
+        for (let r = 0; r < GR.rows; r++) for (let c = 0; c < GR.cols; c++) {
+          const k = r + ',' + c, [x, y] = grCenter(r, c, this.shape), t = this.terrain[k];
+          ctx.beginPath();
+          if (hex) for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + i * Math.PI / 3, vx = x + (s - 0.8) * Math.cos(a), vy = y + (s - 0.8) * Math.sin(a); if (i) ctx.lineTo(vx, vy); else ctx.moveTo(vx, vy); }
+          else ctx.rect(x - 14.5, y - 14.5, 29, 29);
+          ctx.closePath();
+          ctx.fillStyle = t === 'wall' ? P.text : t === 'mud' ? P.amber : P.panel;
+          ctx.globalAlpha = t === 'wall' ? 0.75 : t === 'mud' ? 0.45 : 1;
+          ctx.fill();
+          if (best.has(k)) { ctx.fillStyle = P.accent; ctx.globalAlpha = 0.3; ctx.fill(); }
+          ctx.globalAlpha = 0.7; ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.stroke();
+          ctx.globalAlpha = 1;
+          if (best.has(k) && best.get(k) > 0) tag(ctx, P, String(best.get(k)), x, y + 1, P.text, 'center', 11);
+        }
+        const [hx, hy] = grCenter(GR.hero[0], GR.hero[1], this.shape);
+        dot(ctx, hx, hy, 9, P.green, P.text);
+        this.kbDraw(ctx, P);
+      }
+    },
+    template: `
+    <div class="card demo-card">
+      <div class="small muted">{{ count }} cells in reach with {{ points }} move points, counting the unit's own · mud costs {{ mudCost }} {{ mudCost === 1 ? 'point' : 'points' }}</div>
+      <canvas ref="cv" class="demo-canvas clickable" tabindex="0" role="application" :aria-label="label" @click="click" @keydown="kbKey($event, 560, 300, toggleAt)" @blur="kbBlur"></canvas>
+      <p class="sr-only" aria-live="polite">{{ said }}</p>
+      <div class="demo-controls">
+        <label>Grid <select v-model="shape"><option value="four">Square, 4 directions</option><option value="eight">Square, 8 directions</option><option value="hex">Hexagons, point top</option></select></label>
+        <label>Move points <b>{{ points }}</b><input type="range" min="1" max="10" step="1" v-model.number="points"></label>
+        <label>Mud costs <b>{{ mudCost }}</b><input type="range" min="1" max="5" step="1" v-model.number="mudCost"></label>
+      </div>
+      <div class="btn-row"><button class="btn sm ghost" @click="reset">Back to the first map</button><button class="btn sm ghost" @click="clear">Clear the map</button></div>
+      <p class="small muted mt">Blue cells are in reach, each with the move points it takes to get there; amber cells are mud and dark cells are walls. With 4 directions the range is a diamond; with 8 it is a square, since a diagonal step costs the same as a straight one here; on hexagons it is nearly round. Many games with 8 directions make every second diagonal step cost 2, which rounds the square off. Raise the cost of the mud until the unit stops crossing it, or close the ways round the wall.</p>
+    </div>`
+  };
+
+  // 24 ---------- A Timeline with three tracks and a signal: drag the playhead, or play it ----------
+  const TS = { dur: 8, signal: 5.5, x0: 132, x1: 544, W: 560, H: 250 };
+  const tsX = t => TS.x0 + t / TS.dur * (TS.x1 - TS.x0);
+  const tsSmooth = p => { p = Math.min(1, Math.max(0, p)); return 3 * p * p - 2 * p * p * p; };   // Timeline's default blend curve
+  function tsState(t) {                                 // what each track does at time t; a clip plays from its start up to its end
+    if (t >= TS.dur) return { walk: 0, wave: 0, banner: false, music: 0, ended: true };
+    const blend = tsSmooth(t - 4);                      // walk (0 to 5 s) and wave (4 to 8 s) overlap from 4 to 5 s
+    return { walk: t < 5 ? 1 - blend : 0, wave: t >= 4 ? blend : 0, banner: t >= 6, music: t >= 1 ? tsSmooth((t - 1) / 2) : 0, ended: false };
+  }
+  C['demo-timeline-scrub'] = {
+    mixins: [redrawOnChange],
+    data() { return { t: 4.25, fired: false, raf: 0, dragging: false }; },
+    computed: {
+      st() { return tsState(this.t); },
+      hero() {
+        const s = this.st, parts = [];
+        if (s.walk > 0 || (this.t < 5 && !s.ended)) parts.push('walk ' + s.walk.toFixed(2));
+        if (this.t >= 4 && !s.ended) parts.push('wave ' + s.wave.toFixed(2));
+        return parts.join(', ');
+      },
+      signalText() { return this.fired ? 'OpenGate emitted at 5.50 s' : this.t >= TS.signal ? 'OpenGate skipped: scrubbing fires no signals' : 'OpenGate not reached yet'; },
+      readout() {
+        if (this.st.ended) return this.t.toFixed(2) + ' s: the end. With Wrap Mode None the director stops here and raises stopped · ' + this.signalText;
+        return this.t.toFixed(2) + ' s · Hero: ' + this.hero + ' · Banner: ' + (this.st.banner ? 'shown' : 'hidden') + ' · Music: volume ' + this.st.music.toFixed(2) + ' · ' + this.signalText;
+      },
+      label() {
+        return 'An eight-second Timeline with three tracks and a marker. The Animation track bound to the Hero plays walk from 0 to 5 seconds and wave from 4 to 8, blending from 4 to 5; the Activation track shows the Banner from 6 to 8; the Audio track plays the music from 1 to 8, easing in over 2 seconds; an OpenGate signal sits at 5.5 seconds. ' + this.readout + '.';
+      }
+    },
+    watch: { t(v) { if (v < TS.signal) this.fired = false; } },   // a signal is ready again once time moves back before it
+    beforeUnmount() { this.stop(); },
+    methods: {
+      toggle() {
+        if (this.raf) { this.stop(); return; }
+        if (this.t >= TS.dur) this.t = 0;
+        let last = performance.now();
+        const step = now => {
+          const prev = this.t, next = Math.min(TS.dur, prev + (now - last) / 1000);
+          last = now;
+          if (prev < TS.signal && next >= TS.signal) this.fired = true;   // playback passed the marker: the signal fires
+          this.t = next;
+          this.raf = next < TS.dur ? requestAnimationFrame(step) : 0;
+        };
+        this.raf = requestAnimationFrame(step);
+      },
+      stop() { if (this.raf) cancelAnimationFrame(this.raf); this.raf = 0; },
+      restart() { this.stop(); this.t = 0; },
+      scrubTo(e) {
+        const [px] = canvasPoint(this.$refs.cv, e, TS.W, TS.H);
+        this.t = Math.round(Math.min(TS.dur, Math.max(0, (px - TS.x0) / (TS.x1 - TS.x0) * TS.dur)) * 20) / 20;
+      },
+      down(e) { this.stop(); this.dragging = true; if (e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId); this.scrubTo(e); },
+      move(e) { if (this.dragging) this.scrubTo(e); },
+      up() { this.dragging = false; },
+      draw() {
+        const cv = this.$refs.cv; if (!cv) return;
+        const ctx = setup(cv, TS.W, TS.H), P = palette();
+        // the time ruler
+        ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(TS.x0, 26.5); ctx.lineTo(TS.x1, 26.5); ctx.stroke();
+        for (let s = 0; s <= TS.dur; s++) {
+          ctx.beginPath(); ctx.moveTo(tsX(s) + 0.5, 20); ctx.lineTo(tsX(s) + 0.5, 27); ctx.stroke();
+          tag(ctx, P, s + ' s', tsX(s), 12, P.muted, 'center', 11);
+        }
+        // the rows: markers, then three tracks
+        const rows = [['Markers', '', 32, 22], ['Animation', 'Hero', 62, 50], ['Activation', 'Banner', 122, 50], ['Audio', 'Music', 182, 50]];
+        for (const [kind, bound, y, h] of rows) {
+          ctx.fillStyle = P.panel; ctx.fillRect(TS.x0, y, TS.x1 - TS.x0, h);
+          tag(ctx, P, kind, 10, y + (bound ? 18 : h / 2), P.text, 'left', 12);
+          if (bound) tag(ctx, P, 'bound to ' + bound, 10, y + 35, P.muted, 'left', 11);
+        }
+        const clip = (a, b, y, h, color, text, textAt) => {
+          ctx.globalAlpha = 0.28; ctx.fillStyle = color; ctx.fillRect(tsX(a), y + 4, tsX(b) - tsX(a), h - 8); ctx.globalAlpha = 1;
+          ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.strokeRect(tsX(a) + 0.5, y + 4.5, tsX(b) - tsX(a) - 1, h - 9);
+          tag(ctx, P, text, tsX(textAt) + 6, y + 15, P.text, 'left', 12);
+        };
+        const weightCurve = (a, b, y, h, color, rising) => {          // a clip's weight from 0 (bottom) to 1 (top) across a blend
+          ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath();
+          for (let i = 0; i <= 40; i++) { const p = i / 40, w = rising ? tsSmooth(p) : 1 - tsSmooth(p), x = tsX(a + (b - a) * p), yy = y + h - 6 - w * (h - 12); if (i) ctx.lineTo(x, yy); else ctx.moveTo(x, yy); }
+          ctx.stroke();
+        };
+        clip(0, 5, 62, 50, P.accent, 'walk', 0);
+        clip(4, 8, 62, 50, P.purple, 'wave', 5);
+        weightCurve(4, 5, 62, 50, P.accent, false);
+        weightCurve(4, 5, 62, 50, P.purple, true);
+        clip(6, 8, 122, 50, P.green, 'Active', 6);
+        clip(1, 8, 182, 50, P.amber, 'theme', 3);
+        weightCurve(1, 3, 182, 50, P.amber, true);
+        // the OpenGate signal emitter, a marker at 5.5 s
+        const mx = tsX(TS.signal), my = 43;
+        ctx.fillStyle = this.fired ? P.red : P.panel; ctx.strokeStyle = P.red; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(mx, my - 8); ctx.lineTo(mx + 7, my); ctx.lineTo(mx, my + 8); ctx.lineTo(mx - 7, my); ctx.closePath(); ctx.fill(); ctx.stroke();
+        tag(ctx, P, 'OpenGate', mx - 12, my, P.text, 'right', 11);
+        // the playhead
+        const px = tsX(this.t);
+        ctx.strokeStyle = P.text; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, 22); ctx.lineTo(px, 236); ctx.stroke();
+        ctx.fillStyle = P.text; ctx.beginPath(); ctx.moveTo(px - 6, 18); ctx.lineTo(px + 6, 18); ctx.lineTo(px, 27); ctx.closePath(); ctx.fill();
+        tag(ctx, P, this.t.toFixed(2) + ' s', Math.min(TS.x1 - 24, Math.max(TS.x0 + 24, px)), 244, P.text, 'center', 11);
+      }
+    },
+    template: `
+    <div class="card demo-card">
+      <div class="small muted">{{ readout }}</div>
+      <canvas ref="cv" class="demo-canvas draggable" role="img" :aria-label="label" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
+      <div class="demo-controls">
+        <label>Playhead <b>{{ t.toFixed(2) }} s</b><input type="range" min="0" max="8" step="0.05" v-model.number="t" @input="stop"></label>
+      </div>
+      <div class="btn-row"><button class="btn sm ghost" @click="toggle">{{ raf ? 'Pause' : 'Play from here' }}</button><button class="btn sm ghost" @click="restart">Back to the start</button></div>
+      <p class="small muted mt">Drag along the picture or use the slider to scrub, or press Play. The two curves where walk and wave overlap are the weights of the clips: they cross at 0.5 halfway through the blend and change slowly at both ends. The curve at the start of the music is its ease in. A signal fires when playback passes it; scrubbing past it, here or in the Timeline window, fires nothing, and moving back before it makes it ready to fire again.</p>
     </div>`
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

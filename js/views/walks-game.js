@@ -2,8 +2,8 @@
  * runs physics in equal steps however long the frames are, sort and sweep, a broad phase of collision detection, a
  * loop with continue and break, a coroutine that waits across frames, a point carried from local to world space up a
  * chain of parents, a line-of-sight test that ends in a raycast, requests to a game manager that are accepted or
- * refused, one frame of a guard's state machine, A* on a small grid, and a running average of frame times that
- * marks the spikes.
+ * refused, one frame of a guard's state machine, A* on a small grid, a running average of frame times that marks the
+ * spikes, and managers started in rounds from which of them needs which.
  * Every number on screen comes from running the procedure below. Sort and sweep and the frame-time average can also run on the
  * learner's own data (def.data): each row is the centre of a box, or a frame and its time. */
 (function (global) {
@@ -1018,6 +1018,93 @@
         if (upto >= 1) out.push({ k: 'avg', t: 'p', d: line.slice(0, upto + 1).map((v, i) => (i ? 'L' : 'M') + sx(D.X[i]).toFixed(1) + ' ' + sy(v).toFixed(1)).join(' '), cls: 'wp-line' });
         D.X.forEach((x, i) => out.push({ k: 'p' + i, t: 'c', x: sx(x), y: sy(D.Y[i]), r: 3.5, cls: i > cur ? 'wp-faint' : spikes.has(i) ? 'wp-c1' : 'wp-c0' }));
         out.push({ k: 'cur', t: 'c', x: sx(D.X[cur]), y: sy(D.Y[cur]), r: 7, cls: 'wp-hl' });
+        return out;
+      }
+    });
+  })();
+
+  // ---------------------------------------------------------------- managers started in rounds (lesson code-architecture)
+  (function () {
+    const BASE = { GameManager: ['SaveSystem', 'UIManager'], UIManager: ['InputReader', 'AudioManager'], AudioManager: ['SaveSystem'], SaveSystem: [], InputReader: [] };
+    const SETS = { a: BASE, b: Object.assign({}, BASE, { SaveSystem: ['UIManager'] }) };
+    const NAMES = Object.keys(BASE).sort();
+    const orderOf = r => -100 + 10 * r;                     // r counts the rounds from 0
+    const COLS = 4, colX = i => 140 + 40 * i, rowY = j => 44 + 28 * j;
+    W('startup-order', {
+      title: 'Starting managers in rounds',
+      params: [{ key: 'set', label: 'Managers', options: [['a', 'Five managers, no circle'], ['b', 'The save system needs the UI']], value: 'a' }],
+      symbols: [],
+      code: [
+        'def rounds(needs):',
+        '    started, result = set(), []',
+        '    while len(started) < len(needs):',
+        '        ready = sorted(m for m in needs if m not in started',
+        '                       and all(n in started for n in needs[m]))',
+        '        if not ready:',
+        '            return result, "stuck"        # the rest wait for each other',
+        '        result.append(ready)              # one DefaultExecutionOrder value',
+        '        started.update(ready)',
+        '    return result, "all started"'
+      ],
+      nodes: [
+        { id: 'look', label: ['Find the managers whose needs', 'have all started'], why: 'A manager may run its Awake only once every manager it reads there has run its own, so each round takes the managers with nothing left to wait for.' },
+        { id: 'any', label: ['Is any manager ready?'], kind: 'dec', why: 'If none is ready while some are left, the ones left can only be waiting for each other, and no order will ever start them.' },
+        { id: 'round', label: ['Start them together:', 'one DefaultExecutionOrder value'], why: 'Managers in the same round do not need each other, so they can share one value; a lower value runs earlier.' },
+        { id: 'all', label: ['Has every manager started?'], kind: 'dec', why: 'Each round starts at least one more manager, so the rounds end once every manager has a value.' },
+        { id: 'done', label: ['An order exists'], kind: 'end', why: 'Every manager has a round, and every manager it needs has an earlier one: give each round its value, and the start-up is safe on every run.' },
+        { id: 'stuck', label: ['Stuck: a circle of needs'], kind: 'end', why: 'Each manager left waits for another one left. No execution order can fix that; the design has to change, so that one of them stops needing the other at start-up.' }
+      ],
+      edges: [
+        { from: 'look', to: 'any', label: 'check', why: 'The managers found are the candidates for this round.' },
+        { from: 'any', to: 'round', label: 'yes', why: 'At least one manager has nothing left to wait for.' },
+        { from: 'any', to: 'stuck', label: 'no', why: 'Some managers are left, and none of them can start.' },
+        { from: 'round', to: 'all', label: 'then', why: 'With this round started, count what is left.' },
+        { from: 'all', to: 'done', label: 'yes', why: 'Nothing is left to start.' },
+        { from: 'all', to: 'look', label: 'no: next round', why: 'Some managers are still waiting, and the ones just started may be what they waited for.' }
+      ],
+      run(p) {
+        const needs = SETS[p.set] || SETS.a, steps = [], rounds = [], started = new Set();
+        const st = extra => Object.assign({ rounds: rounds.map(g => g.slice()), names: NAMES }, extra || {});
+        for (let r = 0; r < NAMES.length; r++) {
+          const left = NAMES.filter(m => !started.has(m));
+          const ready = left.filter(m => needs[m].every(n => started.has(n)));
+          steps.push({ node: 'look', lines: [4, 5], say: 'Round ' + (r + 1) + ': which of ' + andList(left) + ' have every manager they need started already?', vars: [['started', started.size ? andList([...started].sort()) : 'none']], state: st({ now: r }) });
+          if (!ready.length) {
+            const waits = left.map(m => m + ' waits for ' + andList(needs[m].filter(n => !started.has(n))));
+            const none = { node: 'any', lines: [6], say: 'None of them: ' + waits.join('; ') + '.', state: st({ now: r }) };
+            if (p.set === 'b') none.ask = 'Can any of the managers left start in round ' + (r + 1) + '?';
+            steps.push(none);
+            steps.push({ node: 'stuck', lines: [7], say: plural(left.length, 'manager is', 'managers are') + ' stuck. No execution order breaks a circle of needs: one of them has to stop needing another in its Awake, for example by listening to an event instead of calling it.', state: st({ now: r, stuck: left }) });
+            return steps;
+          }
+          const why = ready.map(m => m + (needs[m].length ? ' needs only ' + andList(needs[m]) + ', already started' : ' needs nothing'));
+          const yes = { node: 'any', lines: [6], say: 'Ready: ' + why.join('; ') + '.', vars: [['ready', andList(ready)]], state: st({ now: r }) };
+          if (p.set === 'a' && r === 2) yes.ask = 'Which manager is ready in round 3?';
+          steps.push(yes);
+          rounds.push(ready);
+          ready.forEach(m => started.add(m));
+          steps.push({ node: 'round', lines: [8, 9], say: 'Start ' + andList(ready) + ' in round ' + (r + 1) + ', with [DefaultExecutionOrder(' + orderOf(r) + ')], so ' + (ready.length === 1 ? 'its' : 'their') + ' Awake runs before any manager of a later round.', voice: 'Start ' + andList(ready) + ' in round ' + (r + 1) + ', with a default execution order of ' + orderOf(r) + ', so ' + (ready.length === 1 ? 'its' : 'their') + ' Awake runs before any manager of a later round.', formula: '[DefaultExecutionOrder(' + orderOf(r) + ')]', plain: true, state: st({ now: r }) });
+          const finished = started.size === NAMES.length;
+          steps.push({ node: 'all', lines: [3], say: started.size + ' of ' + NAMES.length + ' managers have started' + (finished ? ', so the rounds are over.' : ', so there is another round.'), state: st({ now: r }) });
+          if (finished) {
+            steps.push({ node: 'done', lines: [10], say: 'Every manager has started, in ' + rounds.length + ' rounds: ' + rounds.map((g, i) => orderOf(i) + ' for ' + andList(g)).join(', ') + '.', state: st({ now: r, finished: true }) });
+            return steps;
+          }
+        }
+        return steps;
+      },
+      draw(s, kit) {
+        if (!s.names) return [];
+        const out = [], roundOf = {};
+        (s.rounds || []).forEach((g, i) => g.forEach(m => { roundOf[m] = i; }));
+        for (let i = 0; i < COLS; i++) out.push({ k: 'h' + i, t: 't', x: colX(i), y: 24, s: 'round ' + (i + 1), cls: 'wp-tick', a: 'middle' });
+        s.names.forEach((m, j) => {
+          out.push({ k: 'n' + m, t: 't', x: 40, y: rowY(j) + 4, s: m, cls: 'wp-txt' });
+          for (let i = 0; i < COLS; i++) out.push({ k: 'c' + m + i, t: 'r', x: colX(i) - 15, y: rowY(j) - 9, w: 30, h: 18, cls: roundOf[m] === i ? 'wp-cell-on' : 'wp-cell' });
+          if ((s.stuck || []).includes(m)) out.push({ k: 'q' + m, t: 'c', x: 283, y: rowY(j), r: 4, cls: 'wp-q' });
+        });
+        if (s.now != null && s.now < COLS && !s.stuck) out.push({ k: 'now', t: 'r', x: colX(s.now) - 18, y: 32, w: 36, h: 136, cls: 'wp-hl' });
+        out.push({ k: 'st', t: 't', x: 290, y: 178, s: s.stuck ? 'stuck: ' + plural(s.stuck.length, 'manager waits', 'managers wait') : s.finished ? 'every manager has a round' : 'now: round ' + (s.now + 1), cls: 'wp-txt', a: 'end' });
         return out;
       }
     });

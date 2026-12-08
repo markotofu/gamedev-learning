@@ -124,6 +124,21 @@
         explain: "Severity and how many players meet a bug both raise its priority." },
       { type: 'fill', q: "A team's tasks add up to 40 days, and its records show projects take about 25% longer than their estimates. How many days should it plan for?", answer: ["50"],
         explain: "40 × 1.25 = 50 days, or cut a fifth of the scope to keep the 40-day date." }
+    ],
+    'publishing': [
+      { type: 'mcq', q: "Which licence lets you put an asset in a game you sell without crediting anyone?",
+        options: ["CC0", "CC BY", "CC BY-NC", "CC BY-SA"], answer: 0,
+        explain: "CC0 gives up every right. CC BY and CC BY-SA ask for credit, and CC BY-NC forbids commercial use." },
+      { type: 'tf', q: "A font under the SIL Open Font License may be bundled in a game that is sold.", answer: true,
+        explain: "The OFL allows bundling with any program, sold or free; the font may not be sold on its own, and its notice and licence text go with it." },
+      { type: 'mcq', q: "Under Steam's refund rule, which purchase can a player have refunded?",
+        options: ["Bought 10 days ago, played for 90 minutes", "Bought 20 days ago, played for 30 minutes", "Bought 3 days ago, played for 5 hours", "Bought a month ago, never started"], answer: 0,
+        explain: "Steam refunds a game bought within the last two weeks and played for less than two hours." },
+      { type: 'fill', q: "What is the name of the log file that a Windows build writes in AppData/LocalLow/CompanyName/ProductName?", answer: ["Player.log"],
+        explain: "Player.log holds everything Debug.Log printed and every error; Application.consoleLogPath gives its full path." },
+      { type: 'mcq', q: "A store keeps 10% of a developer's first $1 million each year and 20% above it. What does it keep of $1,500,000?",
+        options: ["$200,000", "$300,000", "$150,000", "$250,000"], answer: 0,
+        explain: "10% of the first $1,000,000 is $100,000, and 20% of the other $500,000 is another $100,000." }
     ]
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);
