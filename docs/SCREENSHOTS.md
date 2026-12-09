@@ -78,13 +78,22 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
   `Assets/Editor/Batch17/ShotSetup17.cs`, an assembly of its own so that a mistake there cannot stop ShotCommands,
   with the lessons' scripts in `Assets/Scripts/Batch17` (assembly Lessons.Batch17): Shots17Gym, Bootstrap,
   Assets/Data/Quests, Shots17Hex with Assets/Art/Hex, Shots17Cutscene with Assets/Timeline and the Walk and Wave clips,
-  and Assets/Art/Icon; the menu sorts by text, so *10a* to *18i* sit right after *1 First scene*), and **F7**, which frames the Scene
+  and Assets/Art/Icon; then batch 16's second part, *20a* to *20ae*, in `Assets/Editor/Batch16c/ShotSetup16c.cs`
+  (assembly Shots.Batch16c.Editor, which references Netcode, Unity Transport, Cinemachine and the Multiplayer Center),
+  with the lessons' scripts in `Assets/Scripts/Batch16c` (assembly Lessons.Batch16c, which needs Unity.Netcode.Runtime,
+  Unity.Networking.Transport and Unity.InputSystem): Shots16Character with Assets/Art/UnityCharacter (DefaultMale, its
+  Idle, Walk, Jog and Sprint clips, Hero3D.controller and UpperBody.mask), Shots16Online with
+  Assets/Prefabs/Net Player.prefab, Shots16Cinemachine, Shots16TargetGroup and Shots17Blockout; the menu sorts by text,
+  so *10a* to *18i* sit right after *1 First scene*, and *20a* to *20ae* after *2 Player stats*), and **F7**, which frames the Scene
   view from `shot-view.txt` in the project folder: pivot x, y and z, pitch, yaw and size.
 - **Packages added for batch 6**: 2D Sprite and 2D Tilemap Editor (`com.unity.2d.sprite`, `com.unity.2d.tilemap`), added to
   `Packages/manifest.json` from the editor's built-in copies, so nothing was downloaded. The 3D template already holds
   AI Navigation, which the navmesh lesson needs. For batch 9, *11c* imported TMP Essential Resources into
   `Assets/TextMesh Pro` from the uGUI package already installed (the same import as the TMP Importer's button; no
-  download). The editor bundles Cinemachine 2.10.7 only; Cinemachine 3.1 would be a download.
+  download). The editor bundles Cinemachine 2.10.7, but for Unity 6.4 the Package Manager recommends 3.1.8, which
+  batch 16 installed with the owner's OK. The bundled 2.10.7's Cinemachine Example Scenes sample holds the
+  UnityCharacter (DefaultMale with Idle, Walk, Jog and Sprint clips) that batch 16 copied for the 3D character, so
+  that needed no download.
 - **A builder that does not compile** makes Unity open with an *Enter Safe Mode?* dialog: fix the script, then choose
   *Ignore*. Builders that create assets delete their old ones first, so that they can run again.
 - **Foldouts inside a component** (a Hinge Joint's Spring and Limits) ignored clicks during computer use; the builder
@@ -130,6 +139,41 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
   time format is a per-user Timeline preference (`TimelinePreferences`, kept in the preferences folder), so it stays
   as it is. *18i* changes Company Name and Product Name, and with them the folder where the screenshot project's
   saves and log go. The Web build profile is not pictured again: the builds lesson already shows it.
+- **Batch 16, part two**, taken without computer use, after the owner's OK to install Netcode for GameObjects 2.12.0
+  (the version the 6.4 editor's manifest lists), Multiplayer Play Mode 2.0.2, Cinemachine 3.1.8 and ProBuilder 6.0.9.
+  *20v* asks the Package Manager which version it recommends for this editor: Cinemachine 3.1.8, ProBuilder 6.0.9 and
+  Multiplayer Play Mode 2.0.2, but Netcode for GameObjects 2.13.3, whose changelog (2.13.0 to 2.14.0) renames no
+  Inspector label or API that the pictures and the lesson show. The builder moves DefaultMale's material from the
+  Standard shader to URP Lit.
+  - While Unity is in the background it runs no player loop and repaints few windows. *20w* reloads the Hierarchy and
+    the Animator window after a scene builder. *20z* updates every Target Group (`DoUpdate`) and every Cinemachine
+    Brain (`ManualUpdate`, after `PreviousStateIsValid = false` on each camera, so that damping does not leave a shot
+    half way), then runs one player loop, so that the Game view shows the live shot and Cinemachine's guides.
+  - The Avatar Mask's Humanoid foldout is a SavedBool, whose setter writes EditorPrefs: *20x* sets the value it has
+    already loaded, by reflection, so no preference is written (checked in the registry). Run nothing that rebuilds the
+    Inspector afterwards, *Repaint all views* included: a rebuilt Inspector reads the preference and shows it closed.
+  - The blend tree: *20c* sets the tree's `m_MinThreshold` and `m_MaxThreshold` so that the graph's axis reads 0 to
+    6.66, and *20d* sets the node's Speed slider with the internal `SetInputBlendValue` and opens the tree in the
+    Animator window with `ResetBreadCrumbs`, then `AddBreadCrumb` (without the reset, the breadcrumb doubles).
+  - Netcode for GameObjects 2.12 has no GameObject menu item: a NetworkManager is an empty GameObject with *Add
+    Component > Netcode > Network Manager*, and its Inspector then offers the transports. Its player field is
+    **Default Player Prefab**; the package documentation's *Create Player Prefab* is not in the Inspector. Unity
+    Transport's **Allow Remote Connections?** decides whether a host listens on 127.0.0.1 or 0.0.0.0. The NetworkManager
+    shows a notice about the Multiplayer Tools package: leave its Dismiss button alone. *20n* to *20q* fold and unfold
+    the NetworkManager's and the player prefab's components.
+  - Multiplayer Play Mode: never tick a virtual player, which starts more editor processes. *20i* opens the window,
+    *20r* moves and enlarges it, and *20u* closes the floating windows (Multiplayer Play Mode, Multiplayer Center,
+    Package Manager). The Multiplayer Center (*20h*, then *20s*) keeps its answers in `Assets/UserChoices.choices`, a
+    project file; for the Arcade preset and 4 players it recommends Netcode for GameObjects with Distributed Authority,
+    as the package's own tests expect for 2 to 8 players in a slow game where cheating does not matter. Install Packages stays unpressed.
+  - Unity 6.4 deprecates `FindObjectsByType` with a `FindObjectsSortMode` (warning CS0618); use
+    `FindObjectsByType<T>()`. No lesson uses the old overload.
+  - An earlier 2D shot had left the Scene view in 2D mode with a perspective camera. In 2D mode `LookAt` cannot turn
+    the view, and `SceneView.lastActiveSceneView` stays unset until a Scene view has had the focus, so the framing
+    helper goes through `SceneView.sceneViews`. *20ac* turns 2D mode off and frames the blockout; *20ae* turns 2D mode
+    back on and the camera back to perspective, as it was.
+  - ProBuilder shapes are made with the *GameObject > ProBuilder* menu items, then sized through the shape component's
+    `size` and its internal `UpdateShape`, by reflection, so the builder's assembly needs no ProBuilder reference.
 - **Known noise**: Windows Smart App Control blocks the DLLs that Burst compiles (error code 4551), so the log shows
   *Unexpected error in Burst compilation* and the status bar keeps a Burst progress bar. Crop above the status bar.
   It is a Windows security setting, so it stays as it is.
@@ -209,7 +253,8 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
 | profiling-performance | `profiling-performance-gc-alloc.png` | The Profiler of *15d* after recording, made 1680 x 960 by window handle, the chart/details splitter dragged down: Hierarchy sorted by GC Alloc, opened to ShotGarbage.Update() (0.9 KB in 4 GC.Alloc calls) and BulletPool.Update() (0 B); cropped to the right of the Captures List | Garbage collection | 2026-11-29 |
 | builds | `builds-build-profiles.png` | Build Profiles (*15e*), resized to 1060 x 740 and back: Web active (the last batch build was for the Web), shared Scene List, Platform Settings (Web) | From project to player | 2026-11-29 |
 | unity-tests | `unity-tests-test-runner.png` | The Test Runner (*15f*), resized and back: EditMode after Run All, Alt-click on Tests.dll to open every level, six green tests | Edit Mode tests | 2026-11-29 |
-| cameras-cinemachine | (to take) `cameras-cinemachine-camera.png` | A CinemachineCamera with Position Composer in the Inspector. Needs Cinemachine 3.1, which the editor does not bundle (it bundles 2.10.7): ask the owner before Unity downloads it | Cinemachine 3 | not yet |
+| cameras-cinemachine | `cameras-cinemachine-camera.png` | The Follow Camera of *20k* (Shots16Cinemachine) after *20z*: Cinemachine Camera, Status Live, Tracking Target Hero, Position Composer with Camera Distance 14, Dead Zone 0.2 by 0.15, Damping 0.5, Lookahead 0.3. Inspector only, `-Crop "1468,82,452,930"` | Cinemachine 3 | 2026-12-09 |
+| cameras-cinemachine | `cameras-cinemachine-game-view-guides.png` | The Game view through that camera with Cinemachine's guides (Game View Guides at Interactive): the tracked point, the dead zone and the soft zone. `-Crop "365,124,1100,506"` | Cinemachine 3 | 2026-12-09 |
 | ui-toolkit-menus | `ui-toolkit-menus-ui-builder.png` | The UI Builder with the lesson's Menu.uxml open: #main opened in its Hierarchy, the main menu on the canvas, and the upper spacer selected, with Flex Grow 2 under Inlined Styles > Flex in its Inspector. *16d* opens it on a 512 x 512 canvas (the copy adds `display: flex` to the main screen, which the USS hides). Then, by computer use: the arrow of #main and the first VisualElement in the UI Builder's Hierarchy (a click on the canvas selects #main, because the spacer is 0 px wide), and the Flex foldout. Captured with -Popup, `-Crop "60,100,1300,826"`: the floating window below its title bar | Flexbox: how a column shares its space | 2026-12-04 |
 | items-inventory | `items-inventory-item-asset.png` | The Potion ItemData asset of *16a* in the Inspector: Id potion, Display Name Potion, Icon (a 16 x 16 potion sprite that the builder draws into `Assets/Art/Pixel`), Max Stack 5 | What an item is, and how many you hold | 2026-12-04 |
 | procedural-maps | `procedural-maps-generated-cave.png` | The cave of *16b* (the lesson's CaveGenerator on a Tilemap, seed 3, run by the builder) in the Scene view in 2D mode, in an empty scene without a skybox, and the component in the Inspector with its menu open, Generate last. By computer use, a click on the three dots at the right of the component's header (a right-click on the header opened nothing that time); captured with -Popup, `-Crop "500,136,1420,464"`, then Escape | A cave generator in Unity | 2026-12-04 |
@@ -229,6 +274,18 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
 | turns-grids | `turns-grids-hex-grid.png` | The Grid and Tilemap of *18f*, made with the menu item *GameObject > 2D Object > Tilemap > Hexagonal Point Top* and painted with grass, mud and wall tiles that the builder draws (128 x 148 pixels, 148 to the unit), a red circle for a unit; the Grid selected, tool handles hidden, the Scene view in 2D mode. `-Crop "0,80,1920,550" -MaxWidth 1600` | Grids, and when to pick each | 2026-12-08 |
 | timeline-cutscenes | `timeline-cutscenes-timeline-window.png` | The cutscene of *18g*: Hero with walk (0 to 5 s) and wave (4 to 8 s), Banner active from 6 to 8 s, Music from 1 s with a 2 s ease-in and loop, a Signal Emitter for OpenGate at 5.5 s on the Gate track, whose Signal Receiver calls Gate.Open; then *18h* shows 0 to 8.6 s and puts the playhead at 4.5 s. The Timeline window and the Inspector, `-Crop "366,80,1554,320"` | Tracks, clips and blends | 2026-12-08 |
 | publishing | `publishing-player-settings.png` | Player settings after *18i*: Company Name Unity Atlas, Product Name Cave Runner, Version 1.0.0 and a Default Icon that the builder draws; the Web tab, the project's active platform. The Project Settings window as it opens | The release checklist | 2026-12-08 |
+| character-animation-3d | `character-animation-3d-rig-tab.png` | The Rig tab of DefaultMale's import settings (*20a*): Humanoid, Create From This Model, the tick beside Configure | Humanoid, Generic or Legacy | 2026-12-09 |
+| character-animation-3d | `character-animation-3d-blend-tree-graph.png` | The Animator window inside the Locomotion blend tree of Hero3D.controller (*20c*, *20d*, then *20w*): breadcrumb Base Layer > Locomotion, the Speed slider at 5, Idle_A, Walk, Jog and Sprint, the Layers tab with Upper Body marked M | Blend trees by speed | 2026-12-09 |
+| character-animation-3d | `character-animation-3d-blend-tree-inspector.png` | The same tree in the Inspector: 1D by Speed, thresholds 0, 1.51, 3.64 and 6.66 from Compute Thresholds, the red line at 5 | Blend trees by speed | 2026-12-09 |
+| character-animation-3d | `character-animation-3d-state-multiplier.png` | The Locomotion state (*20e*): Speed 1, Multiplier MotionSpeed with Parameter ticked | Speed from the real velocity | 2026-12-09 |
+| character-animation-3d | `character-animation-3d-avatar-mask.png` | The Upper Body mask (*20b*, then *20x*): legs, root and foot IK red, body, head, arms and hand IK green | Layers and Avatar Masks | 2026-12-09 |
+| online-multiplayer | `online-multiplayer-multiplayer-center.png` | The Multiplayer Center (*20h*, *20s*; `-Popup`): the Arcade, Platformer, Sandbox preset with 4 players, Netcode for GameObjects and Distributed Authority recommended; cropped below the window's title bar | Where the server runs | 2026-12-09 |
+| online-multiplayer | `online-multiplayer-network-manager.png` | The NetworkManager of *20f* (Shots16Online): Tick Rate 30, Default Player Prefab Net Player, the Multiplayer Tools notice, the Start buttons greyed out in Edit mode | Netcode for GameObjects: the pieces | 2026-12-09 |
+| online-multiplayer | `online-multiplayer-unity-transport.png` | Its Unity Transport, the components above it folded: 127.0.0.1, 7777, Allow Remote Connections? unticked | Buttons that start a game | 2026-12-09 |
+| online-multiplayer | `online-multiplayer-network-transform.png` | The Net Player prefab (*20g*, *20p*): Network Transform with Authority Mode Server, Interpolate ticked, Legacy Lerp | A player the server moves | 2026-12-09 |
+| online-multiplayer | `online-multiplayer-play-mode.png` | Multiplayer Play Mode (*20i*, *20r*; `-Popup`): the main editor active, Players 2 to 4 unticked; cropped below the window's title bar | Testing with several players on one computer | 2026-12-09 |
+| local-multiplayer | `local-multiplayer-target-group.png` | *20l* (Shots16TargetGroup), *20aa* (the Group Camera's components folded but Group Framing) and *20z*: two capsules framed by the group camera, the group's size ring, Framing Size 0.8 and Dolly Then Zoom. `-Crop "0,82,1920,550" -MaxWidth 1600` | A camera that frames everyone | 2026-12-09 |
+| level-design | `level-design-probuilder-blockout.png` | *20ab* (Shots17Blockout) and *20ac*: a ProBuilder Cube, Stair, Door and Arch and a 2 m capsule, the Stair selected with its Pro Builder Shape (Stairs, 2 x 2.5 x 4, 6 steps); ground scaled to the horizon, camera and light behind the viewer. `-Crop "0,82,1920,550" -MaxWidth 1600`, then *20ae* | A gym level on the grid | 2026-12-09 |
 
 Each image section needs an `alt` of 20 or more characters that says what the picture shows, and an `after` line that
 says what to notice, for example: `{ type: 'image', title: 'The Inspector of a cube', src: 'assets/images/unity/editor-tour-inspector-cube.png', alt: 'The Inspector of a selected cube, listing its Transform, Mesh Filter, Mesh Renderer and Box Collider components', after: 'Every component is a separate panel that you can fold, reset or remove with its menu.' }`.

@@ -3,7 +3,8 @@
  * loop with continue and break, a coroutine that waits across frames, a point carried from local to world space up a
  * chain of parents, a line-of-sight test that ends in a raycast, requests to a game manager that are accepted or
  * refused, one frame of a guard's state machine, A* on a small grid, a running average of frame times that marks the
- * spikes, and managers started in rounds from which of them needs which.
+ * spikes, managers started in rounds from which of them needs which, and one input predicted by a client and checked
+ * by the server.
  * Every number on screen comes from running the procedure below. Sort and sweep and the frame-time average can also run on the
  * learner's own data (def.data): each row is the centre of a box, or a frame and its time. */
 (function (global) {
@@ -1047,9 +1048,9 @@
         '    return result, "all started"'
       ],
       nodes: [
-        { id: 'look', label: ['Find the managers whose needs', 'have all started'], why: 'A manager may run its Awake only once every manager it reads there has run its own, so each round takes the managers with nothing left to wait for.' },
+        { id: 'look', label: ['Find the managers whose', 'needs have all started'], why: 'A manager may run its Awake only once every manager it reads there has run its own, so each round takes the managers with nothing left to wait for.' },
         { id: 'any', label: ['Is any manager ready?'], kind: 'dec', why: 'If none is ready while some are left, the ones left can only be waiting for each other, and no order will ever start them.' },
-        { id: 'round', label: ['Start them together:', 'one DefaultExecutionOrder value'], why: 'Managers in the same round do not need each other, so they can share one value; a lower value runs earlier.' },
+        { id: 'round', label: ['Start them together, with', 'one DefaultExecutionOrder'], why: 'Managers in the same round do not need each other, so they can share one value; a lower value runs earlier.' },
         { id: 'all', label: ['Has every manager started?'], kind: 'dec', why: 'Each round starts at least one more manager, so the rounds end once every manager has a value.' },
         { id: 'done', label: ['An order exists'], kind: 'end', why: 'Every manager has a round, and every manager it needs has an earlier one: give each round its value, and the start-up is safe on every run.' },
         { id: 'stuck', label: ['Stuck: a circle of needs'], kind: 'end', why: 'Each manager left waits for another one left. No execution order can fix that; the design has to change, so that one of them stops needing the other at start-up.' }
@@ -1105,6 +1106,127 @@
         });
         if (s.now != null && s.now < COLS && !s.stuck) out.push({ k: 'now', t: 'r', x: colX(s.now) - 18, y: 32, w: 36, h: 136, cls: 'wp-hl' });
         out.push({ k: 'st', t: 't', x: 290, y: 178, s: s.stuck ? 'stuck: ' + plural(s.stuck.length, 'manager waits', 'managers wait') : s.finished ? 'every manager has a round' : 'now: round ' + (s.now + 1), cls: 'wp-txt', a: 'end' });
+        return out;
+      }
+    });
+  })();
+
+  // ---------------------------------------------------------------- one input, predicted and checked by the server (lesson online-multiplayer)
+  (function () {
+    const TICK = 50, STEP = 0.25;                       // ms per tick, 20 a second; metres one tick of input moves the player at 5 m/s
+    const m2 = v => f(v) + ' m';
+    W('prediction', {
+      title: 'Client-side prediction: one input, from the press to the server\'s answer',
+      params: [
+        { key: 'rtt', label: 'Round trip', options: [[100, '100 ms there and back'], [200, '200 ms there and back']], value: 100 },
+        { key: 'hit', label: 'On the server', options: [['none', 'Nothing gets in the way'], ['stun', 'A hit stuns the player for 100 ms']], value: 'none' }
+      ],
+      symbols: [['←', 'replace the value on the left with the value on the right']],
+      code: [
+        'predicted = simulate(predicted, move)      # move at once, without waiting',
+        'pending.append((tick, move))               # keep the input, numbered',
+        'send_to_server(tick, move)                 # half a round trip on the way',
+        '# server: real = simulate(real, move), then send back (tick, real)',
+        'acked, state = receive_from_server()       # the truth for an older tick',
+        'pending = [p for p in pending if p[0] > acked]',
+        'for old_tick, old_move in pending:         # replay what the server has not seen',
+        '    state = simulate(state, old_move)',
+        'error = predicted - state                  # 0 when the guess was right',
+        'predicted = state                          # the drawn player closes the error'
+      ],
+      nodes: [
+        { id: 'press', label: ['The player presses right', 'on tick 0'], why: 'The client reads the input once per tick. Here it runs 20 ticks a second, one every 50 ms.' },
+        { id: 'predict', label: ['Move the player at once,', 'keep the input as pending'], why: 'Waiting for the server would add a whole round trip to every press. The client runs the same movement code as the server, so its guess is usually right.' },
+        { id: 'send', label: ['Send the input', 'to the server'], why: 'The input travels with its tick number, so that the server\'s answer can say which inputs it has seen. The client does not wait for the answer.' },
+        { id: 'server', label: ['The server applies it', 'to the real player'], why: 'The server has the authority: its copy of the player is the real one, and it may know things the client has not seen yet, such as a hit.' },
+        { id: 'reply', label: ['The state for tick 0', 'comes back'], why: 'The answer is already old when it arrives: it says where the player was at tick 0, not where the player is now.' },
+        { id: 'rewind', label: ['Go back to that state,', 'replay the pending inputs'], why: 'The inputs pressed since tick 0 have not reached the server yet, so the client applies them again on top of the server\'s state, with the same movement code.' },
+        { id: 'match', label: ['Same as the', 'prediction?'], kind: 'dec', why: 'If the server saw what the client saw, the replay lands exactly where the prediction did.' },
+        { id: 'keep', label: ['Nothing to correct'], kind: 'end', why: 'The player saw their character move the moment they pressed, and never noticed the round trip.' },
+        { id: 'smooth', label: ['Correct the player,', 'smoothed over a few frames'], why: 'The simulation takes the corrected position at once, but the drawn character closes the gap over a few frames, so the correction looks like a slide instead of a jump.' },
+        { id: 'done', label: ['Predict on from the', 'corrected position'], kind: 'end', why: 'The next inputs are predicted from the corrected state, so the client and the server agree again.' }
+      ],
+      edges: [
+        { from: 'press', to: 'predict', label: 'at once', why: 'The client acts on the input in the same tick.' },
+        { from: 'predict', to: 'send', label: 'then', why: 'The input is sent with its tick number.' },
+        { from: 'send', to: 'server', label: 'half a round trip', why: 'The input crosses the network to the server.' },
+        { from: 'server', to: 'reply', label: 'half a round trip', why: 'The server\'s state crosses the network back to the client.' },
+        { from: 'reply', to: 'rewind', label: 'check', why: 'The client checks its guess against the server\'s account.' },
+        { from: 'rewind', to: 'match', label: 'compare', why: 'The replayed position is set against the predicted one.' },
+        { from: 'match', to: 'keep', label: 'yes', why: 'The prediction was right.' },
+        { from: 'match', to: 'smooth', label: 'no', why: 'The server knew something the client did not, so the prediction was wrong.' },
+        { from: 'smooth', to: 'done', label: 'then', why: 'The correction is complete.' }
+      ],
+      run(p) {
+        const rtt = Number(p.rtt) || 100, half = rtt / 2, R = rtt / TICK, stun = p.hit === 'stun', steps = [];
+        const predicted = (R + 1) * STEP;               // inputs 0 to R, by the time the answer arrives
+        const real0 = stun ? 0 : STEP;                  // the server's player after input 0
+        const replays = stun ? R - 1 : R;               // the stun swallows input 1 in the replay too
+        const replayed = real0 + replays * STEP, err = predicted - replayed;
+        const st = (phase) => ({ rtt, half, R, stun, phase, predicted, real0, replayed });
+        steps.push({ node: 'press', lines: [1], say: 'At 0 ms the player presses right and holds it. The client runs 20 ticks a second, one every 50 ms, and this is tick 0.', vars: [['tick', 0]], state: st(0) });
+        steps.push({ node: 'predict', lines: [1, 2], say: 'The client does not wait: it moves its own player 0.25 m at once, as far as one tick of input goes at 5 m/s, and keeps input 0 in its list of pending inputs.',
+          formula: 'predicted ← 0 + 0.25 = 0.25', vars: [['predicted', m2(STEP)], ['pending', 'input 0']], state: st(1) });
+        steps.push({ node: 'send', lines: [3], say: 'Input 0 leaves for the server and arrives ' + half + ' ms later, half of the ' + rtt + ' ms round trip. Meanwhile the client predicts each new tick the same way, and sends that input too.',
+          vars: [['one way', half + ' ms']], state: st(2) });
+        steps.push(stun
+          ? { node: 'server', lines: [4], say: 'At ' + half + ' ms the server applies input 0. But on the server an enemy hit the player at 0 ms and stunned them for 100 ms, until tick 2, and the client has not drawn that hit yet. The real player stays at 0 m.',
+            formula: 'real ← 0, stunned until tick 2', vars: [['real', m2(0)]], state: st(3) }
+          : { node: 'server', lines: [4], say: 'At ' + half + ' ms the server applies input 0 to the real player, which moves 0.25 m, as the client predicted.',
+            formula: 'real ← 0 + 0.25 = 0.25', vars: [['real', m2(STEP)]], state: st(3) });
+        steps.push({ node: 'reply', lines: [5], say: 'The server sends back its state for tick 0, which arrives at ' + rtt + ' ms, a whole round trip after the press. By then the client has also pressed ticks 1 to ' + R + ', and shows the player at ' + m2(predicted) + '.',
+          formula: 'predicted = ' + (R + 1) + ' × 0.25 = ' + f(predicted), vars: [['predicted', m2(predicted)], ['pending', 'inputs 0 to ' + R]],
+          ask: 'Inputs 1 to ' + R + ' are still pending. Where does replaying them on top of the server\'s state put the player?', state: st(4) });
+        steps.push({ node: 'rewind', lines: [6, 7, 8], say: stun
+          ? 'The client takes the server\'s state for tick 0: 0 m, stunned until tick 2. It drops input 0, which the server has seen, and replays inputs 1 to ' + R + '. The stun swallows input 1, as it will on the server, so only ' + plural(replays, 'input moves', 'inputs move') + ' the player: ' + m2(replayed) + '.'
+          : 'The client takes the server\'s 0.25 m for tick 0 and drops input 0, which the server has seen. It replays inputs 1 to ' + R + ' on top, with the same movement code: ' + m2(replayed) + '.',
+          formula: 'state ← ' + f(real0) + ' + ' + replays + ' × 0.25 = ' + f(replayed), vars: [['state', m2(replayed)], ['pending', 'inputs 1 to ' + R]], state: st(5) });
+        if (!stun) {
+          steps.push({ node: 'match', lines: [9], say: 'The replay lands on ' + m2(replayed) + ', exactly where the prediction put the player.',
+            formula: 'error = ' + f(predicted) + ' − ' + f(replayed) + ' = 0', vars: [['error', '0 m']], state: st(6) });
+          steps.push({ node: 'keep', lines: [10], say: 'Nothing moves on screen. The player saw the character answer the moment they pressed, and the ' + rtt + ' ms round trip stayed hidden.', state: st(7) });
+        } else {
+          steps.push({ node: 'match', lines: [9], say: 'The replay lands on ' + m2(replayed) + ', but the player is drawn at ' + m2(predicted) + ': the prediction is ' + m2(err) + ' ahead, the two ticks of movement that the stun swallowed.',
+            formula: 'error = ' + f(predicted) + ' − ' + f(replayed) + ' = ' + f(err), vars: [['error', m2(err)]], state: st(6) });
+          steps.push({ node: 'smooth', lines: [10], say: 'Jumping back ' + m2(err) + ' in one frame would look like a glitch. The simulation uses ' + m2(replayed) + ' at once, but the drawn character closes the gap over 0.1 s, six frames at 60 frames per second. Here the correction cancels the running, so the character seems to stand still for a moment.', state: st(7) });
+          steps.push({ node: 'done', lines: [10], say: 'From here the client predicts from the corrected position, and the next answers from the server match again. The player saw the stun ' + rtt + ' ms late, as a short pause instead of a jump back: the price of moving at once.', state: st(8) });
+        }
+        return steps;
+      },
+      draw(s, kit) {
+        if (!s.rtt) return [];
+        const T = s.rtt + 150, fr = kit.frame([0, T], [0, 2], ['time (ms)', 'position (m)']), out = fr.shapes, sx = fr.sx, sy = fr.sy;
+        const ph = s.phase || 0, P = (t, x) => sx(t).toFixed(1) + ' ' + sy(x).toFixed(1);
+        // the client's prediction: one tick of input every 50 ms, as far as the client has got
+        const upto = ph >= 4 ? s.R : ph >= 3 ? Math.floor(s.half / TICK) : 0;
+        if (ph >= 1) {
+          let d = 'M' + P(0, 0);
+          for (let k = 0; k <= upto; k++) d += ' L' + P(k * TICK, (k + 1) * STEP);
+          out.push({ k: 'pred', t: 'p', d, cls: 'wp-line' });
+          out.push({ k: 'predl', t: 't', x: sx(upto * TICK) + 5, y: sy((upto + 1) * STEP) - 6, s: 'client', cls: 'wp-tick', a: 'start' });
+        }
+        // input 0 on its way to the server, and the server's answer on its way back
+        if (ph >= 2) out.push({ k: 'up', t: 'l', x1: sx(0), y1: sy(STEP), x2: sx(s.half), y2: sy(s.real0), cls: 'wp-dash' });
+        if (ph >= 3) {
+          out.push({ k: 'srv', t: 'c', x: sx(s.half), y: sy(s.real0), r: 4.5, cls: 'wp-c1' });
+          out.push({ k: 'srvl', t: 't', x: sx(s.half) + 5, y: sy(s.real0) - 6, s: 'server', cls: 'wp-tick', a: 'start' });
+        }
+        if (ph >= 4) out.push({ k: 'down', t: 'l', x1: sx(s.half), y1: sy(s.real0), x2: sx(s.rtt), y2: sy(s.real0), cls: 'wp-dash' });
+        if (ph >= 5) {
+          out.push({ k: 'rep', t: 'c', x: sx(s.rtt), y: sy(s.replayed), r: 4.5, cls: 'wp-c0' });
+          if (s.stun) out.push({ k: 'repl', t: 't', x: sx(s.rtt) + 6, y: sy(s.replayed) + 14, s: 'replayed', cls: 'wp-tick', a: 'start' });
+        }
+        if (ph >= 6) out.push({ k: 'err', t: 't', x: kit.P.w - kit.P.r - 4, y: kit.P.t + 12, s: 'error ' + f(s.predicted - s.replayed) + ' m', cls: 'wp-txt', a: 'end' });
+        // after the answer: the player keeps running, and a wrong guess is closed over 100 ms
+        if (ph >= 7) {
+          const ahead = (t, base) => base + (t - s.rtt) / TICK * STEP;
+          if (!s.stun) out.push({ k: 'on', t: 'l', x1: sx(s.rtt), y1: sy(s.predicted), x2: sx(T), y2: sy(ahead(T, s.predicted)), cls: 'wp-line' });
+          else {
+            out.push({ k: 'true', t: 'l', x1: sx(s.rtt), y1: sy(s.replayed), x2: sx(T), y2: sy(ahead(T, s.replayed)), cls: 'wp-line2' });
+            out.push({ k: 'drawn', t: 'p', d: 'M' + P(s.rtt, s.predicted) + ' L' + P(s.rtt + 100, ahead(s.rtt + 100, s.replayed)) + ' L' + P(T, ahead(T, s.replayed)), cls: 'wp-hl' });
+          }
+        }
+        out.push({ k: 'now', t: 'c', x: sx(0), y: sy(ph >= 1 ? STEP : 0), r: 4.5, cls: 'wp-c0' });
         return out;
       }
     });

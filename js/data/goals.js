@@ -29,8 +29,8 @@
       'You can build 2D levels from sprites and tilemaps, and give them 2D physics.',
       ['sprites-tilemaps', 'physics-2d']),
     G('player', 'play', 'Make a playable character',
-      'A character you steer, a camera that follows it smoothly, animations that react to its movement, and sound.',
-      ['character-controller', 'cameras-cinemachine', 'animation-animator', 'audio']),
+      'A character you steer, a camera that follows it smoothly, animations that react to its movement, a 3D character whose feet keep pace with its speed and who can attack while running, and sound.',
+      ['character-controller', 'cameras-cinemachine', 'animation-animator', 'character-animation-3d', 'audio']),
     G('design', 'star', 'Design a game worth playing',
       'You can describe a game by its loops, give players choices with real trade-offs, test a design before any art is made, and build levels that teach each mechanic without text and give the player a rest after every peak.',
       ['game-design', 'level-design']),
@@ -44,8 +44,8 @@
       'Enemies patrol, chase and find their way around; attacks hit each target once, knock it back and leave it briefly invincible; and levels can be generated from a seed: different on every run, and checked so that every one can be finished. Or the fights take turns on a grid, with ranges, buildings and moves that undo.',
       ['enemy-state-machines', 'melee-combat', 'knockback-iframes', 'pathfinding-astar', 'navmesh', 'procedural-maps', 'turns-grids']),
     G('together', 'users', 'Play together',
-      'Two to four friends play on one computer, each with their own gamepad or half of the keyboard, on one shared screen that widens to keep everyone in view or on a split screen.',
-      ['local-multiplayer']),
+      'Two to four friends play on one computer, each with their own gamepad or half of the keyboard, on one shared screen that widens to keep everyone in view or on a split screen. Or they play online, each on their own computer, with a server that decides what happens and players who move the moment they press.',
+      ['local-multiplayer', 'online-multiplayer']),
     G('graphics', 'palette', 'Make it look good',
       'You can set up the render pipeline, write materials and shaders, light a scene, bake light, and add particles and post-processing.',
       ['urp-basics', 'materials-shaders', 'lights-shadows', 'global-illumination', 'particles', 'post-processing']),
@@ -61,7 +61,7 @@
   // components, and the 2D physics lesson gives their 2D names); these are mainly for one kind.
   MLA.data.lessonDims = {
     '2d': ['sprites-tilemaps', 'physics-2d', 'capstone-platformer'],
-    '3d': ['rotations-quaternions', 'urp-basics', 'materials-shaders', 'lights-shadows', 'global-illumination', 'navmesh', 'joints', 'capstone-arena']
+    '3d': ['rotations-quaternions', 'urp-basics', 'materials-shaders', 'lights-shadows', 'global-illumination', 'navmesh', 'joints', 'character-animation-3d', 'capstone-arena']
   };
   const DIM_LABEL = { both: '2D and 3D', '2d': '2D', '3d': '3D' };
 

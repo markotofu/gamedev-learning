@@ -229,6 +229,36 @@
       { type: 'tf', q: "When a player's gamepad is unplugged and plugged back in, the Input System pairs it with the same player again by itself.", answer: true,
         explain: "PlayerInput remembers the lost device and calls OnDeviceRegained when it returns. A different gamepad is not paired with that player automatically." }
     ],
+    'character-animation-3d': [
+      { type: 'mcq', q: "You import a six-legged robot with its own walk clips. Which Animation Type should its Rig tab use?",
+        options: ["Generic", "Humanoid", "Legacy", "None"], answer: 0,
+        explain: "Humanoid needs a two-legged skeleton that maps to Unity's human bones. Generic works for any skeleton, and its clips play on that skeleton only." },
+      { type: 'fill', q: "A 1D blend tree has jog at 3.6 and sprint at 6.6. What weight does sprint get at a Speed of 5.1?", answer: ["0.5", "0.50", ".5"],
+        explain: "w_hi = (5.1 − 3.6) / (6.6 − 3.6) = 1.5 / 3 = 0.5, so jog and sprint play half each." },
+      { type: 'mcq', q: "In a cutscene, the hero must take exactly six steps and stop on a mark, with no foot sliding. Which way of moving fits best?",
+        options: ["Root motion from the walk clip", "A script that moves the transform at a fixed speed", "A Rigidbody pushed with AddForce", "A blend tree with Automate Thresholds"], answer: 0,
+        explain: "With root motion the steps in the clip move the body, so every foot lands where the animation put it. Code-driven speed only matches the feet on average." },
+      { type: 'tf', q: "Avatar Masks work only on Humanoid characters.", answer: false,
+        explain: "A Humanoid mask picks body parts on a diagram. For Generic characters, the mask's Transform list picks bones by name." },
+      { type: 'mcq', q: "The Speed parameter jumps between 0 and 6 as the player taps the stick, and the legs twitch. Which call smooths it?",
+        options: ["animator.SetFloat(SpeedId, speed, 0.1f, Time.deltaTime)", "animator.SetFloat(SpeedId, speed)", "animator.speed = 0.1f", "animator.SetLayerWeight(0, 0.1f)"], answer: 0,
+        explain: "The overload with a damp time moves the parameter towards the new value over about 0.1 s each frame. animator.speed changes how fast every clip plays." }
+    ],
+    'online-multiplayer': [
+      { type: 'mcq', q: "Four friends want to play a co-op game online, and nobody wants to pay for a server. Which setup fits?",
+        options: ["A host: one player's game is also the server", "A dedicated server rented in a data centre", "Peer to peer in Netcode for GameObjects", "Split screen on the host's computer"], answer: 0,
+        explain: "A host costs nothing to run. Its own player has no delay and the game ends when the host leaves, which friends usually accept. Netcode for GameObjects has no peer-to-peer mode, and split screen is not online." },
+      { type: 'fill', q: "8 players, 20 snapshots a second, 28 bytes of headers per snapshot and 24 bytes for each other player in it. How many bytes a second does the server send?", answer: ["31360", "31 360", "31,360"], display: "31360",
+        explain: "N × r × (28 + (N − 1) × 24) = 8 × 20 × (28 + 7 × 24) = 160 × 196 = 31,360 bytes a second, about 31 kB/s." },
+      { type: 'tf', q: "Sending 60 snapshots a second instead of 20 makes each one arrive sooner after it leaves the server.", answer: false,
+        explain: "Latency, the time a packet spends on the way, depends on the distance and the route. More snapshots a second only shrink the gaps between them, so the buffer can be shorter." },
+      { type: 'mcq', q: "A grenade explodes, and every player should see the flash and hear the bang once. What fits best?",
+        options: ["An RPC from the server with SendTo.ClientsAndHost", "A NetworkVariable<bool> that stays true after the explosion", "A NetworkTransform on the grenade", "Each client checking every frame whether the grenade still exists"], answer: 0,
+        explain: "A flash and a bang happen once, and a player who joins later does not need them, which is what an RPC is for. A NetworkVariable keeps its value, so a late joiner would see an explosion that ended long ago." },
+      { type: 'mcq', q: "A player fires at a target running sideways across their screen. With lag compensation, where does the server test the shot?",
+        options: ["Against the hitboxes rewound to the tick the shooter saw", "Against the hitboxes where they are on the server now", "Against where the target will be one round trip later", "On the shooter's computer, which reports the result"], answer: 0,
+        explain: "The shooter saw the target in the past, so the server rewinds the hitboxes to that tick, tests the shot and puts them back. Letting the shooter's computer decide would invite cheating." }
+    ],
     'game-design': [
       { type: 'mcq', q: "What makes a choice between options interesting?",
         options: ["Each option is the best one in some situation", "One option is the best in every situation", "Every option has the same numbers", "The game picks an option at random"], answer: 0,

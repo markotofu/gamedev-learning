@@ -4,9 +4,10 @@
  * jump buffering on a ledge, a follow camera with a dead zone, a difficulty curve of time to kill over 30 levels, and
  * seek and arrive steering, A* on a grid the learner can edit, diffuse and specular light on a sphere, a particle
  * emitter with its count of particles alive, exposure and tonemapping on seven lamps, a cave grown by a cellular
- * automaton with its unreachable pockets, a shared camera that frames two players until it splits the screen, an on-screen stick dragged with a finger or the mouse, and
- * the cells a unit can reach with its move points on a square or hexagonal grid, and a Timeline whose playhead is dragged
- * across three tracks and a signal. They use the canvas helpers that js/views/demos.js exports as MLA.demoKit. Each canvas
+ * automaton with its unreachable pockets, a shared camera that frames two players until it splits the screen, an
+ * on-screen stick dragged with a finger or the mouse, the cells a unit can reach with its move points on a square or
+ * hexagonal grid, a Timeline whose playhead is dragged across three tracks and a signal, a 1D blend tree that mixes
+ * idle, walk, jog and sprint by speed, and a remote player drawn from snapshots that arrive late, unevenly or not at all. They use the canvas helpers that js/views/demos.js exports as MLA.demoKit. Each canvas
  * carries its own text alternative (aria-label), and every control is a labelled slider, checkbox or button, so the
  * demos work from the keyboard. */
 (function (global) {
@@ -1878,6 +1879,236 @@
       </div>
       <div class="btn-row"><button class="btn sm ghost" @click="toggle">{{ raf ? 'Pause' : 'Play from here' }}</button><button class="btn sm ghost" @click="restart">Back to the start</button></div>
       <p class="small muted mt">Drag along the picture or use the slider to scrub, or press Play. The two curves where walk and wave overlap are the weights of the clips: they cross at 0.5 halfway through the blend and change slowly at both ends. The curve at the start of the music is its ease in. A signal fires when playback passes it; scrubbing past it, here or in the Timeline window, fires nothing, and moving back before it makes it ready to fire again.</p>
+    </div>`
+  };
+
+  // 25 ---------- A 1D blend tree by speed: each clip's weight, the loop's length, and MotionSpeed past the last clip ----------
+  // Thresholds from Compute Thresholds > Speed on Unity's sample clips, and the clips' loop lengths, both read in Unity 6.4.
+  const BT = { W: 560, H: 260, x0: 50, x1: 530, top: 40, base: 140, max: 8,
+    clips: [{ name: 'idle', t: 0, len: 2.3667 }, { name: 'walk', t: 1.51, len: 0.9967 }, { name: 'jog', t: 3.64, len: 0.7 }, { name: 'sprint', t: 6.66, len: 1.0833 }] };
+  const btX = v => BT.x0 + v / BT.max * (BT.x1 - BT.x0);
+  function btWeights(s) {                               // only the two clips around s share the weight, in a straight line
+    const cl = BT.clips, w = cl.map(() => 0), last = cl.length - 1;
+    if (s <= cl[0].t) { w[0] = 1; return w; }
+    if (s >= cl[last].t) { w[last] = 1; return w; }
+    for (let i = 0; i < last; i++) {
+      if (s <= cl[i + 1].t) { const hi = (s - cl[i].t) / (cl[i + 1].t - cl[i].t); w[i] = 1 - hi; w[i + 1] = hi; break; }
+    }
+    return w;
+  }
+  C['demo-blend-tree'] = {
+    mixins: [redrawOnChange],
+    data() { return { speed: 5, motionSpeed: true, dragging: false }; },
+    computed: {
+      w() { return btWeights(this.speed); },
+      topSpeed() { return BT.clips[BT.clips.length - 1].t; },
+      playback() { return this.motionSpeed && this.speed > this.topSpeed ? this.speed / this.topSpeed : 1; },
+      loop() { return BT.clips.reduce((sum, c, i) => sum + this.w[i] * c.len, 0) / this.playback; },
+      mix() { return BT.clips.map((c, i) => [c.name, this.w[i]]).filter(p => p[1] > 0.0005).map(p => p[0] + ' ' + p[1].toFixed(2)).join(', '); },
+      beyond() {
+        if (this.speed <= this.topSpeed) return '';
+        return this.motionSpeed ? 'MotionSpeed ' + this.playback.toFixed(2) + ': the sprint plays faster and the feet keep up'
+          : 'the sprint plays at 1x and the feet slide ' + (this.speed - this.topSpeed).toFixed(2) + ' m/s';
+      },
+      readout() { return 'Speed ' + this.speed.toFixed(2) + ' m/s · ' + this.mix + ' · loop ' + this.loop.toFixed(2) + ' s' + (this.beyond ? ' · ' + this.beyond : ''); },
+      label() {
+        return 'A 1D blend tree by Speed with four clips: idle at the threshold 0, walk at 1.51, jog at 3.64 and sprint at 6.66 metres per second. Each clip\'s weight is a pyramid that is 1 at its own threshold and 0 at its neighbours\'. ' + this.readout + '.';
+      }
+    },
+    methods: {
+      setFrom(e) {
+        const [px] = canvasPoint(this.$refs.cv, e, BT.W, BT.H);
+        this.speed = Math.round(Math.min(BT.max, Math.max(0, (px - BT.x0) / (BT.x1 - BT.x0) * BT.max)) * 20) / 20;
+      },
+      down(e) { this.dragging = true; if (e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId); this.setFrom(e); },
+      move(e) { if (this.dragging) this.setFrom(e); },
+      up() { this.dragging = false; },
+      draw() {
+        const cv = this.$refs.cv; if (!cv) return;
+        const ctx = setup(cv, BT.W, BT.H), P = palette(), cols = [P.purple, P.green, P.accent, P.amber], cl = BT.clips;
+        const wy = w => BT.base - w * (BT.base - BT.top);
+        // the lines at weight 0 and 1, and a tick for each metre per second
+        ctx.strokeStyle = P.border; ctx.lineWidth = 1;
+        for (const w of [0, 1]) { ctx.beginPath(); ctx.moveTo(BT.x0, wy(w) + 0.5); ctx.lineTo(BT.x1, wy(w) + 0.5); ctx.stroke(); tag(ctx, P, String(w), BT.x0 - 10, wy(w), P.muted, 'right', 11); }
+        for (let v = 0; v <= BT.max; v++) {
+          const x = btX(v) + 0.5;
+          ctx.beginPath(); ctx.moveTo(x, BT.base); ctx.lineTo(x, BT.base + 5); ctx.stroke();
+          tag(ctx, P, String(v), x, BT.base + 15, P.muted, 'center', 11);
+        }
+        tag(ctx, P, 'Speed in m/s', BT.x1, BT.base + 32, P.muted, 'right', 11);
+        // each clip's weight: 1 at its own threshold, 0 at its neighbours'; the last clip stays at 1 beyond its threshold
+        cl.forEach((c, i) => {
+          const pts = [];
+          if (i > 0) pts.push([cl[i - 1].t, 0]);
+          pts.push([c.t, 1]);
+          pts.push(i < cl.length - 1 ? [cl[i + 1].t, 0] : [BT.max, 1]);
+          ctx.beginPath();
+          pts.forEach(([v, w], k) => { if (k) ctx.lineTo(btX(v), wy(w)); else ctx.moveTo(btX(v), wy(w)); });
+          ctx.strokeStyle = cols[i]; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.lineTo(btX(pts[pts.length - 1][0]), wy(0)); ctx.lineTo(btX(pts[0][0]), wy(0)); ctx.closePath();
+          ctx.globalAlpha = 0.12; ctx.fillStyle = cols[i]; ctx.fill(); ctx.globalAlpha = 1;
+          tag(ctx, P, c.name + ' ' + c.t, btX(c.t), BT.top - 16, P.text, i ? 'center' : 'left', 12);
+        });
+        // the current speed, and a dot on each curve that has weight there
+        const sx = btX(this.speed);
+        ctx.strokeStyle = P.text; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(sx, BT.top - 6); ctx.lineTo(sx, BT.base); ctx.stroke(); ctx.setLineDash([]);
+        this.w.forEach((w, i) => { if (w > 0.0005) dot(ctx, sx, wy(w), 5.5, cols[i], P.text); });
+        // a bar for each clip's weight, then the loop's length and the playback speed
+        const bx = 110, bw = 260, by = 186;
+        cl.forEach((c, i) => {
+          const y = by + i * 18;
+          tag(ctx, P, c.name, BT.x0, y + 6, P.text, 'left', 12);
+          ctx.fillStyle = P.panel; ctx.fillRect(bx, y, bw, 12);
+          ctx.fillStyle = cols[i]; ctx.fillRect(bx, y, bw * this.w[i], 12);
+          ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, y + 0.5, bw - 1, 11);
+          tag(ctx, P, this.w[i].toFixed(2), bx + bw + 10, y + 6, P.text, 'left', 12);
+        });
+        tag(ctx, P, 'loop ' + this.loop.toFixed(2) + ' s', BT.x1, by + 6, P.text, 'right', 12);
+        tag(ctx, P, 'playback ' + this.playback.toFixed(2) + 'x', BT.x1, by + 24, this.playback > 1 ? P.text : P.muted, 'right', 12);
+        if (this.speed > this.topSpeed && !this.motionSpeed) tag(ctx, P, 'feet slide', BT.x1, by + 42, P.red, 'right', 12);
+      }
+    },
+    template: `
+    <div class="card demo-card">
+      <div class="small muted">{{ readout }}</div>
+      <canvas ref="cv" class="demo-canvas draggable" role="img" :aria-label="label" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
+      <div class="demo-controls">
+        <label>Speed <b>{{ speed.toFixed(2) }} m/s</b><input type="range" min="0" max="8" step="0.05" v-model.number="speed"></label>
+      </div>
+      <label class="checkbox"><input type="checkbox" v-model="motionSpeed"> above the sprint's 6.66 m/s, play it faster: MotionSpeed = speed / 6.66</label>
+      <p class="small muted mt">Drag along the picture or use the slider. Only the two clips around the speed play, and their weights always add up to 1. The loop's length is the weighted mix of the clips' lengths, from the idle's 2.37 s to the jog's 0.70 s, which is what Unity reports for the state. Past the last threshold the sprint plays alone; at its own pace its feet would cover only 6.66 m each second, so the lesson's script raises MotionSpeed, the parameter that multiplies the state's speed.</p>
+    </div>`
+  };
+
+  // 26 ---------- A remote player over a network: latency, jitter, loss, the send rate and the interpolation buffer ----------
+  // The server's player runs round a circle of 3 m radius at 6 m/s. Snapshot k leaves the server at k / rate seconds; a
+  // fixed pseudo-random number per snapshot decides whether it is lost and how much jitter it gets, so a setting always
+  // behaves the same way.
+  const NL = { W: 560, H: 280, cx: 330, cy: 140, px: 38, r: 3, speed: 6 };   // canvas; centre of the path; pixels per metre; radius in m; m/s
+  const nlRand = (k, salt) => { const x = Math.sin(k * 12.9898 + salt * 78.233) * 43758.5453; return x - Math.floor(x); };
+  const nlPos = t => { const a = NL.speed / NL.r * t / 1000; return [NL.r * Math.cos(a), NL.r * Math.sin(a)]; };   // the server's player at t ms
+  C['demo-net-lag'] = {
+    data() { return { latency: 80, jitter: 20, loss: 5, rate: 20, mode: 'interp', buffer: 100, playing: false, stats: { behind: 0, away: 0, moved: 0, frames: 0, dry: 0 } }; },
+    computed: {
+      readout() {
+        const s = this.stats;
+        return 'Drawn ' + Math.round(s.behind) + ' ms late, ' + s.away.toFixed(2) + ' m from where the server has the player · moved on ' + s.moved + ' of the last ' + s.frames + ' frames' +
+          (this.mode === 'interp' ? ' · out of snapshots on ' + s.dry : '');
+      },
+      label() {
+        return 'A remote player runs round a circle of 3 m radius at 6 m/s. The server sends ' + this.rate + ' snapshots a second, with ' + this.latency + ' ms of latency, up to ' + this.jitter +
+          ' ms of jitter and ' + this.loss + '% packet loss, and the client draws ' + (this.mode === 'interp' ? 'between two snapshots, ' + this.buffer + ' ms behind' : 'the newest snapshot it has') + '. ' + this.readout + '.';
+      }
+    },
+    watch: { latency: 'restart', jitter: 'restart', loss: 'restart', rate: 'restart', mode: 'restart', buffer: 'restart' },
+    mounted() {
+      this._now = 3000; this._hist = []; this._trail = []; this._prev = null; this._n = 0;
+      this.$nextTick(() => { this.tick(0); if (!reduceMotion()) this.toggle(); });
+    },
+    beforeUnmount() { this.stop(); },
+    methods: {
+      restart() { this._hist = []; this._trail = []; this._prev = null; if (!this.playing) this.tick(0); },
+      toggle() {
+        if (this.playing) { this.stop(); return; }
+        if (typeof global.requestAnimationFrame !== 'function') return;
+        this.playing = true;
+        // the client runs 60 frames a second whatever the screen's refresh rate, as in the lesson's sample, and draws the last one
+        const F = 1000 / 60;
+        let last = performance.now(), owed = 0;
+        const loop = t => {
+          owed = Math.min(Math.max(0, owed + t - last), 6 * F); last = t;
+          const n = Math.floor(owed / F); owed -= n * F;
+          for (let i = 0; i < n; i++) this.tick(F, i < n - 1);
+          this._raf = requestAnimationFrame(loop);
+        };
+        this._raf = requestAnimationFrame(loop);
+      },
+      stop() { if (this._raf) cancelAnimationFrame(this._raf); this._raf = 0; this.playing = false; },
+      step() { this.stop(); this.tick(1000 / 60); },
+      snap(k) {                                         // snapshot k: when it was sent, when it arrives, and whether it is lost
+        const I = 1000 / this.rate;
+        return { k, sent: k * I, at: k * I + this.latency + this.jitter * nlRand(k, 2), lost: nlRand(k, 1) < this.loss / 100 };
+      },
+      tick(dt, skipDraw) {
+        this._now += dt;
+        const now = this._now, I = 1000 / this.rate, top = Math.floor(now / I);
+        const got = k => { if (k < 0) return null; const s = this.snap(k); return !s.lost && s.at <= now ? s : null; };
+        let newest = null;
+        for (let k = top; k >= top - 60 && !newest; k--) newest = got(k);
+        let pos, shownAt, dry = false;
+        if (this.mode === 'interp') {
+          const t = now - this.latency - this.buffer;
+          let a = null, b = null;
+          for (let k = Math.floor(t / I); k >= Math.floor(t / I) - 60 && !a; k--) a = got(k);
+          for (let k = Math.ceil(t / I); k <= top && !b; k++) b = got(k);
+          if (a && b && b.sent > a.sent) {
+            const u = (t - a.sent) / (b.sent - a.sent), pa = nlPos(a.sent), pb = nlPos(b.sent);
+            pos = [pa[0] + (pb[0] - pa[0]) * u, pa[1] + (pb[1] - pa[1]) * u]; shownAt = t;
+          } else if (a && b) { pos = nlPos(a.sent); shownAt = a.sent; }
+          else { dry = true; const s = newest || a; pos = nlPos(s ? s.sent : 0); shownAt = s ? s.sent : 0; }
+        } else { pos = nlPos(newest ? newest.sent : 0); shownAt = newest ? newest.sent : 0; }
+        if (dt > 0) {
+          const moved = !!this._prev && Math.hypot(pos[0] - this._prev[0], pos[1] - this._prev[1]) > 0.001;
+          this._hist.push({ moved, dry }); if (this._hist.length > 60) this._hist.shift();
+          this._trail.push(pos); if (this._trail.length > 30) this._trail.shift();
+        }
+        this._prev = pos;
+        const server = nlPos(now);
+        if (dt === 0 || !this.playing || ++this._n % 8 === 0)
+          this.stats = { behind: now - shownAt, away: Math.hypot(server[0] - pos[0], server[1] - pos[1]), moved: this._hist.filter(h => h.moved).length, frames: this._hist.length, dry: this._hist.filter(h => h.dry).length };
+        if (!skipDraw) this.draw(now, pos, server);
+      },
+      draw(now, pos, server) {
+        const cv = this.$refs.cv; if (!cv) return;
+        const ctx = setup(cv, NL.W, NL.H), P = palette();
+        const X = p => NL.cx + p[0] * NL.px, Y = p => NL.cy - p[1] * NL.px;
+        ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.setLineDash([4, 5]);
+        ctx.beginPath(); ctx.arc(NL.cx, NL.cy, NL.r * NL.px, 0, Math.PI * 2); ctx.stroke(); ctx.setLineDash([]);
+        // the snapshots of the last second: arrived (dot), still on the way (ring) or lost (cross)
+        const I = 1000 / this.rate;
+        for (let k = Math.floor(now / I); k >= 0 && k * I > now - 1000; k--) {
+          const s = this.snap(k), p = nlPos(s.sent), x = X(p), y = Y(p);
+          if (s.lost) {
+            ctx.strokeStyle = P.red; ctx.lineWidth = 2; ctx.beginPath();
+            ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4); ctx.stroke();
+          } else if (s.at <= now) dot(ctx, x, y, 3.5, P.accent);
+          else { ctx.strokeStyle = P.muted; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.stroke(); }
+        }
+        // where the client drew the player in its last frames, then the server's player and the drawn one
+        this._trail.forEach((p, i) => { ctx.globalAlpha = 0.15 + 0.5 * i / this._trail.length; dot(ctx, X(p), Y(p), 3, P.text); });
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = P.muted; ctx.lineWidth = 1.5; ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(X(pos), Y(pos)); ctx.lineTo(X(server), Y(server)); ctx.stroke(); ctx.setLineDash([]);
+        ctx.strokeStyle = P.green; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(X(server), Y(server), 10, 0, Math.PI * 2); ctx.stroke();
+        dot(ctx, X(pos), Y(pos), 8, P.accent, P.text);
+        // the key
+        const key = [['dot', P.accent, 'snapshot that arrived'], ['ring', P.muted, 'snapshot on the way'], ['cross', P.red, 'snapshot lost'], ['big', P.green, 'the server\'s player now'], ['fill', P.accent, 'where the client draws it']];
+        key.forEach(([kind, col, text], i) => {
+          const x = 20, y = 24 + i * 22;
+          if (kind === 'dot') dot(ctx, x, y, 3.5, col);
+          else if (kind === 'ring') { ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, 3.5, 0, Math.PI * 2); ctx.stroke(); }
+          else if (kind === 'cross') { ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 4, y - 4); ctx.lineTo(x + 4, y + 4); ctx.moveTo(x + 4, y - 4); ctx.lineTo(x - 4, y + 4); ctx.stroke(); }
+          else if (kind === 'big') { ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.stroke(); }
+          else dot(ctx, x, y, 6, col, P.text);
+          tag(ctx, P, text, x + 16, y, P.text, 'left', 12);
+        });
+      }
+    },
+    template: `
+    <div class="card demo-card">
+      <div class="small muted">{{ readout }}</div>
+      <canvas ref="cv" class="demo-canvas" role="img" :aria-label="label"></canvas>
+      <div class="demo-controls">
+        <label>Latency, one way <b>{{ latency }} ms</b><input type="range" min="0" max="250" step="10" v-model.number="latency"></label>
+        <label>Jitter <b>up to {{ jitter }} ms</b><input type="range" min="0" max="100" step="5" v-model.number="jitter"></label>
+        <label>Packet loss <b>{{ loss }}%</b><input type="range" min="0" max="30" step="1" v-model.number="loss"></label>
+        <label>Snapshots a second <b>{{ rate }}</b><input type="range" min="5" max="60" step="5" v-model.number="rate"></label>
+        <label>Draw <select v-model="mode"><option value="newest">The newest snapshot</option><option value="interp">Between two snapshots</option></select></label>
+        <label>Buffer <b>{{ buffer }} ms</b><input type="range" min="0" max="250" step="10" v-model.number="buffer" :disabled="mode !== 'interp'"></label>
+      </div>
+      <div class="btn-row"><button class="btn sm ghost" @click="toggle">{{ playing ? 'Pause' : 'Play' }}</button><button class="btn sm ghost" @click="step">One frame</button></div>
+      <p class="small muted mt">The large ring is where the server has the player now, and the filled circle is where this client draws it, with its last 30 frames trailing behind. The client runs 60 frames a second, as in the sample above, whatever your screen's refresh rate. Drawn from the newest snapshot, the player stands still and then jumps, worse with jitter and loss. Drawn between two snapshots, it glides, but further behind. Shrink the buffer below the gap between snapshots plus the jitter and the client runs out of snapshots and stalls; lower the send rate and the player cuts the corners of the circle, because the line between two snapshots is straight.</p>
     </div>`
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

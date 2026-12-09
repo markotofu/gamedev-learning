@@ -559,12 +559,46 @@
     '<path d="M80 129 V143 M245 129 V143 M410 129 V143 M575 129 V143 M740 129 V143" class="dg-line"/>' +
     label(80, 162, 'months before') + label(245, 162, 'weeks before') + label(410, 162, 'release day', 'dg-s dg-b') + label(575, 162, 'days after') + label(740, 162, 'months after') +
     label(410, 188, 'WHAT THE STORE ASKS FOR', 'dg-s dg-b') +
-    box(5, 198, 150, 64, 'dg-amb', ['Fee and forms'], 'US$100, 21+ days ahead') +
-    box(170, 198, 150, 64, 'dg-amb', ['Coming Soon page'], 'wishlists start') +
+    box(5, 198, 150, 64, 'dg-amb', ['US$100 fee'], 'paid 21+ days ahead') +
+    box(170, 198, 150, 64, 'dg-amb', ['Coming Soon'], 'page: wishlists start') +
     box(335, 198, 150, 64, 'dg-amb', ['Steam Next Fest'], 'one per game') +
     box(500, 198, 150, 64, 'dg-grn', ['Release'], 'wishlisters get an email') +
     box(665, 198, 150, 64, 'dg-amb', ['Discounts'], 'at least 30 days apart') +
     arrow('M155 230 H166') + arrow('M320 230 H331') + arrow('M485 230 H496') + arrow('M650 230 H661') +
     label(410, 292, 'Steam rules checked on 8 December 2026; the Coming Soon page must be up at least two weeks before release'),
     'The store page goes up long before the game is finished, because wishlists need time to grow, and a demo in a festival brings more players to it. On release day Steam emails everyone who wishlisted the game, and a launch discount can be at most 40% for 7 to 14 days. After launch, patches keep the players you have, and each discount of 20% or more emails the wishlisters again.');
+
+  // A 3D character: model, Avatar, clips, mask and controller in the project; script, Animator and renderer in the scene (lesson character-animation-3d)
+  diagram('character-rig', '0 0 820 320', 'Diagram of how a 3D character fits together. In the project: the model DefaultMale.fbx, a mesh bound to bones, gives an Avatar that maps its bones to a human skeleton; the clips Idle, Walk, Jog and Sprint and an Avatar Mask for the arms, spine and head feed an Animator Controller with a blend tree by Speed on the Base Layer and the mask on an Upper Body layer. In the scene, every frame, your script sets Speed from the real velocity, the Animator uses the controller and the Avatar to mix the clips and pose the bones, and the Skinned Mesh Renderer bends the mesh with the bones',
+    label(250, 20, 'IN THE PROJECT', 'dg-s dg-b') + label(685, 20, 'IN THE SCENE, EVERY FRAME', 'dg-s dg-b') +
+    box(10, 36, 200, 60, 'dg-box', ['DefaultMale.fbx'], 'a mesh bound to bones') +
+    box(10, 130, 200, 60, 'dg-box', ['Clips'], 'Idle, Walk, Jog, Sprint') +
+    box(10, 224, 200, 60, 'dg-amb', ['Avatar Mask'], 'arms, spine and head') +
+    arrow('M210 66 H266') + arrow('M210 160 H266') + arrow('M210 254 H266') +
+    box(270, 36, 220, 60, 'dg-pur', ['Avatar'], 'the bones mapped to a human') +
+    box(270, 130, 220, 154, 'dg-acc', ['Animator Controller'], 'Base Layer: blend tree by Speed') +
+    label(380, 239, 'Upper Body layer: the mask') +
+    arrow('M490 66 H525 V145 H556') + arrow('M490 175 H556') +
+    box(560, 36, 250, 60, 'dg-grn', ['Your script'], 'sets Speed from the real velocity') +
+    arrow('M685 96 V126') +
+    box(560, 130, 250, 60, 'dg-acc', ['Animator'], 'mixes the clips, poses the bones') +
+    arrow('M685 190 V220') +
+    box(560, 224, 250, 60, 'dg-grn', ['Skinned Mesh Renderer'], 'bends the mesh with the bones') +
+    label(410, 308, 'Dragged into the scene, the model brings its bones and the Skinned Mesh Renderer; the Animator sits on its root'),
+    'The model, its Avatar, the clips, the mask and the controller are assets, made once in the Project window. In the scene, the Animator on the character\'s root reads the parameters your script sets, uses the controller to decide which clips play and how much, and uses the Avatar to know which bone each part of a clip moves; the Skinned Mesh Renderer then bends the mesh to follow the posed bones. Humanoid clips are stored for Unity\'s human skeleton, so the same clips and controller work on any character with a Humanoid Avatar.');
+
+  // Online play with server authority: inputs go up as RPCs, snapshots come down (lesson online-multiplayer)
+  diagram('net-authority', '0 0 820 300', 'Diagram of online play with server authority. Client A and Client B each send their inputs to the server as RPCs. The server, the authority, moves every player from its inputs and decides hits, health and scores, then sends snapshots back to both clients, 30 times a second. Each client moves its own player at once and draws the other player 100 ms in the past. With Authority Mode Owner, a client would send its player\'s position instead of its input',
+    box(285, 24, 250, 96, 'dg-acc', ['Server: the authority'], 'moves every player from its inputs') +
+    label(410, 104, 'decides hits, health and scores') +
+    arrow('M70 176 V72 H281') + label(176, 64, 'inputs, as RPCs') +
+    arrow('M750 176 V72 H539') + label(644, 64, 'inputs, as RPCs') +
+    arrow('M360 120 V146 H200 V172') + arrow('M460 120 V146 H620 V172') +
+    label(410, 166, 'snapshots, 30 a second') +
+    box(10, 176, 250, 96, 'dg-grn', ['Client A'], 'its own player: moved at once') +
+    label(135, 256, 'Player B: drawn 100 ms in the past') +
+    box(560, 176, 250, 96, 'dg-grn', ['Client B'], 'its own player: moved at once') +
+    label(685, 256, 'Player A: drawn 100 ms in the past') +
+    label(410, 292, 'With Authority Mode set to Owner, a client sends its player\'s position instead of its input'),
+    'Each client sends what its player pressed, as RPCs, never where the player is. The server, which may be a host that also plays, runs the one real copy of the game and sends the result back to everyone as snapshots, 30 times a second by default in Netcode for GameObjects. Each client then hides the delay twice: it moves its own player at once and accepts corrections, and it draws everyone else a little in the past, between two snapshots.');
 })(typeof globalThis !== 'undefined' ? globalThis : window);

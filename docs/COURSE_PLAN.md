@@ -250,10 +250,14 @@ interact, timers, animations and game-feel link the new sections.
 
 ## Batch 16: the biggest gaps (approved on 4 December 2026)
 
-Status (4 December 2026): local-multiplayer and touch-mobile are written, with their demos, diagram, charts, editor
-screenshots, glossary terms, bank questions, goals and How do I…? tasks, and pass every check; the course has 68
-lessons. character-animation-3d and online-multiplayer come next; their pictures, and the editor check of the online
-lesson's scripts, need the downloads listed under "Screenshots, and what needs the owner's OK".
+Status (9 December 2026): all four lessons are written, with their demos, diagrams, walkthrough, charts, editor
+screenshots, glossary terms, bank questions, goals and How do I…? tasks, and pass every check; the course has 77
+lessons. With the owner's OK, the screenshot project gained Netcode for GameObjects 2.12.0 (the version the 6.4
+editor's manifest lists; the Package Manager now recommends 2.13.3, whose changelog renames nothing the lesson
+shows), Multiplayer Play Mode 2.0.2, Cinemachine 3.1.8 and ProBuilder 6.0.9, and the online lesson's scripts compile
+there. The rigged humanoid is the UnityCharacter (DefaultMale) of the Cinemachine 2.10.7 sample that the editor
+bundles, so the Asset Store was not needed. Only the optional Android Build Support module still waits for the
+owner.
 
 On 4 December 2026 the owner asked what kinds of games the 66 lessons let a learner make, then asked for a plan for the
 biggest gaps. Three kinds of game that beginners often want are out of reach: games played with friends, games for
@@ -364,17 +368,21 @@ prerequisite of local-multiplayer, not a recommended one, because at the same de
 
 - **No download:** PlayerInputManager with Enable Split-Screen and a Game view split in two; an OnScreenStick in the
   Inspector; the Device Simulator with a phone's safe area (these three were taken on 4 December 2026, without
-  computer use); the Multiplayer Center window; a Generic robot's Animator with a blend tree.
+  computer use); the Multiplayer Center window; a Generic robot's Animator with a blend tree. The Multiplayer Center
+  was taken on 9 December 2026; the blend tree is pictured on the Humanoid character instead of a robot.
 - **Needs the owner's OK before Unity downloads anything:**
   1. Netcode for GameObjects 2.11.2 and Multiplayer Play Mode 2.0.2 in the screenshot project, for the NetworkManager
-     picture and to compile the lesson's scripts in the editor.
+     picture and to compile the lesson's scripts in the editor. Done on 9 December 2026 with 2.12.0, the version the
+     6.4 editor lists: pictures of the NetworkManager, Unity Transport, a NetworkTransform and Multiplayer Play Mode.
   2. A rigged humanoid with animations (for example Unity's free Starter Assets). The Asset Store needs the owner's
      Unity account, so the owner adds it; without it, the Humanoid pictures (Rig tab, Avatar, Avatar Mask) are left
-     out and the lesson uses the primitive robot.
+     out and the lesson uses the primitive robot. Not needed in the end: the Cinemachine 2.10.7 sample bundled with
+     the editor holds a rigged humanoid with idle, walk, jog and sprint clips. Pictures taken on 9 December 2026: the
+     Rig tab, the blend tree in the Animator window and in the Inspector, a state's speed multiplier, an Avatar Mask.
   3. Optional: the Android Build Support module, only for a picture of an Android build profile. The lesson's own
-     route to a phone is the Web build, which needs nothing new.
+     route to a phone is the Web build, which needs nothing new. Still waits for the owner's answer.
 - Cinemachine 3.1, already waiting for the owner's OK for the cameras-cinemachine picture, would also give
-  local-multiplayer a picture of a Target Group.
+  local-multiplayer a picture of a Target Group. Installed on 9 December 2026 (3.1.8): both pictures are taken.
 
 ## Batch 17: designing, structuring and releasing a game (8 December 2026)
 
@@ -540,7 +548,8 @@ test would fail.
   orientation, a per-user preference.
 - **Needs the owner's OK, all optional:** ProBuilder, for a picture of a shaped blockout (the lesson uses primitives
   without it); Cinemachine 3.1, already waiting for the cameras-cinemachine picture, for a picture of a Cinemachine
-  track. Store pages are not pictured: they need the owner's accounts, so the lesson describes them with a table and a
+  track. Both installed on 9 December 2026: level-design now shows a ProBuilder blockout, and the Cinemachine track
+  picture can be taken without another download. Store pages are not pictured: they need the owner's accounts, so the lesson describes them with a table and a
   diagram.
 
 Still not planned after batch 17, with the reason: Terrain, vehicles, 2D lights and shader effects, graphics
@@ -605,8 +614,8 @@ once the Unity ones exist), walkthroughs on two-class data (`class2`), and Pytho
 Each batch only uses prerequisites that already exist, so the content test passes after every batch.
 
 Status (29 November 2026): all 14 batches are written, 59 lessons, and pass every check, with their editor
-screenshots (see `docs/SCREENSHOTS.md`), except the Cinemachine 3 picture, which waits for the owner's OK to download
-the package. The debugging lesson describes breakpoints in VS Code without a picture: one would need the owner's OK
+screenshots (see `docs/SCREENSHOTS.md`), except the Cinemachine 3 picture, which waited for the owner's OK to download
+the package and was taken on 9 December 2026. The debugging lesson describes breakpoints in VS Code without a picture: one would need the owner's OK
 to install the Unity extension for VS Code. The `basics` track is replaced by first-2d, first-3d and csharp-unity.
 
 1. what-is-engine, game-loop, vectors, collisions, cs-variables (no editor screenshots; sets up the branches and

@@ -2,6 +2,70 @@
 
 Newest first. Read the first section when resuming work.
 
+## Batch 16, part two: 3D characters and online play (9 December 2026)
+
+Not committed: the owner commits and pushes when they ask. On 9 December 2026 the owner asked for two items of the last
+list: commit and push batch 17, and the downloads already approved. Batch 17 is pushed (`dc830ce`), but its CI run
+failed: Linux draws labels in a wider font than Windows, and the e2e check "demos keep their proportions and diagram
+labels fit their boxes" found four labels crossing a box edge, two in the walkthrough `startup-order`
+(code-architecture) and two in `dg-release-timeline` (publishing). The deploy was skipped, so the published site is
+still `3f6db8e`. The four labels are now split or shortened in the working tree. To catch such labels on Windows, set
+`--font` to `Verdana, sans-serif` and `--mono` to `"Courier New", monospace` on the page and run the same check: with
+Verdana it found the same four labels as CI, and no others.
+
+- **Installed** in the screenshot project, with the owner's OK: Netcode for GameObjects 2.12.0 (the version the 6.4
+  editor lists; the Package Manager recommends 2.13.3, whose changelog renames nothing the lesson shows), Multiplayer
+  Play Mode 2.0.2, Cinemachine 3.1.8 and ProBuilder 6.0.9. The rigged humanoid needed no download: DefaultMale, with
+  idle, walk, jog and sprint clips, is in the Cinemachine 2.10.7 sample that the editor bundles. The online lesson's
+  scripts compile there.
+- **character-animation-3d**, Animated 3D Characters (Gameplay Systems, in `concepts-play-extra.js`): where 3D
+  characters come from, how a character fits together (diagram `dg-character-rig`), Humanoid, Generic or Legacy, one
+  walk for many bodies, blend trees by speed with a predict-first sample of the clip weights and the demo `blend-tree`,
+  feet that do not slide with a predict-first sample and the chart "How far the feet slide"
+  (`tools/charts/foot_slide.py`, with its README row), moved by code or by the animation (speed from the real velocity,
+  root motion through a CharacterController), layers and Avatar Masks with an attack on the upper body, IK with a head
+  that looks at the nearest enemy, and "Unrealistic on purpose". Problem `blend-weights`; glossary Rig, Avatar,
+  Retargeting, Blend tree, Root motion, Avatar Mask, Inverse kinematics; five bank questions in `bank-play.js`; four
+  ways added to the How do I…? task `animations` (labelled 3D) and one to game-feel; joins the `player` goal and the
+  3D list in `goals.js`; the first-3d track gains it.
+- **online-multiplayer**, Online Multiplayer: How It Works (Gameplay Systems, `concepts-play-extra.js`, after
+  local-multiplayer): what changes online, authority (diagram `dg-net-authority`: inputs up, snapshots down), where the
+  server runs, state, events or inputs, ticks and snapshots with a predict-first sample and the demo `net-lag`
+  (latency, send rate and the buffer), drawing others in the past, prediction with the walkthrough `prediction`, lag
+  compensation, a predict-first sample of bytes per second and its chart (`tools/charts/net_bandwidth.py`), the pieces
+  of Netcode for GameObjects with buttons that start a game, a player the server moves and a score in a
+  NetworkVariable, Multiplayer Play Mode, which networking library, and "Unrealistic on purpose". Problem
+  `interpolate-snapshots`; glossary Authority, Latency, Tick rate, Snapshot interpolation, Client-side prediction, Lag
+  compensation, Remote procedure call, NetworkVariable; five bank questions in `bank-play.js`; the How do I…? task
+  `online-play` in "Playing together" (ten ways), a way in game-feel and a link from local-coop; joins the `together`
+  goal.
+- **Pictures, fourteen**, all without computer use (*20a* to *20ae* in the screenshot project; notes in
+  `docs/SCREENSHOTS.md`): for character-animation-3d the Rig tab, the blend tree in the Animator window and in the
+  Inspector, a state whose speed follows a parameter and an Avatar Mask; for online-multiplayer the Multiplayer Center,
+  the NetworkManager, Unity Transport, a NetworkTransform and the Multiplayer Play Mode window; for cameras-cinemachine
+  a Cinemachine Camera in the Inspector and its dead zone in the Game view (the Cinemachine 3 picture that waited for
+  the download); for local-multiplayer a Target Group camera; for level-design a blockout of ProBuilder shapes. The
+  text beside each was checked against it: the mask's steps name the parts to click, and the online lesson names the
+  Netcode version pictured and how virtual players are added. Unity's views were left as they were (the Scene view is
+  back in 2D mode), and no per-user preference was written.
+- **Docs**: the batch 16 status in `docs/COURSE_PLAN.md` (77 lessons; only the Android module waits);
+  `docs/SCREENSHOTS.md` lists the fourteen pictures, the builders *20a* to *20ae* and their notes.
+- **Checks**: `npm test` passes (9 suites; content 12219, problems 491, narrate 2023, walks 106), `npm run test:e2e`
+  passes 16 of 16 on Windows, the Verdana label check passes on all 77 lessons (46 diagrams and walkthroughs), and at
+  375 px none of the seven lessons with new pictures or labels scrolls sideways and all their pictures load.
+
+### For next time (needs the owner)
+
+1. **Commit and push**: nothing since `dc830ce` is committed, and the site deploys again only once the label fix is
+   pushed.
+2. **Android Build Support** (optional, for touch-mobile's last step): a 1.56 GB download, 6.96 GB installed, through
+   Unity Hub with an administrator prompt; its Android SDK and NDK come under Google's licence, which the owner would
+   accept. Until then, the Web build is the lesson's route to a phone.
+3. **Optional**: Netcode for GameObjects 2.13.3, the version the Package Manager now recommends (a download; the
+   pictures of 2.12.0 show the same settings).
+4. **Optional, no download**: a picture of a Cinemachine track for timeline-cutscenes.
+5. **Optional**: the gym picture with grid snapping switched on, as in batch 17's list (a per-user preference).
+
 ## Batch 17: design, structure and release (8 December 2026)
 
 Batch 16 so far is committed and pushed (`3f6db8e`); its deploy passed. On 8 December 2026 the owner asked what is
