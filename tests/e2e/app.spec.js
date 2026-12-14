@@ -196,6 +196,28 @@ test.describe('in-browser Python (downloads Pyodide from the CDN)', () => {
     await page.getByRole('button', { name: 'Submit', exact: true }).click();
     await expect(page.getByText('Accepted').first()).toBeVisible({ timeout: 60 * 1000 });
   });
+
+  test('a practice problem marks an error on the line it is about, beside that line of code', async ({ page }) => {
+    await boot(page, '/home', { profile: { editorFontSize: 20 } });     // a large font makes any drift between the gutter and the code plain
+    await go(page, '/problem/blend-weights', 'Blend Weights');
+    const editor = page.getByLabel('Python code editor');
+    // the "if" has no body: Python reports the blank line 5, and its message names line 3
+    await editor.fill('def blend_weights(thresholds, speed):\n    weights = {}\n    if speed < 0:\n\n\n');
+    await page.getByRole('button', { name: 'Run', exact: true }).click();
+    await expect(page.getByText('Syntax Error').first()).toBeVisible({ timeout: 150 * 1000 });
+    await expect(page.locator('.editor-gutter .err')).toHaveText('3');
+    await expect(page.locator('.ro-trace').first()).toContainText(/Line 3:\s+if speed < 0:/);
+    // the marked number and the visible "if" of line 3 share one row
+    const gap = await page.evaluate(() => {
+      const mid = el => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; };
+      const kw = [...document.querySelectorAll('.editor-hl .tk-kw')].find(s => s.textContent === 'if');
+      return Math.abs(mid(document.querySelector('.editor-gutter .err')) - mid(kw));
+    });
+    expect(gap).toBeLessThan(2);
+    // the mark belongs to the code that ran, so an edit removes it
+    await editor.press('x');
+    await expect(page.locator('.editor-gutter .err')).toHaveCount(0);
+  });
 });
 
 // The concept map: heat map, zoom to a branch, hide finished branches, in all three views (sample course branches).

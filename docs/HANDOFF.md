@@ -2,6 +2,25 @@
 
 Newest first. Read the first section when resuming work.
 
+## Editor error marks (14 December 2026)
+
+Not committed: the owner commits and pushes when they ask. The owner reported that in the practice problems the mark
+of a syntax error showed up away from the code. A separate session found three causes and fixed them:
+
+- **The visible code drifted from the textarea and the line numbers.** The editor's highlighted overlay,
+  `<pre class="editor-hl hl">`, also matched the more specific code-block rule `pre.hl`, so it used that rule's
+  smaller font size and line height. `.editor .editor-hl` and `.editor .editor-input` in `css/app.css` now win. The
+  editor text grows slightly, to the size the font setting in Progress & Sync names, and follows that setting.
+- **Python's line for a missing block.** `_mla_err` in `js/engines/python.js` now chooses the line with
+  `_mla_code_line`: the line a missing-block message names, otherwise the nearest line with code above it. It reads
+  the code lines the way Python and the editor count them.
+- **A mark that outlives its code.** `errorLine` in `js/views/problem-view.js` shows the mark only while the code is
+  the code that ran.
+
+Tests: 14 broken programs in `tests/problems.test.js` (run by `tests/run_problems.py` under CPython), and a browser test
+that checks the mark's line and its alignment at a 20px font. `npm test` passes (problems 519), and `npm run test:e2e`
+passes 17 of 17. ML Atlas has the same bug: `docs/FIX_EDITOR_ERROR_MARKS.md` is the guide to fix it there.
+
 ## Batch 16, part two: 3D characters and online play (9 December 2026)
 
 Not committed: the owner commits and pushes when they ask. On 9 December 2026 the owner asked for two items of the last
