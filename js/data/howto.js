@@ -717,6 +717,10 @@
           see: [['audio', 'Unrealistic on purpose']] },
         { name: 'Light that guides', how: 'A shadow straight down under a jumping character, lights that lead to the exit, and rim lights that pick out the hero.',
           see: [['lights-shadows', 'Unrealistic on purpose']] },
+        { name: 'Worlds that run only where you look', how: 'Enemies off screen think less, physics only near the player, crowds that animate less, and bodies that fade away.',
+          see: [['cpu-costs', 'Unrealistic on purpose']] },
+        { name: 'Worlds bigger than they are', dims: '3d', how: 'Fog that hides where the world stops being drawn, pictures for far trees, shadows that end where nobody looks, and far animations that update less often.',
+          see: [['lod-culling', 'Unrealistic on purpose']] },
         { name: 'Mercy when things go wrong', how: 'Checkpoints before the hard part, autosaves, quick respawns, and slow motion for big moments.', api: ['Time.timeScale', 'Time.fixedDeltaTime'],
           see: [['game-state-saving', 'Unrealistic on purpose']] },
         { name: 'Conveniences', how: 'Magnet pickups, bottomless bags, ammunition that is never wasted, and items that rarely break.',
@@ -816,7 +820,11 @@
           see: [['game-state-saving', 'Versions and upgrades'], ['game-state-saving', 'Upgrading old saves']] },
         { name: 'Checkpoints', see: [['capstone-platformer', 'Checkpoints and respawning']] },
         { name: 'Upgrades and quest progress', how: 'Save upgrade ids with their levels, and quest ids with their states and counts, never references to the assets.',
-          see: [['progression', 'Quests are data'], ['items-inventory', 'Saving an inventory']] }
+          see: [['progression', 'Quests are data'], ['items-inventory', 'Saving an inventory']] },
+        { name: 'Saves that do not stall a frame', when: 'A large save, or a slow device.', how: 'Write the file on a background thread with `Awaitable.BackgroundThreadAsync`, and come back with `Awaitable.MainThreadAsync`.', api: ['Awaitable.BackgroundThreadAsync'],
+          see: [['jobs-burst', 'A save written on a background thread']] },
+        { name: 'Save before the system closes the game', when: 'Phones and tablets that run short of memory.', how: 'Handle `Application.lowMemory`: free caches and save the player\'s progress.', api: ['Application.lowMemory'],
+          see: [['memory-loading', 'Memory on the devices you target']] }
       ], related: ['inventory', 'quests'] },
 
     { id: 'undo', group: 'Menus, saving and levels', title: 'Undo and redo a move', dims: 'both',
@@ -846,8 +854,11 @@
         { name: 'Keep something alive between scenes', api: ['Object.DontDestroyOnLoad'],
           see: [['scenes', 'A loading screen and a music player']] },
         { name: 'Managers for the whole game', how: 'A bootstrap scene loaded first, a Managers scene beside additive levels, or a prefab created before the first scene.', api: ['RuntimeInitializeOnLoadMethod'],
-          see: [['code-architecture', 'Where managers live'], ['code-architecture', 'A bootstrap that registers services']] }
-      ], related: ['scripts-talk'] },
+          see: [['code-architecture', 'Where managers live'], ['code-architecture', 'A bootstrap that registers services']] },
+        { name: 'Free the memory of a scene you unload', how: 'Call `Resources.UnloadUnusedAssets` after `SceneManager.UnloadSceneAsync`: the unload removes the scene\'s objects, not its assets.', api: ['Resources.UnloadUnusedAssets'],
+          see: [['memory-loading', 'How assets load: when to pick each']] },
+        { name: 'Scenes from Addressables, with a progress bar', api: ['Addressables.LoadSceneAsync'], see: [['memory-loading', 'A dungeon loaded with a progress bar']] }
+      ], related: ['scripts-talk', 'load-assets'] },
 
     { id: 'random-maps', group: 'Menus, saving and levels', title: 'Generate random levels and maps', dims: 'both',
       keywords: ['procedural', 'procedural generation', 'random map', 'random level', 'level generator', 'roguelike', 'roguelite', 'dungeon', 'cave', 'seed', 'terrain', 'perlin noise', 'noise', 'endless', 'rooms', 'wave function collapse'],
@@ -947,11 +958,72 @@
       intro: 'Measure first, then fix the biggest cost.',
       ways: [
         { name: 'The Profiler', see: [['profiling-performance', 'Frame budgets'], ['profiling-performance', 'The Profiler']] },
+        { name: 'Find out which processor is late', when: 'Always, before changing anything: work taken off the faster processor changes nothing.',
+          how: 'The Highlights module marks frames where the CPU or the GPU went over the budget; measure with VSync off, and on the device the game ships to.',
+          see: [['profiling-performance', 'Which one is late: CPU or GPU'], ['profiling-performance', 'Profiling on the device']] },
         { name: 'Garbage collection spikes', see: [['profiling-performance', 'Garbage collection'], ['profiling-performance', 'Garbage in the Profiler']] },
         { name: 'Object pools', see: [['profiling-performance', 'An object pool for bullets']] },
         { name: 'Cheaper particles and shadows', see: [['particles', 'Keeping particles cheap'], ['lights-shadows', 'A torch that saves its shadows']] },
-        { name: 'Fewer collision tests', see: [['collisions', 'Too many pairs: the broad phase']] }
-      ] },
+        { name: 'Fewer collision tests', see: [['collisions', 'Too many pairs: the broad phase']] },
+        { name: 'Fewer draw calls', when: 'The CPU is late and the render thread, or the rendering work of the main thread, takes the frame.',
+          see: [['rendering-performance', 'What a draw call costs'], ['rendering-performance', 'Fewer and cheaper draw calls: when to pick each']] },
+        { name: 'Cheaper scripts, physics and UI', when: 'The CPU is late and the time is under scripts, physics, animation or the UI.',
+          see: [['cpu-costs', 'Where the CPU\'s time goes'], ['cpu-costs', 'Physics and animation'], ['cpu-costs', 'UI canvases']] },
+        { name: 'Use the other cores', when: 'The Profiler\'s Timeline shows the main thread busy and the worker threads idle.',
+          see: [['jobs-burst', 'One thread for your scripts'], ['jobs-burst', 'Main thread, background, jobs, Burst or Entities: when to pick each']] },
+        { name: 'Memory that runs out', when: 'The game stutters or closes after a while, or its memory climbs from level to level.',
+          see: [['memory-loading', 'Finding what a level left behind'], ['memory-loading', 'Leaks, and what causes them']] }
+      ], related: ['big-scene', 'many-objects', 'load-assets'] },
+
+    { id: 'many-objects', group: 'Making and shipping', title: 'Move thousands of objects', dims: 'both',
+      keywords: ['thousands', 'many objects', 'many enemies', 'crowd', 'swarm', 'flock', 'boids', 'update manager', 'too many updates', 'time slicing', 'spatial grid', 'neighbours', 'neighbors', 'nearby', 'spatial hash', 'bullets', 'jobs', 'job system', 'burst', 'threads', 'multithreading', 'parallel'],
+      intro: 'Make each object cheaper, share costly work out over frames, and stop checking every pair.',
+      ways: [
+        { name: 'One manager instead of a thousand Updates', when: 'Hundreds or thousands of objects with an Update each.', see: [['cpu-costs', 'One manager, and decisions in turns']] },
+        { name: 'Decisions in turns', when: 'Costly choices that can come a few frames late, such as picking a target.', see: [['cpu-costs', 'Enemies that think in turns']] },
+        { name: 'Neighbours from a grid', when: 'Many objects that look for the others nearby every frame.',
+          see: [['cpu-costs', 'Neighbours without checking every pair'], ['cpu-costs', 'Interactive: a grid over a crowd'], ['cpu-costs', 'A spatial grid in C#']] },
+        { name: 'No GameObjects at all', when: 'Copies that only need drawing, such as grass.', see: [['rendering-performance', 'Thousands of blades of grass']] },
+        { name: 'Reuse instead of Instantiate and Destroy', when: 'Objects that come and go all the time, such as bullets.', see: [['profiling-performance', 'An object pool for bullets']] },
+        { name: 'Jobs on the other cores', when: 'The main thread is late with the same work on thousands of items every frame.',
+          see: [['jobs-burst', 'The Job System'], ['jobs-burst', 'Walkthrough: one frame with two jobs'], ['jobs-burst', 'A school of fish moved by a job']] },
+        { name: 'Raycasts in a batch', when: 'Hundreds of raycasts every frame, such as one under each unit of a crowd.', see: [['jobs-burst', 'Raycasts in a batch']] }
+      ], related: ['performance', 'big-scene'] },
+
+    { id: 'big-scene', group: 'Making and shipping', title: 'Draw a big scene quickly', dims: 'both',
+      keywords: ['draw calls', 'batching', 'batches', 'setpass', 'set pass', 'srp batcher', 'gpu resident drawer', 'instancing', 'static batching', 'sprite atlas', 'frame debugger', 'many objects', 'big scene', 'forest', 'grass', 'lod', 'level of detail', 'occlusion', 'culling'],
+      intro: 'Find out what the frame waits for, then draw fewer things, and draw them in fewer calls.',
+      ways: [
+        { name: 'Find out what the frame waits for', see: [['profiling-performance', 'Which one is late: CPU or GPU'], ['rendering-performance', 'Counting draws: Stats and the Frame Debugger']] },
+        { name: 'Few shaders, with the SRP Batcher', when: 'Every URP project; it is on by default.', see: [['rendering-performance', 'Fewer and cheaper draw calls: when to pick each']] },
+        { name: 'The GPU Resident Drawer', dims: '3d', when: 'Many repeated Mesh Renderers, in Unity 6 with Forward+ or Deferred+.',
+          see: [['rendering-performance', 'Fewer and cheaper draw calls: when to pick each'], ['rendering-performance', 'Interactive: draw calls and batching']] },
+        { name: 'Static batching', when: 'Level geometry that never moves, with the GPU Resident Drawer off.', see: [['rendering-performance', 'A generated level, batched at run time']] },
+        { name: 'Grass and crowds with no GameObjects', when: 'Thousands of copies of one mesh that need no scripts or colliders.', see: [['rendering-performance', 'Thousands of blades of grass']] },
+        { name: 'A Sprite Atlas', dims: '2d', when: 'Sprites that are drawn together, from many separate images.', see: [['rendering-performance', 'Fewer and cheaper draw calls: when to pick each']] },
+        { name: 'Skip what is behind walls', dims: '3d', when: 'Indoor levels and towns, where walls hide most of the level.',
+          how: 'Bake occlusion culling for walls that never move, or turn on GPU occlusion culling with the GPU Resident Drawer.', see: [['lod-culling', 'Occlusion culling, baked or on the GPU']] },
+        { name: 'Fewer triangles far away', dims: '3d', when: 'Detailed models that are often seen from far away.', how: 'A LOD Group, Mesh LOD, or a picture as the last level.',
+          see: [['lod-culling', 'Levels of detail'], ['lod-culling', 'Which level a tree shows']] },
+        { name: 'Small props that vanish early', when: 'Large outdoor levels full of grass, rocks and debris.', see: [['lod-culling', 'A distance for each layer'], ['lod-culling', 'Interactive: what the camera skips']] },
+        { name: 'When the GPU is the late one', when: 'The Highlights module marks the GPU: fewer draw calls will not help.', see: [['rendering-performance', 'When the GPU is the late one']] }
+      ], related: ['performance'] },
+
+    { id: 'load-assets', group: 'Making and shipping', title: 'Load and unload assets, and keep memory down', dims: 'both',
+      keywords: ['memory', 'out of memory', 'ram', 'crash', 'memory leak', 'leak', 'memory profiler', 'snapshot', 'addressables', 'asset bundle', 'assetbundle', 'resources', 'resources.load', 'unload', 'release', 'load assets', 'downloadable content', 'dlc', 'texture memory', 'audio memory'],
+      intro: 'Measure what the memory holds, free what a level leaves behind, and load what the game needs when it needs it.',
+      ways: [
+        { name: 'See what fills memory', how: 'Take a snapshot with the Memory Profiler package and read its Unity Objects tab, largest first.',
+          see: [['memory-loading', 'What fills memory'], ['memory-loading', 'The Memory Profiler']] },
+        { name: 'Set a memory budget', when: 'Before a game grows past what one scene holds.', see: [['memory-loading', 'Memory on the devices you target']] },
+        { name: 'Find a leak', how: 'Take a snapshot before a level and one after it, back at the same place, and compare them.',
+          see: [['memory-loading', 'Finding what a level left behind'], ['memory-loading', 'Leaks, and what causes them'], ['memory-loading', 'A security camera that cleans up after itself']] },
+        { name: 'Smaller textures and sounds', see: [['assets-import', 'How much memory a texture takes'], ['memory-loading', 'What fills memory']] },
+        { name: 'Pick how assets load', when: 'A scene refers to more than fits, or content should load as the player moves.', see: [['memory-loading', 'How assets load: when to pick each']] },
+        { name: 'Load an area as the player walks in, and free it on leaving', api: ['Addressables.LoadAssetsAsync', 'Addressables.Release'],
+          see: [['memory-loading', 'Loading, counting and releasing'], ['memory-loading', 'An area that loads its props by label']] },
+        { name: 'Content that downloads after release', see: [['memory-loading', 'Addressables: marking, groups and labels']] }
+      ], related: ['scenes', 'performance'] },
 
     { id: 'debugging', group: 'Making and shipping', title: 'Find and fix bugs', dims: 'both',
       keywords: ['bug', 'error', 'debug', 'crash', 'null reference', 'nullreferenceexception', 'not working', 'breakpoint', 'console', 'exception'],

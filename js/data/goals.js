@@ -1,4 +1,4 @@
-/* Learning goals: fifteen milestones, from installing Unity to finishing a whole game. Each is a few lessons long and ends
+/* Learning goals: sixteen milestones, from installing Unity to finishing a whole game. Each is a few lessons long and ends
  * in something you can do. Every lesson belongs to exactly one goal, and its prerequisites sit in the same goal or an
  * earlier one (tests/content.test.js checks both), so taking the goals in order is a valid learning order for beginners.
  * The map's Goals view, the dashboard and the "Up next" recommendation follow them.
@@ -49,9 +49,12 @@
     G('graphics', 'palette', 'Make it look good',
       'You can set up the render pipeline, write materials and shaders, light a scene, bake light, and add particles and post-processing.',
       ['urp-basics', 'materials-shaders', 'lights-shadows', 'global-illumination', 'particles', 'post-processing']),
+    G('performance', 'clock', 'Make it run smoothly',
+      'You can tell whether the CPU or the GPU makes a frame late, measure where its time goes on the device you ship to, and keep every frame inside its budget.',
+      ['profiling-performance', 'rendering-performance', 'lod-culling', 'cpu-costs', 'jobs-burst', 'memory-loading']),
     G('ship', 'download', 'Test, measure and ship',
-      'Your project is under version control, measured with the Profiler, tried by players, checked by tests and built for other people to play on computers, in browsers and on phones; you plan and work the way game teams do; and you release it with a store page, a licence for every asset and a price whose numbers you have worked through.',
-      ['version-control', 'profiling-performance', 'playtesting-telemetry', 'unity-tests', 'builds', 'touch-mobile', 'industry-practices', 'publishing']),
+      'Your project is under version control, tried by players, checked by tests and built for other people to play on computers, in browsers and on phones; you plan and work the way game teams do; and you release it with a store page, a licence for every asset and a price whose numbers you have worked through.',
+      ['version-control', 'playtesting-telemetry', 'unity-tests', 'builds', 'touch-mobile', 'industry-practices', 'publishing']),
     G('capstone', 'trophy', 'Finish a whole game',
       'You put everything together, step by step, into a complete 2D platformer or a 3D arena game.',
       ['capstone-platformer', 'capstone-arena'])
@@ -61,7 +64,7 @@
   // components, and the 2D physics lesson gives their 2D names); these are mainly for one kind.
   MLA.data.lessonDims = {
     '2d': ['sprites-tilemaps', 'physics-2d', 'capstone-platformer'],
-    '3d': ['rotations-quaternions', 'urp-basics', 'materials-shaders', 'lights-shadows', 'global-illumination', 'navmesh', 'joints', 'character-animation-3d', 'capstone-arena']
+    '3d': ['rotations-quaternions', 'urp-basics', 'materials-shaders', 'lights-shadows', 'global-illumination', 'navmesh', 'joints', 'character-animation-3d', 'lod-culling', 'capstone-arena']
   };
   const DIM_LABEL = { both: '2D and 3D', '2d': '2D', '3d': '3D' };
 

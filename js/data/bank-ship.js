@@ -41,6 +41,36 @@
         options: ["The phone's CPU and GPU are slower, and the Editor numbers are not the device's", "Phones do not run C#", "The Profiler slows phones down", "The phone ignores the frame budget"], answer: 0,
         explain: "Always profile a development build on the target device." }
     ],
+    'cpu-costs': [
+      { type: 'mcq', q: "Where does the Profiler show that physics ran more than once in a frame?",
+        options: ["The Calls column of Physics.Processing or Physics.Simulate in the Hierarchy", "The Stats window's Set Pass Calls", "The Console", "The Frame Debugger's event list"], answer: 0,
+        explain: "Physics catches up with several steps after a long frame, and the Calls column counts them." },
+      { type: 'tf', q: "Unity still calls Update every frame on a script whose enabled is false.", answer: false,
+        explain: "A disabled script gets no Update, so a script with nothing to do can switch itself off." },
+      { type: 'fill', q: "How many checks does it take to compare every pair of 400 agents?", answer: ["79800", "79,800"],
+        explain: "400 × 399 / 2 = 79,800." },
+      { type: 'mcq', q: "What does Optimize Game Objects, in a model's Rig tab, do?",
+        options: ["Keeps the skeleton inside the Animator instead of as Transforms, which makes animated characters cheaper", "Removes the model's materials", "Combines the model's meshes for static batching", "Bakes its animation into the mesh"], answer: 0,
+        explain: "Bones a script needs can stay as Transforms through Extra Transforms to Expose." },
+      { type: 'mcq', q: "Which UI elements should keep Raycast Target ticked?",
+        options: ["Only those that take clicks or touches, such as buttons", "Every image and text", "Only text", "None: it is for physics raycasts"], answer: 0,
+        explain: "Each touch is tested against every graphic with Raycast Target ticked, so untick it on everything else." }
+    ],
+    'memory-loading': [
+      { type: 'mcq', q: "Where do you open the Memory Profiler once its package is installed?",
+        options: ["Window > Analysis > Memory Profiler", "Window > General > Memory", "Edit > Preferences > Memory", "Jobs > Memory Profiler"], answer: 0,
+        explain: "The package adds Window > Analysis > Memory Profiler, beside the Profiler." },
+      { type: 'tf', q: "A snapshot taken of the Editor counts the Editor's own memory too.", answer: true,
+        explain: "Use snapshots of the Editor to find problems, and a development build on the device for numbers to compare with a budget." },
+      { type: 'mcq', q: "What does turning on Read/Write cost for a texture?",
+        options: ["A second copy of the texture in memory, for scripts to read", "Nothing until a script reads it", "A slower import, and nothing while the game runs", "Its mipmaps"], answer: 0,
+        explain: "Unity keeps a copy of the data for scripts, which doubles the texture's memory. Leave it off unless a script reads the pixels." },
+      { type: 'mcq', q: "Every asset in this kind of folder goes into every build, whether the game uses it or not, and a script loads it by its path. Which folder is it?",
+        options: ["A folder named Resources", "An Addressables group", "A folder named Editor", "A folder named Scenes"], answer: 0,
+        explain: "Resources.Load reads from any folder named Resources. Unity's manual calls it fine for prototypes and small projects; many assets in it slow the game's start." },
+      { type: 'fill', q: "A game holds 150 MB of shared assets. The Mountain's own assets take 160 MB and the Castle's 240 MB, and the Mountain's are released only once the Castle's have loaded. How many MB does the game hold while the player enters the Castle?", answer: ["550"],
+        explain: "150 + 160 + 240 = 550 MB: at the border, both areas are in memory with the shared assets." }
+    ],
     'playtesting-telemetry': [
       { type: 'mcq', q: "A level has 0.6 deaths per attempt while the others have about 0.3. What do you look at next?",
         options: ["Where along the level the deaths happen", "The average frame rate", "The players' names", "The level's file size"], answer: 0,

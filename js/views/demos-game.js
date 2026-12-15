@@ -2111,4 +2111,355 @@
       <p class="small muted mt">The large ring is where the server has the player now, and the filled circle is where this client draws it, with its last 30 frames trailing behind. The client runs 60 frames a second, as in the sample above, whatever your screen's refresh rate. Drawn from the newest snapshot, the player stands still and then jumps, worse with jitter and loss. Drawn between two snapshots, it glides, but further behind. Shrink the buffer below the gap between snapshots plus the jitter and the client runs out of snapshots and stalls; lower the send rate and the player cuts the corners of the circle, because the line between two snapshots is straight.</p>
     </div>`
   };
+
+  // 27 ---------- Draw calls and batching: 32 objects, three shaders, and the ways to draw them with less work ----------
+  // A simplified model: each object is one draw call, except where the GPU Resident Drawer joins every object with the
+  // same mesh and material into one instanced call, or static batching joins the wall's pieces into one combined mesh.
+  // A SetPass call is counted where the shader changes; without the SRP Batcher, a change of material is an upload too.
+  const DB = { cols: 8, rows: 4 };
+  const DB_MATS = [{ name: 'Stone', shader: 0, col: 'accent' }, { name: 'Wood', shader: 0, col: 'amber' }, { name: 'Grass', shader: 1, col: 'green' },
+    { name: 'Leaves', shader: 1, col: 'cyan' }, { name: 'Glow', shader: 2, col: 'pink' }, { name: 'Water', shader: 2, col: 'purple' }];
+  function batchScene() {                               // three rows of props with random materials and meshes, then a wall
+    const rnd = MLA.util.seededRng(23), out = [];
+    for (let i = 0; i < DB.cols * DB.rows; i++) {
+      const wall = i >= DB.cols * (DB.rows - 1);
+      const mat = wall ? 0 : Math.floor(rnd() * DB_MATS.length);
+      out.push({ i, mat, shader: DB_MATS[mat].shader, mesh: wall ? 3 : Math.floor(rnd() * 3), wall });
+    }
+    return out;
+  }
+  function batchCalls(objs, o) {
+    const list = objs.slice();
+    if (o.sort || o.drawer) list.sort((a, b) => a.shader - b.shader || a.mat - b.mat || a.mesh - b.mesh || a.i - b.i);
+    const calls = [];
+    for (const ob of list) {
+      const last = calls[calls.length - 1];
+      if (o.drawer && last && last.mat === ob.mat && last.mesh === ob.mesh) { last.objs.push(ob.i); continue; }
+      const piece = o.statics && ob.wall ? calls.find(c => c.wall && c.mat === ob.mat) : null;
+      if (piece) { piece.objs.push(ob.i); continue; }
+      calls.push({ mat: ob.mat, shader: ob.shader, mesh: ob.mesh, wall: ob.wall, objs: [ob.i] });
+    }
+    let setPass = 0, uploads = 0;
+    calls.forEach((c, k) => {
+      c.pass = k === 0 || c.shader !== calls[k - 1].shader;
+      c.upload = !o.srp && (k === 0 || c.mat !== calls[k - 1].mat);
+      if (c.pass) setPass++;
+      if (c.upload) uploads++;
+    });
+    return { calls, setPass, uploads };
+  }
+  C['demo-batching'] = {
+    mixins: [redrawOnChange],
+    data() { return { sort: false, srp: true, drawer: false, statics: false }; },
+    computed: {
+      objs() { return batchScene(); },
+      res() { return batchCalls(this.objs, { sort: this.sort, srp: this.srp, drawer: this.drawer, statics: this.statics }); },
+      stats() { return 'Draw calls ' + this.res.calls.length + ' · Set Pass Calls ' + this.res.setPass + ' · material uploads ' + this.res.uploads; },
+      label() {
+        const r = this.res, on = [];
+        if (this.sort) on.push('the draws sorted by shader and material');
+        if (this.srp) on.push('the SRP Batcher');
+        if (this.drawer) on.push('the GPU Resident Drawer');
+        if (this.statics) on.push('static batching for the wall');
+        return 'Thirty-two objects: three rows of props in six materials and three meshes, and a wall of eight pieces. With ' + (on.length ? on.join(', ') : 'no batching') + ', they take ' +
+          r.calls.length + ' draw calls and ' + r.setPass + ' SetPass calls, with ' + (r.uploads ? r.uploads + ' uploads of material properties.' : 'no uploads of material properties.');
+      }
+    },
+    watch: {
+      srp(v) { if (!v) this.drawer = false; },
+      drawer(v) { if (v) this.statics = false; }
+    },
+    methods: {
+      draw() {
+        const cv = this.$refs.cv; if (!cv) return;
+        const W = 560, H = 300, ctx = setup(cv, W, H), P = palette(), r = this.res, col = m => P[DB_MATS[m].col];
+        const callOf = {};
+        r.calls.forEach((c, k) => c.objs.forEach(i => { callOf[i] = k + 1; }));
+        for (const ob of this.objs) {
+          const cx = 35 + (ob.i % DB.cols) * 70, cy = 24 + Math.floor(ob.i / DB.cols) * 50;
+          ctx.fillStyle = col(ob.mat); ctx.strokeStyle = P.text; ctx.lineWidth = 1; ctx.beginPath();
+          if (ob.mesh === 0) ctx.rect(cx - 11, cy - 11, 22, 22);                                     // a crate
+          else if (ob.mesh === 1) ctx.arc(cx, cy, 12, 0, 2 * Math.PI);                              // a barrel
+          else if (ob.mesh === 2) { ctx.moveTo(cx, cy - 13); ctx.lineTo(cx + 13, cy + 11); ctx.lineTo(cx - 13, cy + 11); ctx.closePath(); }   // a rock
+          else ctx.rect(cx - 33, cy - 8, 66, 16);                                                    // a piece of wall
+          ctx.fill(); ctx.stroke();
+          tag(ctx, P, String(callOf[ob.i]), cx, cy + 23, P.text, 'center', 11);
+        }
+        const y0 = 228, x0 = 12, w = Math.min(16, (W - 2 * x0) / r.calls.length);
+        r.calls.forEach((c, k) => {
+          const x = x0 + k * w;
+          ctx.fillStyle = col(c.mat); ctx.fillRect(x + 1, y0, w - 2, 22);
+          if (c.pass || c.upload) {
+            ctx.strokeStyle = c.pass ? P.red : P.text; ctx.lineWidth = c.pass ? 2.5 : 1.5;
+            ctx.beginPath(); ctx.moveTo(x + 1, y0 - (c.pass ? 16 : 7)); ctx.lineTo(x + 1, y0 + 26); ctx.stroke();
+          }
+        });
+        tag(ctx, P, 'the draw calls in order: ' + r.calls.length + ', with ' + r.setPass + ' SetPass calls (tall red marks)', x0, y0 + 44, P.text, 'left', 12);
+      }
+    },
+    template: `
+    <div class="card demo-card">
+      <div class="small muted">{{ stats }}</div>
+      <canvas ref="cv" class="demo-canvas" role="img" :aria-label="label"></canvas>
+      <label class="checkbox"><input type="checkbox" v-model="sort"> sort the draws by shader, then material</label>
+      <label class="checkbox"><input type="checkbox" v-model="srp"> SRP Batcher</label>
+      <label class="checkbox"><input type="checkbox" v-model="drawer" :disabled="!srp"> GPU Resident Drawer (needs the SRP Batcher)</label>
+      <label class="checkbox"><input type="checkbox" v-model="statics" :disabled="drawer"> static batching for the wall (not with the GPU Resident Drawer)</label>
+      <p class="small muted mt">Each shape is an object: its colour is its material, its shape its mesh, and the number under it is the draw call that draws it. Stone and Wood use the Lit shader, Grass and Leaves Simple Lit, Glow and Water Unlit, and the bottom row is a wall that never moves. The strip lists the draw calls in order. A tall red mark is a SetPass call, where the GPU switches to another shader; a short mark is an upload of material properties, which the SRP Batcher avoids by keeping every material on the GPU. Sorting leaves three SetPass calls, the GPU Resident Drawer draws each pair of mesh and material in one call, and static batching draws the wall as one mesh. The model is simplified: Unity sorts opaque objects itself, partly by shader and partly from front to back.</p>
+    </div>`
+  };
+
+  // 28 ---------- What the camera skips: its view, the far plane, a distance for small props, walls, and levels of detail ----------
+  // A map seen from above, 112 by 54 metres at 5 pixels a metre. The camera's view is a wedge cut off by a flat far plane,
+  // as in Unity. Trees are 8 metres tall and pick their level from the share of the screen's height they fill, by the
+  // lesson's formula. An object counts as hidden behind the walls when the lines to its centre and to its two sides all
+  // cross a wall: a simplified test, where Unity's baked data works with cells.
+  const CU = { W: 560, H: 300, px: 5, mapH: 270, aspect: 16 / 9, propCull: 25, size: 8, propTris: 200,
+    levels: [{ share: 0.4, tris: 5000 }, { share: 0.15, tris: 1200 }, { share: 0.01, tris: 2 }] };
+  const CU_WALLS = [[24, 10, 3, 20], [42, 34, 18, 3], [62, 6, 3, 18], [80, 36, 20, 3], [40, 2, 14, 3], [96, 12, 3, 16]];  // x, z, width, depth in metres
+  const cuInWall = (x, z, m) => CU_WALLS.some(([wx, wz, ww, wd]) => x > wx - m && x < wx + ww + m && z > wz - m && z < wz + wd + m);
+  function cullObjects() {
+    const rnd = MLA.util.seededRng(11), out = [];
+    for (let tries = 0; out.length < 44 && tries < 5000; tries++) {
+      const tree = out.length < 30, r = tree ? 1.5 : 0.6, x = 3 + rnd() * 106, z = 3 + rnd() * 48;
+      if (cuInWall(x, z, r + 1) || Math.hypot(x - 8, z - 27) < 5 || out.some(o => Math.hypot(o.x - x, o.z - z) < o.r + r + 2.5)) continue;
+      out.push({ x, z, r, tree });
+    }
+    return out;
+  }
+  function cuBlocked(x0, z0, x1, z1) {                  // does the line from (x0, z0) to (x1, z1) cross a wall?
+    return CU_WALLS.some(([wx, wz, ww, wd]) => {
+      let t0 = 0, t1 = 1;
+      const p = [x0 - x1, x1 - x0, z0 - z1, z1 - z0], q = [x0 - wx, wx + ww - x0, z0 - wz, wz + wd - z0];
+      for (let i = 0; i < 4; i++) {
+        if (p[i] === 0) { if (q[i] < 0) return false; continue; }
+        const t = q[i] / p[i];
+        if (p[i] < 0) { if (t > t1) return false; if (t > t0) t0 = t; } else { if (t < t0) return false; if (t < t1) t1 = t; }
+      }
+      return true;
+    });
+  }
+  C['demo-culling-view'] = {
+    mixins: [redrawOnChange],
+    data() { return { x: 8, z: 27, turn: 0, fov: 60, far: 100, occlusion: false, lod: false, layer: false, dragging: false }; },
+    computed: {
+      objs() { return cullObjects(); },
+      half() { return Math.atan(Math.tan(this.fov * Math.PI / 360) * CU.aspect); },     // half the horizontal field of view
+      rings() { return CU.levels.slice(0, 2).map(l => CU.size * 0.5 / (l.share * Math.tan(this.fov * Math.PI / 360))); },
+      states() {
+        const a = this.turn * Math.PI / 180, fx = Math.cos(a), fz = Math.sin(a), sh = Math.sin(this.half), ch = Math.cos(this.half);
+        return this.objs.map(o => {
+          const dx = o.x - this.x, dz = o.z - this.z, ahead = dx * fx + dz * fz, side = -dx * fz + dz * fx;
+          if (-ahead * sh + side * ch > o.r || -ahead * sh - side * ch > o.r) return 'view';
+          if (ahead - o.r > this.far || (this.layer && !o.tree && ahead - o.r > CU.propCull)) return 'far';
+          if (this.occlusion) {
+            const d = Math.hypot(dx, dz), px = -dz / d * o.r, pz = dx / d * o.r;
+            if (cuBlocked(this.x, this.z, o.x, o.z) && cuBlocked(this.x, this.z, o.x + px, o.z + pz) && cuBlocked(this.x, this.z, o.x - px, o.z - pz)) return 'wall';
+          }
+          if (!o.tree || !this.lod) return 0;
+          const h = CU.size * 0.5 / (Math.hypot(dx, dz) * Math.tan(this.fov * Math.PI / 360));
+          const level = CU.levels.findIndex(l => h >= l.share);
+          return level < 0 ? 'far' : level;
+        });
+      },
+      counts() {
+        const n = { drawn: 0, view: 0, far: 0, wall: 0, tris: 0 };
+        this.states.forEach((s, i) => {
+          if (typeof s === 'number') { n.drawn++; n.tris += this.objs[i].tree ? CU.levels[s].tris : CU.propTris; } else n[s]++;
+        });
+        return n;
+      },
+      readout() {
+        const n = this.counts;
+        return 'Drawn ' + n.drawn + ' of ' + this.objs.length + ' · outside the view ' + n.view + ' · too far ' + n.far + ' · behind walls ' + n.wall + ' · ' + n.tris.toLocaleString('en') + ' triangles';
+      },
+      label() {
+        const n = this.counts;
+        return 'A map seen from above, with six walls, 30 trees and 14 small props. The camera stands at ' + Math.round(this.x) + ', ' + Math.round(this.z) + ' metres and faces ' + this.turn +
+          ' degrees, with a field of view of ' + this.fov + ' degrees and the far plane at ' + this.far + ' metres. ' + n.drawn + ' objects are drawn, ' + n.view + ' are outside the view, ' +
+          n.far + ' are too far away and ' + n.wall + ' are hidden behind walls: ' + n.tris.toLocaleString('en') + ' triangles.' +
+          (this.lod ? ' Trees nearer than ' + Math.round(this.rings[0]) + ' metres draw LOD 0, those nearer than ' + Math.round(this.rings[1]) + ' metres LOD 1, and the rest a picture.' : '');
+      }
+    },
+    methods: {
+      setFrom(e) {
+        const [px, py] = canvasPoint(this.$refs.cv, e, CU.W, CU.H), x = px / CU.px, z = py / CU.px;
+        if (x < 1 || x > CU.W / CU.px - 1 || z < 1 || z > CU.mapH / CU.px - 1 || cuInWall(x, z, 0.5)) return;
+        this.x = Math.round(x * 10) / 10; this.z = Math.round(z * 10) / 10;
+      },
+      down(e) { this.dragging = true; if (e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId); this.setFrom(e); },
+      move(e) { if (this.dragging) this.setFrom(e); },
+      up() { this.dragging = false; },
+      draw() {
+        const cv = this.$refs.cv; if (!cv) return;
+        const ctx = setup(cv, CU.W, CU.H), P = palette(), s = CU.px, cx = this.x * s, cz = this.z * s;
+        const a = this.turn * Math.PI / 180, fx = Math.cos(a), fz = Math.sin(a), w = this.far * Math.tan(this.half);
+        const levelCol = [P.accent, P.green, P.amber];
+        ctx.fillStyle = P.panel; ctx.fillRect(0, 0, CU.W, CU.mapH);
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, CU.W, CU.mapH); ctx.clip();
+        // the camera's view, cut off by the far plane
+        ctx.beginPath(); ctx.moveTo(cx, cz);
+        ctx.lineTo((this.x + this.far * fx - w * fz) * s, (this.z + this.far * fz + w * fx) * s);
+        ctx.lineTo((this.x + this.far * fx + w * fz) * s, (this.z + this.far * fz - w * fx) * s); ctx.closePath();
+        ctx.globalAlpha = 0.14; ctx.fillStyle = P.accent; ctx.fill(); ctx.globalAlpha = 1;
+        ctx.strokeStyle = P.accent; ctx.lineWidth = 1.5; ctx.stroke();
+        // the distances at which a tree changes level, and the one where small props stop
+        ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+        if (this.lod) this.rings.forEach(r => { ctx.strokeStyle = P.dim; ctx.beginPath(); ctx.arc(cx, cz, r * s, 0, 2 * Math.PI); ctx.stroke(); });
+        if (this.layer) {
+          const k = CU.propCull, half = k * Math.tan(this.half);
+          ctx.strokeStyle = P.purple; ctx.beginPath();
+          ctx.moveTo((this.x + k * fx - half * fz) * s, (this.z + k * fz + half * fx) * s); ctx.lineTo((this.x + k * fx + half * fz) * s, (this.z + k * fz - half * fx) * s); ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.fillStyle = P.muted; CU_WALLS.forEach(([x, z, ww, wd]) => ctx.fillRect(x * s, z * s, ww * s, wd * s));
+        this.objs.forEach((o, i) => {
+          const st = this.states[i], ox = o.x * s, oz = o.z * s, rr = o.r * s;
+          ctx.beginPath();
+          if (o.tree) ctx.arc(ox, oz, rr, 0, 2 * Math.PI); else ctx.rect(ox - rr, oz - rr, 2 * rr, 2 * rr);
+          if (typeof st === 'number') { ctx.fillStyle = o.tree ? levelCol[st] : P.text; ctx.fill(); ctx.strokeStyle = P.text; ctx.lineWidth = 1; ctx.stroke(); }
+          else if (st === 'wall') { ctx.setLineDash([3, 2]); ctx.strokeStyle = P.red; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]); }
+          else { ctx.strokeStyle = P.dim; ctx.lineWidth = 1; ctx.stroke(); }
+        });
+        ctx.restore();
+        dot(ctx, cx, cz, 5, P.text);
+        ctx.strokeStyle = P.text; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx, cz); ctx.lineTo(cx + 12 * fx, cz + 12 * fz); ctx.stroke();
+        // the key
+        const ky = 286, key = this.lod ? [['LOD 0', P.accent], ['LOD 1', P.green], ['LOD 2: a picture', P.amber]] : [['drawn in full', P.accent]];
+        let kx = 8;
+        key.forEach(([t, col]) => { dot(ctx, kx + 6, ky, 6, col, P.text); tag(ctx, P, t, kx + 16, ky, P.text, 'left', 12); kx += 24 + ctx.measureText(t).width; });
+        ctx.beginPath(); ctx.rect(kx, ky - 4, 8, 8); ctx.fillStyle = P.text; ctx.fill(); tag(ctx, P, 'small prop', kx + 13, ky, P.text, 'left', 12); kx += 24 + ctx.measureText('small prop').width;
+        ctx.beginPath(); ctx.arc(kx + 6, ky, 6, 0, 2 * Math.PI); ctx.strokeStyle = P.dim; ctx.lineWidth = 1; ctx.stroke(); tag(ctx, P, 'skipped', kx + 16, ky, P.text, 'left', 12); kx += 24 + ctx.measureText('skipped').width;
+        ctx.beginPath(); ctx.arc(kx + 6, ky, 6, 0, 2 * Math.PI); ctx.setLineDash([3, 2]); ctx.strokeStyle = P.red; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
+        tag(ctx, P, 'behind a wall', kx + 16, ky, P.text, 'left', 12);
+      }
+    },
+    template: `
+    <div class="card demo-card">
+      <div class="small muted">{{ readout }}</div>
+      <canvas ref="cv" class="demo-canvas draggable" role="img" :aria-label="label" @pointerdown="down" @pointermove="move" @pointerup="up" @pointercancel="up"></canvas>
+      <div class="demo-controls">
+        <label>Turn <b>{{ turn }}°</b><input type="range" min="0" max="359" step="1" v-model.number="turn"></label>
+        <label>Field of View <b>{{ fov }}°</b><input type="range" min="30" max="90" step="1" v-model.number="fov"></label>
+        <label>Far plane <b>{{ far }} m</b><input type="range" min="20" max="120" step="1" v-model.number="far"></label>
+      </div>
+      <label class="checkbox"><input type="checkbox" v-model="occlusion"> occlusion culling: skip what the walls hide</label>
+      <label class="checkbox"><input type="checkbox" v-model="lod"> levels of detail for the trees</label>
+      <label class="checkbox"><input type="checkbox" v-model="layer"> small props stop at 25 m, a distance for their layer</label>
+      <p class="small muted mt">Drag on the map to move the camera, the dot with a short line for the way it faces. The shaded wedge is what it sees: everything outside it is skipped by frustum culling, which is always on. The dark blocks are walls that never move. A tree drawn with levels of detail changes level at the dashed rings, where it fills 40% and then 15% of the screen's height; a narrower Field of View, which magnifies, moves the rings out. The count of triangles is what the GPU draws for the objects shown: 5,000 for a tree in full detail, 1,200 at LOD 1, 2 for a picture, and 200 for a small prop.</p>
+    </div>`
+  };
+
+  // 29 ---------- A crowd that looks for its neighbours: every pair against a grid whose cells are as wide as the radius ----------
+  // An arena of 56 by 28 metres at 10 pixels a metre. Agents walk at 2 to 4 metres a second and turn a little at random.
+  // The grid checks each agent against the others in its own cell and the eight around it, counting each pair once, and
+  // finds exactly the pairs that checking every pair would, because no cell is narrower than the radius.
+  const SG = { W: 560, H: 280, px: 10 };
+  function sgCrowd(n) {
+    const rnd = MLA.util.seededRng(7);
+    return Array.from({ length: n }, () => {
+      const a = rnd() * 2 * Math.PI, v = 2 + rnd() * 2;
+      return { x: 1 + rnd() * 54, y: 1 + rnd() * 26, vx: Math.cos(a) * v, vy: Math.sin(a) * v, seed: rnd() * 1000 };
+    });
+  }
+  function sgCheck(agents, r) {
+    const cols = Math.ceil(56 / r), rows = Math.ceil(28 / r), cells = new Map(), pairs = [];
+    agents.forEach((a, i) => {
+      const k = Math.min(cols - 1, Math.floor(a.x / r)) + Math.min(rows - 1, Math.floor(a.y / r)) * cols;
+      if (!cells.has(k)) cells.set(k, []);
+      cells.get(k).push(i);
+    });
+    let checks = 0;
+    agents.forEach((a, i) => {
+      const cx = Math.min(cols - 1, Math.floor(a.x / r)), cy = Math.min(rows - 1, Math.floor(a.y / r));
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const x = cx + dx, y = cy + dy;
+        if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
+        for (const j of cells.get(x + y * cols) || []) {
+          if (j <= i) continue;
+          checks++;
+          if (Math.hypot(agents[j].x - a.x, agents[j].y - a.y) <= r) pairs.push([i, j]);
+        }
+      }
+    });
+    return { checks, pairs, cols, rows };
+  }
+  C['demo-spatial-grid'] = {
+    data() { return { count: 200, radius: 4, grid: true, playing: false, stats: { every: 0, checks: 0, pairs: 0 } }; },
+    computed: {
+      readout() { const s = this.stats; return this.count + ' agents · every pair: ' + s.every.toLocaleString('en') + ' checks · the grid: ' + s.checks.toLocaleString('en') + ' checks · ' + s.pairs + ' pairs within ' + this.radius + ' m'; },
+      label() {
+        const s = this.stats;
+        return 'An arena seen from above, 56 by 28 metres, with ' + this.count + ' agents walking about. Each looks for the others within ' + this.radius + ' metres. Checking every pair takes ' +
+          s.every.toLocaleString('en') + ' checks; a grid of ' + this.radius + '-metre cells takes ' + s.checks.toLocaleString('en') + ' and finds the same ' + s.pairs + ' pairs.';
+      }
+    },
+    watch: { count() { this._agents = sgCrowd(this.count); this.redraw(); }, radius: 'redraw', grid: 'redraw' },
+    mounted() {
+      this._agents = sgCrowd(this.count); this._t = 0;
+      this.$nextTick(() => { this.redraw(); if (!reduceMotion()) this.toggle(); });
+    },
+    beforeUnmount() { this.stop(); },
+    methods: {
+      toggle() {
+        if (this.playing) { this.stop(); return; }
+        if (typeof global.requestAnimationFrame !== 'function') return;
+        this.playing = true;
+        let last = performance.now();
+        const loop = t => { this.tick(Math.min(0.05, Math.max(0, (t - last) / 1000))); last = t; this._raf = requestAnimationFrame(loop); };
+        this._raf = requestAnimationFrame(loop);
+      },
+      stop() { if (this._raf) cancelAnimationFrame(this._raf); this._raf = 0; this.playing = false; },
+      step() { this.stop(); this.tick(1 / 30); },
+      tick(dt) {
+        this._t += dt;
+        for (const a of this._agents) {
+          const turn = Math.sin(this._t * 0.9 + a.seed) * 0.8 * dt, c = Math.cos(turn), s = Math.sin(turn);
+          [a.vx, a.vy] = [a.vx * c - a.vy * s, a.vx * s + a.vy * c];
+          a.x += a.vx * dt; a.y += a.vy * dt;
+          if (a.x < 0.3 || a.x > 55.7) { a.vx = -a.vx; a.x = Math.min(55.7, Math.max(0.3, a.x)); }
+          if (a.y < 0.3 || a.y > 27.7) { a.vy = -a.vy; a.y = Math.min(27.7, Math.max(0.3, a.y)); }
+        }
+        this.redraw();
+      },
+      redraw() {
+        const cv = this.$refs.cv; if (!cv || !this._agents) return;
+        const A = this._agents, r = this.radius, s = SG.px, res = sgCheck(A, r), n = A.length;
+        this.stats = { every: n * (n - 1) / 2, checks: res.checks, pairs: res.pairs.length };
+        const ctx = setup(cv, SG.W, SG.H), P = palette();
+        ctx.fillStyle = P.panel; ctx.fillRect(0, 0, SG.W, SG.H);
+        const me = A[0], cx = Math.min(res.cols - 1, Math.floor(me.x / r)), cy = Math.min(res.rows - 1, Math.floor(me.y / r));
+        if (this.grid) {
+          ctx.globalAlpha = 0.16; ctx.fillStyle = P.accent;
+          ctx.fillRect((cx - 1) * r * s, (cy - 1) * r * s, 3 * r * s, 3 * r * s); ctx.globalAlpha = 1;
+          ctx.strokeStyle = P.border; ctx.lineWidth = 1; ctx.beginPath();
+          for (let x = 1; x < res.cols; x++) { ctx.moveTo(x * r * s + 0.5, 0); ctx.lineTo(x * r * s + 0.5, SG.H); }
+          for (let y = 1; y < res.rows; y++) { ctx.moveTo(0, y * r * s + 0.5); ctx.lineTo(SG.W, y * r * s + 0.5); }
+          ctx.stroke();
+        }
+        ctx.lineWidth = 1; ctx.strokeStyle = P.dim; ctx.beginPath();
+        for (const [i, j] of res.pairs) if (i !== 0) { ctx.moveTo(A[i].x * s, A[i].y * s); ctx.lineTo(A[j].x * s, A[j].y * s); }
+        ctx.stroke();
+        ctx.setLineDash([4, 3]); ctx.strokeStyle = P.accent; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(me.x * s, me.y * s, r * s, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+        ctx.lineWidth = 2; ctx.beginPath();
+        for (const [i, j] of res.pairs) if (i === 0) { ctx.moveTo(me.x * s, me.y * s); ctx.lineTo(A[j].x * s, A[j].y * s); }
+        ctx.stroke();
+        A.forEach((a, i) => { if (i) dot(ctx, a.x * s, a.y * s, 2.5, P.text); });
+        dot(ctx, me.x * s, me.y * s, 5, P.accent, P.text);
+      }
+    },
+    template: `
+    <div class="card demo-card">
+      <div class="small muted">{{ readout }}</div>
+      <canvas ref="cv" class="demo-canvas" role="img" :aria-label="label"></canvas>
+      <div class="demo-controls">
+        <label>Agents <b>{{ count }}</b><input type="range" min="20" max="600" step="10" v-model.number="count"></label>
+        <label>Radius and cell size <b>{{ radius }} m</b><input type="range" min="2" max="8" step="1" v-model.number="radius"></label>
+      </div>
+      <label class="checkbox"><input type="checkbox" v-model="grid"> show the grid</label>
+      <div class="btn-row"><button class="btn sm ghost" @click="toggle">{{ playing ? 'Pause' : 'Play' }}</button><button class="btn sm ghost" @click="step">One frame</button></div>
+      <p class="small muted mt">Each dot is an agent looking for the others within the radius, and each line joins two that are near enough. The large dot looks only in the shaded block: its own cell and the eight around it. Every agent does the same, so the grid finds the same pairs as checking every pair, with far fewer checks. Checking every pair grows with the square of the crowd. The grid's checks grow with the crowd and with how full each cell is: smaller cells mean fewer checks each, but more cells to keep up to date.</p>
+    </div>`
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

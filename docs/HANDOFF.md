@@ -2,6 +2,72 @@
 
 Newest first. Read the first section when resuming work.
 
+## Batch 18: making the game run smoothly (15 December 2026)
+
+Committed and pushed at the owner's request ("once done and good, push", 15 December 2026); the editor-error fix
+before it is `f20a0f9`. On 14 December 2026 the owner approved the batch 18 plan in `docs/COURSE_PLAN.md`, asked to
+start writing, and asked for a setting that shows the right answers once a quiz is finished.
+
+- **Right answers after a quiz**: Progress & Sync has a new setting, "Show the right answers when I finish a quiz"
+  (`profile.quizAnswers`, on by default), and a finished quiz has the same checkbox above its results. Turned off, a
+  finished quiz marks each answer right or wrong but keeps the right answers, and the explanations of wrong answers,
+  hidden, so the quiz can be tried again. Writing it found a bug: the lesson quiz's runner was keyed on the number of
+  attempts, which grows when a quiz is finished, so the results vanished the moment a quiz was submitted. The runner
+  is now keyed on `quizRun` in `js/views/concept-view.js`, which changes only when a new quiz starts. A new e2e test
+  covers both. ML Atlas has the same key (`:key="(quizQs[0] && quizQs[0].q) + pr.quizAttempts"`) and the same bug.
+- **profiling-performance** gains "Which one is late: CPU or GPU" (the Highlights module, the render thread and
+  `Gfx.PresentFrame`) and "Profiling on the device" (a development build with Autoconnect Profiler); glossary CPU-bound,
+  GPU-bound.
+- **rendering-performance**, Faster Rendering: Draw Calls and Batching (Graphics, `concepts-gfx.js`): what a draw call
+  costs, diagram `dg-frame-cpu-gpu`, the Statistics window and the Frame Debugger, a predict-first sample that sorts
+  draws by shader, demo `batching`, the ways to draw with fewer calls with when to pick each, grass drawn with
+  `Graphics.RenderMeshInstanced`, a generated level joined with `StaticBatchingUtility.Combine`, and what to do when
+  the GPU is the late one. Problem `count-batches`.
+- **lod-culling**, Drawing Less: Culling and Levels of Detail (Graphics, 3D): frustum culling, distances per layer,
+  occlusion culling baked or on the GPU, demo `culling-view`, LOD Groups and Mesh LOD, a predict-first sample of the
+  level each tree shows, the chart of triangles against the far plane (`tools/charts/lod_triangles.py`), a LOD Group
+  built from a script, impostors and "Unrealistic on purpose". Problem `lod-level`.
+- **cpu-costs**, Cheaper Scripts, Physics and UI (Shipping): an update manager, enemies that think in turns, a
+  predict-first count of pair checks with its chart (`pair_checks.py`), demo `spatial-grid` and a spatial grid in C#,
+  physics and animation, UI canvases and "Unrealistic on purpose". Problem `neighbour-pairs`.
+- **jobs-burst**, Many Things at Once: Jobs and Burst (C#): one thread for your scripts, when to pick the main thread,
+  a background thread, jobs, Burst or Entities, a save written on a background thread, walkthrough `job-frame`, a
+  school of fish moved by a job, races and the safety checks, raycasts in a batch, Burst, and Amdahl's law with a
+  predict-first sample and its chart (`amdahl.py`). Problem `parallel-time`.
+- **memory-loading**, Memory, Loading and Addressables (Shipping): what fills memory, the memory of some devices
+  (checked on the makers' pages in December 2026), the Memory Profiler and two snapshots compared, leaks with a
+  security camera that cleans up after itself, the ways to load assets with when to pick each, diagram
+  `dg-asset-loading`, a predict-first sample of memory through six areas with its chart (`area_memory.py`),
+  Addressables (marking, groups, labels, loading, counting and releasing), an area loaded by label and a dungeon
+  loaded with a progress bar. Problem `ref-counts`.
+- **Around the lessons**: the sixteenth goal, "Make it run smoothly" (`performance`, in `goals.js`), with lod-culling
+  labelled 3D; 25 glossary terms; five bank questions for each new lesson; the How do I…? tasks `big-scene`,
+  `many-objects` and `load-assets`, and ways added to performance, game-feel, save-load and scenes;
+  `CLAUDE.md`, `docs/UNITY_COURSE_PROMPT.md` and `map-view.js` say sixteen goals. `docs/CONTENT_GUIDE.md` lists all
+  29 demos, 36 diagrams and 13 walkthroughs again (it had stopped at 22, 25 and 10). What changed from the plan is in
+  the batch 18 status of `docs/COURSE_PLAN.md`.
+- **C# checked without opening Unity**: every C# sample of the batch was compiled with the editor's own Roslyn
+  compiler (`Editor/Data/NetCoreRuntime/dotnet.exe` running `Editor/Data/DotNetSdkRoslyn/csc.dll`, with
+  `-langversion:9.0 -nostdlib -target:library`) against `NetStandard/ref/2.1.0/netstandard.dll`, the
+  `Managed/UnityEngine/UnityEngine*.dll` modules and the screenshot project's `Library/ScriptAssemblies` (Burst,
+  Collections, Mathematics, uGUI). For the Addressables samples, Profiling Core, the ResourceManager and Addressables
+  2.9.1 were first compiled from the package files the editor bundles (`Editor/Data/Resources/PackageManager/Editor`),
+  unpacked into a scratch folder: nothing was installed. A copy with a wrong API name fails, as it should. The scripts
+  were scratch files and are not in the repository.
+- **Checks**: `npm test` passes (9 suites; content 13121, problems 544, narrate 2165, walks 114), `npm run test:e2e`
+  passes 18 of 18, the Verdana label check passes on the six lessons, the strict page without `unsafe-eval` and the
+  deploy's snapshot step work, the three new demos fit a 375 px screen in a dark theme, and the 57 external links of
+  the six lessons answer 200. The e2e run used `MLA_URL=http://localhost:8080`: another session's ML Atlas server held
+  port 4173, and Playwright reuses whatever answers there, so the first run tested ML Atlas's lessons and failed.
+
+### For next time (needs the owner)
+
+1. **Batch 18 pictures** (`docs/SCREENSHOTS.md`, "Still to take: batch 18"): computer use in the screenshot project,
+   and for memory-loading the OK to install the Memory Profiler 1.1.12 and Addressables 2.9.1 with the Scriptable
+   Build Pipeline 2.6.1, which ship with the editor as package files.
+2. **ML Atlas**: the quiz key bug above, and the editor error marks (`docs/FIX_EDITOR_ERROR_MARKS.md`).
+3. **Android Build Support** (optional), as in the list below.
+
 ## Editor error marks (14 December 2026)
 
 Not committed: the owner commits and pushes when they ask. The owner reported that in the practice problems the mark

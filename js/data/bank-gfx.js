@@ -75,6 +75,36 @@
       { type: 'mcq', q: "Which INSIDE technique hid the bands of 8-bit colour in smooth, dark gradients?",
         options: ["Dithering: adding a little noise before rounding", "A higher bloom threshold", "More shadow cascades", "Motion blur"], answer: 0,
         explain: "Playdead dithered after every rendering pass, with triangular and blue noise." }
+    ],
+    'rendering-performance': [
+      { type: 'mcq', q: "In URP, why can giving renderers a MaterialPropertyBlock make drawing slower?",
+        options: ["It takes them out of the SRP Batcher", "It doubles their triangles", "It turns off their shadows", "It moves them to the transparent queue"], answer: 0,
+        explain: "The SRP Batcher and the GPU Resident Drawer skip renderers with a MaterialPropertyBlock, so each one costs a full draw call again." },
+      { type: 'tf', q: "Static batching costs extra memory, because Unity keeps a joined copy of the meshes.", answer: true,
+        explain: "The joined meshes are stored besides the originals, even where many objects share one mesh." },
+      { type: 'mcq', q: "Which counter in the Statistics window rises each time the GPU has to switch to another shader pass?",
+        options: ["Set Pass Calls", "Triangles", "Vertices", "FPS"], answer: 0,
+        explain: "Set Pass Calls counts the changes of shader pass, the costly part of drawing many different objects." },
+      { type: 'fill', q: "300 draws use 3 shaders. After sorting them by shader, how many SetPass calls are left?", answer: ["3"],
+        explain: "One switch per shader, since all the draws of each shader now come together." },
+      { type: 'mcq', q: "A level is built from prefabs when it loads, and its walls never move. Which call prepares them for static batching?",
+        options: ["StaticBatchingUtility.Combine", "Graphics.RenderMeshInstanced", "Mesh.UploadMeshData", "Renderer.sharedMaterial"], answer: 0,
+        explain: "StaticBatchingUtility.Combine joins the meshes under a root object; their pieces can no longer move one by one." }
+    ],
+    'lod-culling': [
+      { type: 'mcq', q: "What does Smallest Occluder set in an occlusion culling bake?",
+        options: ["The size of the smallest object that can hide others", "The size of the smallest object that can be hidden", "The camera's near clipping plane", "The resolution of the shadow maps"], answer: 0,
+        explain: "Objects smaller than it hide nothing in the baked data. A smaller value is more precise and makes more data." },
+      { type: 'tf', q: "A mesh with Mesh LOD always draws its LOD 0 when it is static batched or drawn with GPU instancing.", answer: true,
+        explain: "Static batching, GPU instancing and the Particle System do not pick Mesh LOD levels." },
+      { type: 'fill', q: "An 8 m tree, a field of view of 60 degrees, and LOD 0 drawn while the tree fills at least 40% of the screen's height. To the nearest metre, how far away does LOD 0 give way to LOD 1?", answer: ["17"],
+        explain: "8 × 0.5 / (0.4 × tan 30°) = 17.3 m." },
+      { type: 'mcq', q: "Which property gives the objects on one layer a shorter drawing distance than the camera's far plane?",
+        options: ["Camera.layerCullDistances", "Camera.cullingMask", "QualitySettings.lodBias", "Renderer.shadowCastingMode"], answer: 0,
+        explain: "layerCullDistances holds a distance per layer, where 0 keeps the far plane. cullingMask hides a layer at every distance." },
+      { type: 'mcq', q: "In Unity 6.4 with URP, where do you turn on GPU occlusion culling?",
+        options: ["In the URP Asset, under GPU Resident Drawer: GPU Occlusion Culling", "In the Occlusion Culling window's Bake tab", "On each Mesh Renderer, with Dynamic Occlusion", "In the camera's Culling Mask"], answer: 0,
+        explain: "It works with the GPU Resident Drawer, and its setting sits under it in the URP Asset. The Bake tab is for baked occlusion culling." }
     ]
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

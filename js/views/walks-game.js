@@ -1231,4 +1231,119 @@
       }
     });
   })();
+  // ---------------------------------------------------------------- one frame with two jobs (lesson jobs-burst)
+  (function () {
+    const FISH = 1200, FISH_MS = 0.002, CENTRE_MS = 0.4;     // fish in the school; ms of work for one fish; ms the centre job takes
+    const n = v => String(+v.toFixed(2)), ms = v => n(v) + ' ms';
+    const WORDS = ['no', 'one', 'two', 'three', 'four'], word = v => WORDS[v] || String(v);
+    const range = (a, b) => (a === b ? 'batch ' + a : b === a + 1 ? 'batches ' + a + ' and ' + b : 'batches ' + a + ' to ' + b);
+    W('job-frame', {
+      title: 'One frame with two jobs: from Schedule in Update to Complete in LateUpdate',
+      params: [
+        { key: 'workers', label: 'Worker threads', options: [[4, '4 workers'], [2, '2 workers']], value: 4 },
+        { key: 'batch', label: 'Batch size', options: [[200, '200 fish a batch'], [600, '600 fish a batch']], value: 200 },
+        { key: 'main', label: 'Main thread', options: [[1, '1 ms of other scripts'], [2, '2 ms of other scripts']], value: 1 }
+      ],
+      symbols: [],
+      code: [
+        'fish = schedule(move_fish, 1200, batch)   # Update: returns at once',
+        'centre = schedule(school_centre, fish)    # starts when fish is done',
+        'other_scripts()                           # the main thread goes on',
+        'while batches_left:                       # on the worker threads',
+        '    free_worker.run(next_batch)',
+        'free_worker.run(school_centre)            # every fish has moved',
+        'centre.complete()                         # LateUpdate: waits if not done',
+        'use(results)                              # safe to read now'
+      ],
+      nodes: [
+        { id: 'fish', label: ['Update schedules', 'the fish job'], why: 'Schedule puts the job\'s batches in the job queue and returns at once. The main thread does not run the job itself.' },
+        { id: 'centre', label: ['Schedule the centre job', 'after the fish job'], why: 'The centre job reads every fish\'s new position, so it gets the fish job\'s handle as a dependency and cannot start before every batch is done.' },
+        { id: 'other', label: ['The main thread runs', 'the other scripts'], why: 'While the workers move the fish, the main thread goes on with the rest of the frame, such as other scripts\' Update methods.' },
+        { id: 'take', label: ['Free workers take', 'the next batches'], why: 'The job system shares the batches out between the worker threads, and a worker that runs out steals batches from the others, so no worker sits idle while batches are waiting.' },
+        { id: 'left', label: ['Batches left?'], kind: 'dec', why: 'The fish job is done once its last batch is.' },
+        { id: 'run', label: ['A free worker runs', 'the centre job'], why: 'With every fish moved, the job that waited for them can start, on whichever worker is free.' },
+        { id: 'late', label: ['LateUpdate: is the', 'centre job done?'], kind: 'dec', why: 'Complete is called as late as the results allow, so that the jobs have had the most time to finish on their own.' },
+        { id: 'wait', label: ['The main thread waits', 'in Complete'], why: 'The main thread stops until the job is done. In the Profiler\'s Timeline this time shows as WaitForJobGroupID on the main thread.' },
+        { id: 'read', label: ['Read the results'], kind: 'end', why: 'After Complete, the main thread may read the arrays the jobs wrote, and the frame goes on.' }
+      ],
+      edges: [
+        { from: 'fish', to: 'centre', label: 'then', why: 'Both jobs are scheduled in Update, one after the other.' },
+        { from: 'centre', to: 'other', label: 'returns at once', why: 'Scheduling takes almost no time, and the main thread goes on.' },
+        { from: 'other', to: 'take', label: 'meanwhile', why: 'At the same time, on the worker threads, the batches start.' },
+        { from: 'take', to: 'left', label: 'a batch ends', why: 'Each time a worker finishes a batch, it looks for another.' },
+        { from: 'left', to: 'take', label: 'yes', why: 'Batches are still waiting in the queue.' },
+        { from: 'left', to: 'run', label: 'no', why: 'Every fish has moved, so the fish job is done.' },
+        { from: 'run', to: 'late', label: 'main thread', why: 'Back to the main thread, which reaches LateUpdate when its other work is done.' },
+        { from: 'late', to: 'wait', label: 'no', why: 'The centre job is still running, or has not started.' },
+        { from: 'late', to: 'read', label: 'yes', why: 'The job finished while the main thread was busy, so Complete returns at once.' },
+        { from: 'wait', to: 'read', label: 'done', why: 'The job has finished, and Complete returns.' }
+      ],
+      run(p) {
+        const workers = Number(p.workers) || 4, batch = Number(p.batch) || 200, main = Number(p.main) || 1;
+        const nb = Math.ceil(FISH / batch), bt = +(batch * FISH_MS).toFixed(3), rounds = Math.ceil(nb / workers);
+        const fishEnd = +(rounds * bt).toFixed(3), centreEnd = +(fishEnd + CENTRE_MS).toFixed(3), end = Math.max(main, centreEnd);
+        const T = +(end + 0.3).toFixed(2), items = [], steps = [];
+        const st = (cursor, fresh, done) => ({ T, lanes: workers + 1, items: items.slice(), fresh: fresh || 0, cursor, done });
+        steps.push({ node: 'fish', lines: [1], say: 'At 0 ms, Update schedules the fish job: 1,200 fish in batches of ' + batch + ', so ' + nb + ' batches. Each fish takes 0.002 ms, so a batch takes ' + ms(bt) + '. Schedule only queues the batches and returns at once.',
+          formula: '1200 ÷ ' + batch + ' = ' + nb + ' batches;  ' + batch + ' × 0.002 = ' + ms(bt), vars: [['batches', nb], ['each batch', ms(bt)]], state: st(0) });
+        steps.push({ node: 'centre', lines: [2], say: 'Next it schedules the centre job, which adds up every fish\'s new position for the camera to follow. It passes the fish job\'s handle, so the centre job cannot start until every batch of the fish job is done.',
+          vars: [['jobs queued', 2]], state: st(0) });
+        items.push({ lane: 0, s: 0, e: main, label: 'other scripts' });
+        steps.push({ node: 'other', lines: [3], say: 'The main thread does not wait for the jobs. It goes on with the other scripts, which keep it busy until ' + ms(main) + '.', vars: [['main thread busy until', ms(main)]], state: st(0, 1) });
+        for (let r = 0; r < rounds; r++) {
+          const t = +(r * bt).toFixed(3), first = r * workers, last = Math.min(nb, first + workers), count = last - first;
+          for (let k = first; k < last; k++) items.push({ lane: 1 + k - first, s: t, e: +(t + bt).toFixed(3), label: String(k + 1) });
+          const idle = workers - count;
+          const s = { node: 'take', lines: [4, 5], vars: [['time', ms(t)], ['batches waiting', nb - last]], state: st(t, count) };
+          s.say = (r === 0 ? 'At 0 ms the workers start. ' : 'At ' + ms(t) + ' those batches are done, and the free workers take the next ones. ') +
+            (count === 1 ? 'One worker takes ' : count === workers ? 'Each of the ' + word(workers) + ' workers takes one batch, ' : word(count)[0].toUpperCase() + word(count).slice(1) + ' workers take ') + range(first + 1, last) + ', until ' + ms(t + bt) + '.' +
+            (idle > 0 ? ' ' + (idle === 1 ? 'The other worker has' : 'The other ' + word(idle) + ' workers have') + ' no batch to take.' : '');
+          if (r === 0) s.ask = nb + ' batches of ' + ms(bt) + ' each, on ' + workers + ' workers: when will the fish job be done?';
+          steps.push(s);
+          const more = last < nb;
+          steps.push({ node: 'left', lines: [4], say: more
+            ? 'At ' + ms(t + bt) + ', ' + (nb - last) + ' batches are still waiting, so the loop goes on.'
+            : 'At ' + ms(fishEnd) + ' the last batch ends, and no batches are left: the fish job is done, ' + (rounds === 1 ? 'in one round of batches.' : 'after ' + rounds + ' rounds of batches.') +
+              (nb < workers ? ' With batches of ' + batch + ', only ' + word(nb) + ' of the ' + word(workers) + ' workers had anything to do.' : ''),
+            formula: more ? undefined : 'fish job = ' + rounds + ' × ' + ms(bt) + ' = ' + ms(fishEnd), vars: [['batches waiting', nb - last]], state: st(+(t + bt).toFixed(3)) });
+        }
+        items.push({ lane: 1, s: fishEnd, e: centreEnd, label: 'centre' });
+        steps.push({ node: 'run', lines: [6], say: 'At ' + ms(fishEnd) + ' worker 0 starts the centre job, which takes ' + ms(CENTRE_MS) + '. It is done at ' + ms(centreEnd) + '.',
+          formula: n(fishEnd) + ' + 0.4 = ' + ms(centreEnd), vars: [['centre job done at', ms(centreEnd)]], state: st(fishEnd, 1) });
+        if (centreEnd <= main) {
+          steps.push({ node: 'late', lines: [7], say: 'At ' + ms(main) + ' the main thread reaches LateUpdate and calls Complete. The centre job finished at ' + ms(centreEnd) + ', so Complete returns at once.',
+            vars: [['wait', '0 ms']], state: st(main) });
+          steps.push({ node: 'read', lines: [8], say: 'The main thread reads the centre and moves the camera. The jobs cost it almost nothing: only the time to schedule them.', state: st(main, 0, main) });
+        } else {
+          steps.push({ node: 'late', lines: [7], say: 'At ' + ms(main) + ' the main thread reaches LateUpdate and calls Complete. ' +
+            (fishEnd > main ? 'The centre job has not even started: the fish job runs until ' + ms(fishEnd) + '.' : 'The centre job is still running, until ' + ms(centreEnd) + '.'), state: st(main) });
+          items.push({ lane: 0, s: main, e: centreEnd, label: 'waits', off: true });
+          const w = +(centreEnd - main).toFixed(3);
+          steps.push({ node: 'wait', lines: [7], say: 'The main thread waits from ' + ms(main) + ' to ' + ms(centreEnd) + ', and can do nothing else in that time. The Profiler would show these ' + ms(w) + ' as WaitForJobGroupID.',
+            formula: 'wait = ' + n(centreEnd) + ' − ' + n(main) + ' = ' + ms(w), vars: [['wait', ms(w)]], state: st(centreEnd, 1) });
+          steps.push({ node: 'read', lines: [8], say: 'At ' + ms(centreEnd) + ' Complete returns, and the main thread reads the centre and moves the camera. Scheduling the jobs earlier in the frame, or reading the results one frame later, would hide the wait.',
+            state: st(centreEnd, 0, centreEnd) });
+        }
+        return steps;
+      },
+      draw(s, kit) {
+        if (!s.T) return [];
+        const P = kit.P, out = [], x0 = P.l, x1 = P.w - P.r, yb = P.h - P.b, sx = v => x0 + v / s.T * (x1 - x0);
+        out.push({ k: 'ax', t: 'l', x1: x0, y1: yb, x2: x1, y2: yb, cls: 'wp-axis', f: 1 });
+        kit.ticks(0, s.T).forEach(v => out.push({ k: 'tx' + v, t: 't', x: sx(v), y: yb + 13, s: n(v), cls: 'wp-tick', a: 'middle', f: 1 }));
+        out.push({ k: 'xl', t: 't', x: x1, y: P.h - 2, s: 'time (ms)', cls: 'wp-tick', a: 'end', f: 1 });
+        const lh = (yb - P.t) / s.lanes, bh = Math.min(16, lh - 16);
+        for (let i = 0; i < s.lanes; i++)
+          out.push({ k: 'ln' + i, t: 't', x: x0 + 2, y: P.t + i * lh + 10, s: i ? 'worker ' + (i - 1) : 'main thread', cls: 'wp-tick', a: 'start' });
+        s.items.forEach((it, j) => {
+          const y = P.t + it.lane * lh + 13, a = sx(it.s), b = sx(it.e), fresh = j >= s.items.length - s.fresh;
+          out.push({ k: 'b' + j, t: 'r', x: a, y, w: b - a, h: bh, cls: it.off ? 'wp-bar-off' : fresh ? 'wp-bar2' : 'wp-bar' });
+          if (it.label.length * 9.5 * 0.55 < b - a - 4) out.push({ k: 'bl' + j, t: 't', x: (a + b) / 2, y: y + bh / 2 + 3.5, s: it.label, cls: 'wp-tick', a: 'middle' });
+        });
+        if (s.cursor != null) out.push({ k: 'now', t: 'l', x1: sx(s.cursor), y1: P.t, x2: sx(s.cursor), y2: yb, cls: 'wp-dash' });
+        if (s.done != null) out.push({ k: 'end', t: 'c', x: sx(s.done), y: P.t + 13 + bh / 2, r: 4, cls: 'wp-c0' });
+        return out;
+      }
+    });
+  })();
 })(typeof globalThis !== 'undefined' ? globalThis : window);

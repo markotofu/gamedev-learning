@@ -128,6 +128,21 @@
       { type: 'mcq', q: "Why do the listeners of a ScriptableObject event channel unsubscribe in OnDisable?",
         options: ["The asset outlives scenes and would keep calling listeners that were destroyed", "Unity requires every OnEnable to have an OnDisable", "Unsubscribing makes the event faster", "The asset is reset whenever a scene loads"], answer: 0,
         explain: "An asset is not destroyed when a scene unloads, so its event keeps every subscriber until they remove themselves. A destroyed listener left on it causes errors the next time the event is raised." }
+    ],
+    'jobs-burst': [
+      { type: 'mcq', q: "Which thread runs a MonoBehaviour's Update method?",
+        options: ["The main thread", "A worker thread", "The render thread", "A thread from the thread pool"], answer: 0,
+        explain: "Every Awake, Update and coroutine runs on the main thread, one after another." },
+      { type: 'tf', q: "A NativeArray made with Allocator.Persistent is freed by the garbage collector once nothing refers to it.", answer: false,
+        explain: "A NativeArray lives outside the garbage collector: call Dispose, usually in OnDestroy." },
+      { type: 'mcq', q: "What does Jobs > Burst > Synchronous Compilation change?",
+        options: ["Play mode waits for Burst to compile a job, instead of running it as plain C# first", "Every job runs on the main thread", "Burst compiles the whole project when it builds", "The safety checks are switched off"], answer: 0,
+        explain: "In the Editor, Burst compiles in the background by default, and a job runs as plain C# until Burst is done." },
+      { type: 'mcq', q: "Which call casts thousands of rays on the worker threads?",
+        options: ["RaycastCommand.ScheduleBatch", "Physics.RaycastAll", "Physics.Raycast in a for loop", "Physics.OverlapSphereNonAlloc"], answer: 0,
+        explain: "RaycastCommand holds the rays in a NativeArray and casts them in a job. The others run on the main thread." },
+      { type: 'fill', q: "A job of 1,000 items is cut into batches of 250 and runs on 4 workers. Each item takes 1 microsecond, and starting a batch costs nothing. How many microseconds does the job take?", answer: ["250"],
+        explain: "The four batches of 250 run side by side, one on each worker, so the job takes 250 microseconds." }
     ]
   });
 })(typeof globalThis !== 'undefined' ? globalThis : window);

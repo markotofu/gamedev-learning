@@ -601,4 +601,49 @@
     label(685, 256, 'Player A: drawn 100 ms in the past') +
     label(410, 292, 'With Authority Mode set to Owner, a client sends its player\'s position instead of its input'),
     'Each client sends what its player pressed, as RPCs, never where the player is. The server, which may be a host that also plays, runs the one real copy of the game and sends the result back to everyone as snapshots, 30 times a second by default in Netcode for GameObjects. Each client then hides the delay twice: it moves its own player at once and accepts corrections, and it draws everyone else a little in the past, between two snapshots.');
+
+  // The main thread, the render thread and the GPU over three frames, when the CPU is late and when the GPU is (lesson rendering-performance)
+  {
+    const wait = (x, y, w, h, t) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="8" class="dg-box" stroke-dasharray="4 3"/>' + label(x + w / 2, y + h / 2 + 4, t);
+    const lane = (y, t) => label(64, y + 21, t);
+    const A = 30, B = 186;                                 // the top of each panel's first lane
+    diagram('frame-cpu-gpu', '0 0 820 350', 'Diagram of the main thread, the render thread and the GPU over three frames. When the CPU is late, the main thread runs scripts for the whole frame while the render thread and the GPU finish early and wait. When the GPU is late, the GPU draws for the whole frame while the render thread waits in Gfx.PresentFrame and the main thread waits for it',
+      label(470, 18, 'THE CPU IS LATE: THE MAIN THREAD IS BUSY ALL FRAME', 'dg-s dg-b') +
+      lane(A, 'Main thread') + lane(A + 38, 'Render thread') + lane(A + 76, 'GPU') +
+      box(130, A, 220, 32, 'dg-acc', [], 'frame 1: scripts, physics') + box(352, A, 220, 32, 'dg-acc', [], 'frame 2') + box(574, A, 220, 32, 'dg-acc', [], 'frame 3') +
+      box(352, A + 38, 100, 32, 'dg-cyn', [], 'frame 1') + wait(454, A + 38, 118, 32, 'waits') + box(574, A + 38, 100, 32, 'dg-cyn', [], 'frame 2') + wait(676, A + 38, 118, 32, 'waits') +
+      wait(130, A + 76, 322, 32, 'idle') + box(454, A + 76, 80, 32, 'dg-amb', [], 'frame 1') + wait(536, A + 76, 138, 32, 'idle') + box(676, A + 76, 80, 32, 'dg-amb', [], 'frame 2') +
+      label(470, B - 12, 'THE GPU IS LATE: EVERY FRAME WAITS FOR THE GRAPHICS CARD', 'dg-s dg-b') +
+      lane(B, 'Main thread') + lane(B + 38, 'Render thread') + lane(B + 76, 'GPU') +
+      box(130, B, 80, 32, 'dg-acc', [], 'frame 1') + box(212, B, 80, 32, 'dg-acc', [], 'frame 2') + wait(294, B, 210, 32, 'waits for the GPU') +
+      box(506, B, 80, 32, 'dg-acc', [], 'frame 3') + wait(588, B, 138, 32, 'waits') + box(728, B, 80, 32, 'dg-acc', [], 'frame 4') +
+      box(212, B + 38, 70, 32, 'dg-cyn', [], 'frame 1') + wait(284, B + 38, 220, 32, 'Gfx.PresentFrame') + box(506, B + 38, 70, 32, 'dg-cyn', [], 'frame 2') +
+      wait(578, B + 38, 148, 32, 'Gfx.PresentFrame') + box(728, B + 38, 70, 32, 'dg-cyn', [], 'frame 3') +
+      box(284, B + 76, 220, 32, 'dg-amb', [], 'frame 1: draws') + box(506, B + 76, 220, 32, 'dg-amb', [], 'frame 2') + box(728, B + 76, 82, 32, 'dg-amb', [], 'frame 3') +
+      arrow('M130 320 H806') + label(470, 340, 'time'),
+      'Top: the CPU is late. The main thread runs scripts, physics and animation for the whole frame, so the render thread, which turns its results into commands, and the GPU, which draws, finish early and wait. Drawing less would change nothing. Bottom: the GPU is late. Each frame waits for the graphics card: the render thread in Gfx.PresentFrame, the main thread for the render thread. Faster scripts would change nothing. In both, the CPU prepares one frame while the GPU draws the one before, which is why each side has the whole frame time.');
+  }
+
+  // What a scene loads with it, against what Addressables loads when asked and counts (lesson memory-loading)
+  {
+    diagram('asset-loading', '0 0 820 320', 'Diagram of two ways assets load. Left: a Castle scene refers to a dragon prefab, the castle\'s textures and the boss music, and all three load with the scene and stay until it unloads. Right: a cave script and a nest script each load the dragon prefab with Addressables, so its count is 2, and the asset bundle that holds it is freed only when nothing in it is held',
+      label(205, 24, 'A SCENE LOADS EVERYTHING IT REFERS TO', 'dg-s dg-b') +
+      box(20, 112, 130, 60, 'dg-acc', ['Castle scene'], 'loaded') +
+      box(200, 46, 190, 50, 'dg-grn', ['Dragon prefab'], 'in memory') +
+      box(200, 117, 190, 50, 'dg-grn', ['Castle textures'], 'in memory') +
+      box(200, 188, 190, 50, 'dg-grn', ['Boss music'], 'in memory, played last') +
+      arrow('M150 132 L196 72') + arrow('M150 142 H196') + arrow('M150 152 L196 212') +
+      label(205, 274, 'All of it loads before the scene starts,') +
+      label(205, 292, 'and stays until the scene unloads.') +
+      '<path d="M410 40 V300" class="dg-line dash"/>' +
+      label(615, 24, 'ADDRESSABLES LOAD WHEN ASKED, AND COUNT', 'dg-s dg-b') +
+      box(430, 46, 150, 56, 'dg-box', ['Cave script'], 'LoadAssetAsync') +
+      box(430, 136, 150, 56, 'dg-box', ['Nest script'], 'LoadAssetAsync') +
+      box(630, 86, 170, 66, 'dg-grn', ['Dragon prefab'], 'count 2') +
+      box(630, 196, 170, 56, 'dg-amb', ['dragons bundle'], 'freed at count 0') +
+      arrow('M580 74 L626 108') + arrow('M580 164 L626 130') + arrow('M715 152 V192') +
+      label(615, 274, 'Each Release takes one off the count. A bundle') +
+      label(615, 292, 'is freed only when nothing in it is held.'),
+      'Left: everything a scene refers to, through its objects and their fields, loads before the scene starts and stays until the scene unloads, even music that plays only at the end. Right: with Addressables, scripts load what they need when they need it. Each load adds one to the asset\'s count and each Release takes one off, and the asset bundle that holds the asset is freed only when nothing in it is held.');
+  }
 })(typeof globalThis !== 'undefined' ? globalThis : window);

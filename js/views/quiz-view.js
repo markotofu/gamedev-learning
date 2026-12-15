@@ -9,10 +9,14 @@
     data() { return { answers: {}, submitted: false, result: null }; },
     computed: {
       answeredCount() { return this.questions.filter((q, i) => this.hasAnswer(i)).length; },
-      allAnswered() { return this.answeredCount === this.questions.length; }
+      allAnswered() { return this.answeredCount === this.questions.length; },
+      // Settings: "Show the right answers when I finish a quiz" (on unless turned off). When off, a finished quiz marks the
+      // learner's own answers right or wrong but keeps the right ones hidden, so it can be tried again without spoilers.
+      reveal() { return MLA.store.state.profile.quizAnswers !== false; }
     },
     methods: {
       typeName(t) { return MLA.quiz.describeType(t); },
+      setReveal(on) { MLA.store.state.profile.quizAnswers = !!on; },
       hasAnswer(i) { const a = this.answers[i]; if (a == null) return false; if (Array.isArray(a)) return a.length > 0; if (typeof a === 'object') return Object.keys(a).length > 0; return a !== ''; },
       setMcq(i, opt) { if (!this.submitted) this.answers[i] = opt; },
       toggleMulti(i, opt) { if (this.submitted) return; const a = this.answers[i] = (this.answers[i] || []).slice(); const k = a.indexOf(opt); if (k >= 0) a.splice(k, 1); else a.push(opt); this.answers[i] = a; },
@@ -27,7 +31,7 @@
         if (!this.submitted) return q.type === 'multi' ? { selected: (sel || []).includes(opt) } : { selected: sel === opt };
         const correct = q.type === 'multi' ? q.answer.includes(opt) : q.type === 'tf' ? q.answer === opt : q.answer === opt;
         const chosen = q.type === 'multi' ? (sel || []).includes(opt) : sel === opt;
-        return { correct, wrong: chosen && !correct, selected: chosen };
+        return { correct: correct && (this.reveal || chosen), wrong: chosen && !correct, selected: chosen };
       },
       res(i) { return this.result ? this.result.results[i] : null; },
       submit() {
@@ -49,7 +53,8 @@
             <score-ring :value="result.score" />
             <div>
               <h2 style="margin:0">{{ result.score >= pass ? 'Passed' : 'Not yet. Keep going.' }}</h2>
-              <p class="muted" style="margin:4px 0 10px">{{ result.correct }} of {{ result.total }} correct ({{ result.score }}%). Passing is {{ pass }}%. Read the explanations below: they are the fastest way to fix a misconception.</p>
+              <p class="muted" style="margin:4px 0 10px">{{ result.correct }} of {{ result.total }} correct ({{ result.score }}%). Passing is {{ pass }}%. {{ reveal ? 'Read the explanations below: they are the fastest way to fix a misconception.' : 'The right answers stay hidden, so you can try again without seeing them.' }}</p>
+              <label class="checkbox small"><input type="checkbox" :checked="reveal" @change="setReveal($event.target.checked)"> Show the right answers</label>
               <div class="btn-row"><button class="btn" @click="retry"><mla-icon name="refresh" :size="16"/> Try again</button><button class="btn ghost" @click="$emit('close')">{{ backLabel }}</button></div>
             </div>
           </div>
@@ -75,14 +80,14 @@
         </div>
         <div v-else-if="q.type==='fill'">
           <input type="text" placeholder="your answer…" aria-label="Your answer" @input="setFill(i,$event)" :value="answers[i]||''" spellcheck="false" :disabled="submitted" />
-          <div v-if="submitted" class="small mono mt">Expected: {{ res(i).expected }}</div>
+          <div v-if="submitted && reveal" class="small mono mt">Expected: {{ res(i).expected }}</div>
         </div>
         <div v-else-if="q.type==='order'" class="list">
           <div v-for="(oi,pos) in orderList(i)" :key="oi" class="list-item order-item">
             <span class="opt-key">{{ pos+1 }}</span><div class="li-body"><mla-md :src="q.items[oi]" inline /></div>
             <div v-if="!submitted" class="li-right"><button class="btn xs" @click="moveOrder(i,pos,-1)" aria-label="Move up">↑</button><button class="btn xs" @click="moveOrder(i,pos,1)" aria-label="Move down">↓</button></div>
           </div>
-          <div v-if="submitted && !res(i).correct" class="small mt">Correct order: {{ res(i).expected }}</div>
+          <div v-if="submitted && reveal && !res(i).correct" class="small mt">Correct order: {{ res(i).expected }}</div>
         </div>
         <div v-else-if="q.type==='match'" class="list">
           <div v-for="(p,pi) in q.pairs" :key="pi" class="match-row">
@@ -92,9 +97,10 @@
               <option v-for="pj in rightOrder(q)" :key="pj" :value="pj" :selected="(answers[i]||{})[pi]===pj">{{ q.pairs[pj][1] }}</option>
             </select>
           </div>
-          <div v-if="submitted && !res(i).correct" class="small mt">{{ res(i).expected }}</div>
+          <div v-if="submitted && reveal && !res(i).correct" class="small mt">{{ res(i).expected }}</div>
         </div>
-        <div v-if="submitted" class="feedback" :class="res(i).correct?'ok':'bad'"><strong>{{ res(i).correct ? 'Correct.' : 'Explanation:' }}</strong> <mla-md :src="res(i).explanation" inline /></div>
+        <div v-if="submitted && (reveal || res(i).correct)" class="feedback" :class="res(i).correct?'ok':'bad'"><strong>{{ res(i).correct ? 'Correct.' : 'Explanation:' }}</strong> <mla-md :src="res(i).explanation" inline /></div>
+        <div v-else-if="submitted" class="feedback bad"><strong>Not right yet.</strong> The right answer stays hidden until you choose to see it.</div>
       </div>
 
       <div v-if="!submitted" class="btn-row mt">

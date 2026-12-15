@@ -28,7 +28,7 @@
 
   MLA.components['view-concept'] = {
     props: { route: Object },
-    data() { return { state: MLA.store.state, tab: (this.route && this.route.query.tab) || 'learn', checkDone: {}, quizQs: null, preview: false, speech: MLA.speech.state }; },
+    data() { return { state: MLA.store.state, tab: (this.route && this.route.query.tab) || 'learn', checkDone: {}, quizQs: null, quizRun: 0, preview: false, speech: MLA.speech.state }; },
     computed: {
       P() { return MLA.progress; },
       checkpointsDone() { return (this.c && this.c.checkpoints || []).filter(k => this.P.isSolved(k.problem)).length; },
@@ -117,12 +117,14 @@
         this.checkDone[key] = { correct: g.correct, explanation: g.explanation, expected: g.expected };
         this.P.recordCheck(this.c.id, 'predict-' + s.id, g.correct);
       },
-      startQuiz() { const att = (this.P.peekC(this.c.id) || {}).quizAttempts || 0; this.quizQs = MLA.quiz.prepare(this.c.quiz, MLA.util.seededRng(MLA.util.hashString(this.c.id) + att * 7919)); },
+      // quizRun keys the quiz runner: new questions start a fresh quiz, while finishing one (which counts an attempt)
+      // keeps its results, and the right answers if the learner chose to see them, on screen.
+      startQuiz() { const att = (this.P.peekC(this.c.id) || {}).quizAttempts || 0; this.quizRun++; this.quizQs = MLA.quiz.prepare(this.c.quiz, MLA.util.seededRng(MLA.util.hashString(this.c.id) + att * 7919)); },
       onQuiz(result) {
         const passed = this.P.recordQuiz(this.c.id, result);
         if (passed) MLA.ui.toast('Quiz passed. ' + (this.pr.solved < this.pr.needSolved ? 'Solve a practice problem to complete the concept.' : ''), 'success', 4500);
       },
-      retryQuiz() { this.quizQs = MLA.quiz.prepare(this.c.quiz, MLA.util.seededRng(Date.now() >>> 0)); },
+      retryQuiz() { this.quizRun++; this.quizQs = MLA.quiz.prepare(this.c.quiz, MLA.util.seededRng(Date.now() >>> 0)); },
       openProblem(p) { this.go('/problem/' + p.id); },
       listen(from) { MLA.speech.play(this.narration, from || 0, { source: this.c.id, lessonTitle: this.c.title }); },
       copyLink() {                             // the lesson's static page (tools/snapshots.js) previews well in chats and search results
@@ -329,7 +331,7 @@
       <template v-else-if="tab==='quiz'">
         <div class="card">
           <div class="row between mb"><h3 style="margin:0">Mastery quiz: {{ c.title }}</h3><span class="muted small">Pass: {{ P.PASS }}% · best {{ pr.quizBest }}%</span></div>
-          <quiz-runner v-if="quizQs && quizQs.length" :key="(quizQs[0] && quizQs[0].q) + pr.quizAttempts" :questions="quizQs" :pass="P.PASS" @complete="onQuiz" @retry="retryQuiz" @close="tab='learn'" />
+          <quiz-runner v-if="quizQs && quizQs.length" :key="quizRun" :questions="quizQs" :pass="P.PASS" @complete="onQuiz" @retry="retryQuiz" @close="tab='learn'" />
           <empty-state v-else icon="clipboard" text="No quiz for this concept." />
           <p class="small muted mt"><mla-icon name="clipboard" :size="13"/> More practice: <a :href="'#/quiz?ids=' + c.id + '&deps=1'" @click.prevent="go('/quiz?ids=' + c.id + '&deps=1')">a custom quiz on this lesson and the ones it builds on</a>, with extra questions you will not see here.</p>
         </div>

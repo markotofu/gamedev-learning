@@ -1120,6 +1120,458 @@ Example: \`blend_volumes(0.2, [(0.4, 0, 1, None, 0), (1.0, 1, 1, 2, 4)])\` retur
       { title: 'Color Adjustments Volume Override reference for URP (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/urp/Post-Processing-Color-Adjustments.html' },
       { title: 'Post-processing Volume Overrides reference for URP (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/urp/EffectList.html' }
     ]
+  },
+  // =====================================================================================
+  {
+    id: 'rendering-performance',
+    branch: 'gfx',
+    title: 'Faster Rendering: Draw Calls and Batching',
+    short: 'Draw calls',
+    level: 2,
+    minutes: 50,
+    prereqs: ['profiling-performance', 'materials-shaders'],
+    softPrereqs: ['sprites-tilemaps', 'particles'],
+    tags: ['draw calls', 'SetPass calls', 'render state', 'batching', 'SRP Batcher', 'GPU Resident Drawer', 'BatchRendererGroup', 'GPU instancing', 'Graphics.RenderMeshInstanced', 'static batching', 'StaticBatchingUtility', 'Sprite Atlas', 'Frame Debugger', 'Statistics window', 'Stats', 'sharedMaterial', 'Mesh.CombineMeshes', 'GPU-bound', 'CPU-bound', 'render thread'],
+    summary: 'Every object costs the CPU a draw call, and every change of shader in between costs more. Read the Stats window and the Frame Debugger, pick the right way to draw with fewer and cheaper calls, from the SRP Batcher and the GPU Resident Drawer to static batching, GPU instancing and Sprite Atlases, and know what to change instead when the GPU is the late one.',
+    why: `A forest of 5,000 trees, a warehouse of crates and barrels, a 2D level of props: every object costs the CPU a **draw call** in every frame, even when the graphics card could draw them all with time to spare. A game whose render thread is busy all frame is rarely short of graphics power; it asks for its pictures one at a time.
+
+Unity has several ways to ask for many objects at once, and each suits a different kind of scene. Picking the right one, and seeing in the Frame Debugger why two objects were not drawn together, turns thousands of calls into a few dozen.`,
+    objectives: [
+      'Count draw calls and changes of shader with the Stats window and the Frame Debugger, and find why two draws were not batched',
+      'Choose between the SRP Batcher, the GPU Resident Drawer, static batching, GPU instancing, Sprite Atlases and combined meshes for a scene',
+      'Draw thousands of copies of a mesh from a script, and know what to change instead when the GPU is the late processor'
+    ],
+    sections: [
+      { type: 'text', title: "What a draw call costs", md: `To draw an object, the CPU tells the graphics card what to draw and how: the mesh, the shader, the material's textures and colours, and where the object stands. That request is a **draw call**. When the shader differs from the previous draw's, the CPU first switches the GPU over to the new one. This **change of render state** is the costliest part of the request, and the Stats window counts it as a **Set Pass Call**.
+
+For a small object, the GPU usually draws faster than the CPU can prepare the call. So a scene of thousands of small objects can keep the render thread busy all frame while the graphics card waits for work. Two numbers set that cost:
+
+- how many draw calls the frame makes;
+- how many times the render state changes between them.
+
+Every method in this lesson lowers one or both. They help only when the CPU is the late side, so find that out first, as in [the profiling lesson](#/concept/profiling-performance).` },
+      { type: 'demo', title: "The CPU and the GPU over three frames", demo: 'dg-frame-cpu-gpu', md: `How the main thread, the render thread and the GPU share the work of a few frames: first when the CPU is late, then when the GPU is.` },
+      { type: 'text', title: "Counting draws: Stats and the Frame Debugger", md: `Two windows show the draws of a frame.
+
+- The **Statistics** window opens from the **Stats** button at the top right of the Game view. In Play mode it shows the frame time of the CPU's main and render threads and of the GPU, then the frame's **Draw Calls** and **Set Pass Calls**, with its triangles and vertices, and how many of the draws went through the SRP Batcher, the GPU Resident Drawer, or neither.
+- The **Frame Debugger** opens from **Window > Analysis > Frame Debugger**, or from its button in the Game view's bar. **Enable** freezes the game on one frame and lists every rendering event in order. Step through them with the slider or the arrows, and the Game view shows the picture as it was after each event. For a draw that the SRP Batcher could not join to the one before, the details give a **Batch cause**, such as a different shader.
+
+The Profiler's Rendering module records the same counts frame after frame, so the worst moment of a level can be found in a recording.` },
+      { type: 'code', title: "Sorting draws by shader", md: `A scene of 300 objects in a simplified model: each object has a shader, a material and a mesh, and the objects come in the order the camera lists them. Count how often the shader and the material change from one draw to the next, then sort the draws and count again.`, code: `import random
+
+random.seed(4)
+materials = {"Lit": ["Stone", "Wood", "Metal"], "Simple Lit": ["Grass", "Leaves"], "Unlit": ["Glow"]}
+meshes = ["crate", "barrel", "rock", "tree"]
+draws = []
+for i in range(300):                              # 300 objects, in the order the camera lists them
+    shader = random.choice(list(materials))
+    draws.append((shader, random.choice(materials[shader]), random.choice(meshes)))
+
+def changes(draws):
+    shader_changes = material_changes = 0
+    before = (None, None, None)
+    for shader, material, mesh in draws:
+        if shader != before[0]:
+            shader_changes += 1                   # a SetPass call: the GPU switches shader
+        if material != before[1]:
+            material_changes += 1                 # another material's properties to bind
+        before = (shader, material, mesh)
+    return shader_changes, material_changes
+
+print("first three draws:", draws[:3])
+print("as listed:        %d shader changes, %d material changes" % changes(draws))
+grouped = sorted(draws)                           # by shader, then material, then mesh
+print("sorted by shader: %d shader changes, %d material changes" % changes(grouped))
+calls = 1 + sum(1 for a, b in zip(grouped, grouped[1:]) if a[1:] != b[1:])
+print("one instanced call per material and mesh:", calls, "draw calls instead of", len(draws))`, after: `In the order they come, two draws in three switch shader: 199 SetPass calls for 300 objects. Sorted, the same objects need 3, one per shader, and 6 changes of material.
+
+Unity sorts opaque objects for you, partly by shader and partly from front to back, so the order is not yours to fix. What you control is how many shaders, keyword combinations, materials and meshes the scene asks for: with instancing, these 300 objects are 24 draw calls, one for each material and mesh that appear together.`, predict: {"type":"mcq","q":"The 300 objects use 3 shaders, mixed at random. About how many times does the GPU switch shader while drawing them in this order?","options":["About 200","3","About 100","All 300"],"answer":0,"explain":"Each draw has a one in three chance of using the same shader as the one before, so about two draws in three switch: 199 here.","expect":["199 shader changes, 241 material changes"]} },
+      { type: 'text', title: "Fewer and cheaper draw calls: when to pick each", md: `| Method | What it does | Pick it for |
+| --- | --- | --- |
+| **SRP Batcher** | keeps every material's data on the GPU, so draws that share a shader need no new render state; it makes draw calls cheaper, not fewer | every URP project: it is on by default in the URP Asset. Keep the shaders and their keyword combinations few; any number of materials is fine |
+| **GPU Resident Drawer** | finds Mesh Renderers that share a mesh and a material, and draws them as instances: a few calls for hundreds of objects | 3D scenes full of repeated objects, such as forests, cities and rubble. It needs Unity 6, Forward+ or Deferred+, and a graphics API with compute shaders, so not OpenGL ES |
+| **Static batching** | joins meshes that never move into larger meshes, drawn with fewer calls, at the price of extra memory for the joined copies | level geometry that never moves, when the GPU Resident Drawer is off: the two do not work together |
+| **GPU instancing** | draws many copies of one mesh and one material in a single call | copies with no GameObject, drawn from a script with \`Graphics.RenderMeshInstanced\`, such as grass. For GameObjects in URP, the SRP Batcher takes precedence and the GPU Resident Drawer does this job |
+| **Sprite Atlas** | packs many sprites into one texture, so that they share a material and draw together | 2D games: the sprites of a level, the parts of a character, the icons of a menu |
+| **Fewer materials** | objects with the same material share its state; \`renderer.material\` gives an object its own copy, \`renderer.sharedMaterial\` does not | always: one material for objects that look alike, and one texture atlas for props that differ only in their picture |
+| **Combined meshes** | \`Mesh.CombineMeshes\` merges meshes into one, by hand | geometry a script builds once, such as a chunk of voxels |
+
+URP can also join tiny moving meshes on the CPU, **dynamic batching**, but Unity's manual no longer recommends it, except on low-end devices.
+
+To turn on the GPU Resident Drawer:
+
+1. In **Edit > Project Settings > Graphics**, set **BatchRendererGroup Variants**, under Shader Stripping, to **Keep All**.
+2. In the URP Asset, keep the **SRP Batcher** on and set **GPU Resident Drawer** to **Instanced Drawing**.
+3. Give the Universal Renderer the **Forward+** rendering path.
+
+It skips renderers with a MaterialPropertyBlock, objects inside an Animator's hierarchy and a few other cases that the manual lists, and builds take longer.
+
+A Sprite Atlas comes from **Assets > Create > 2D > Sprite Atlas**: drag the sprites, or their folder, into its **Objects for Packing** list, and **Pack Preview** shows the packed texture.` },
+      { type: 'check', question: {"type":"mcq","q":"A 2D level draws 300 sprites cut from 40 separate image files, and the Frame Debugger shows a draw call for almost every sprite. What lets them draw together?","options":["Packing the sprites into a Sprite Atlas","Turning on the GPU Resident Drawer","Marking the sprites for static batching","A lower Render Scale"],"answer":0,"explain":"Sprites from different textures need different render state. In one atlas they share a texture and a material, so they can be drawn together."} },
+      { type: 'demo', title: "Interactive: draw calls and batching", demo: 'batching', md: `Thirty-two objects in six materials and three shaders, with a wall along the bottom. Switch the methods on and off, and watch the draw calls and the changes of state.` },
+      { type: 'code', title: "Thousands of blades of grass", lang: 'csharp', run: false, md: `GrassField draws 5,000 blades of grass with no GameObject for any of them: it keeps one matrix per blade, its position, turn and size, and asks for them in a few instanced calls each frame. The material needs **Enable GPU Instancing** ticked, under Advanced Options, or Unity stops with an error. One call draws at most 1023 copies, and 511 when the shader also receives each copy's inverse matrix, as it does by default, so the script draws in groups of 511. It reads no input.`, code: `using UnityEngine;
+
+public class GrassField : MonoBehaviour
+{
+    [SerializeField] Mesh bladeMesh;
+    [SerializeField] Material bladeMaterial;      // with Enable GPU Instancing ticked
+    [SerializeField] int count = 5000;
+    [SerializeField] float size = 40f;            // the side of the square field, in metres
+    const int PerCall = 511;                      // the most one call draws with the default setup
+    Matrix4x4[] blades;
+    RenderParams renderParams;
+
+    void Start()
+    {
+        renderParams = new RenderParams(bladeMaterial);
+        blades = new Matrix4x4[count];
+        Random.InitState(7);                      // the same field every time
+        for (int i = 0; i < count; i++)
+        {
+            Vector3 position = transform.position + new Vector3(Random.Range(-0.5f, 0.5f) * size, 0f, Random.Range(-0.5f, 0.5f) * size);
+            Quaternion turn = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+            blades[i] = Matrix4x4.TRS(position, turn, Vector3.one * Random.Range(0.7f, 1.3f));
+        }
+    }
+
+    void Update()
+    {
+        for (int start = 0; start < count; start += PerCall)          // 10 calls for 5,000 blades
+            Graphics.RenderMeshInstanced(renderParams, bladeMesh, 0, blades, Mathf.Min(PerCall, count - start), start);
+    }
+}`, after: `Unity does not cull these copies one by one, so the whole field is drawn even when the camera looks away from it. A large field is split into patches, each drawn only when it is in view, as in [the next lesson](#/concept/lod-culling).` },
+      { type: 'code', title: "A generated level, batched at run time", lang: 'csharp', run: false, md: `Objects marked **Batching Static** in the editor are batched when the scene is built. A level [generated when it loads](#/concept/procedural-maps) has no such chance, so LevelBatcher builds a maze of wall pieces from a prefab and then joins them with \`StaticBatchingUtility.Combine\`. The wall's mesh needs **Read/Write** enabled in its import settings for this to work. Afterwards the pieces cannot move one by one, but the Walls object can still move all of them together. It reads no input.`, code: `using UnityEngine;
+
+public class LevelBatcher : MonoBehaviour
+{
+    [SerializeField] GameObject wallPrefab;       // a cube whose mesh has Read/Write enabled
+    [SerializeField] int width = 24, depth = 16;
+
+    void Start()
+    {
+        var walls = new GameObject("Walls");
+        for (int x = 0; x < width; x++)
+            for (int z = 0; z < depth; z++)
+                if (x == 0 || z == 0 || x == width - 1 || z == depth - 1 || (x % 6 == 0 && z % 4 != 0))
+                    Instantiate(wallPrefab, new Vector3(x, 0.5f, z), Quaternion.identity, walls.transform);
+        StaticBatchingUtility.Combine(walls);     // 109 pieces of wall, joined into one mesh per material
+    }
+}` },
+      { type: 'text', title: "When the GPU is the late one", md: `When the Highlights module marks the GPU, fewer draw calls change little: the GPU's time goes into pixels, and the fixes are in earlier lessons.
+
+| What costs the GPU | What to change | Where |
+| --- | --- | --- |
+| Pixels: a high resolution and MSAA | a lower Render Scale, less MSAA | [URP](#/concept/urp-basics) |
+| Overdraw: transparent layers drawn over each other | fewer and smaller particles and see-through UI panels | [particles](#/concept/particles) |
+| Shadows: a shadow map for each light, cascade and cube face | a shorter shadow **Max Distance** in the URP Asset, fewer cascades, fewer lights that cast shadows | [lights and shadows](#/concept/lights-shadows) |
+| Real-time lights | baked light for whatever never moves | [baked lighting](#/concept/global-illumination) |
+| Full-screen effects | fewer effects, at lower quality | [post-processing](#/concept/post-processing) |
+| Triangles that are too small to see | levels of detail and culling | [the next lesson](#/concept/lod-culling) |` },
+      { type: 'check', question: {"type":"mcq","q":"A game is GPU-bound on a laptop. Which change is least likely to help?","options":["Turning on the GPU Resident Drawer","Lowering the Render Scale to 0.8","Shortening the shadows' Max Distance","Removing a full-screen blur"],"answer":0,"explain":"The GPU Resident Drawer saves the CPU the work of issuing draw calls. A GPU-bound frame needs less drawing work: fewer pixels, shadows or effects."} }
+    ],
+    when: `- Look at draw calls when the CPU is the late side and the render thread or the main thread's rendering work takes the frame.
+- Keep the SRP Batcher on in every URP project, and the number of shaders and shader keyword combinations small.
+- Turn on the GPU Resident Drawer for 3D scenes with many repeated Mesh Renderers; use static batching instead for level geometry when it is off.
+- Pack the sprites of a 2D game that are drawn together into a Sprite Atlas.
+- When the GPU is late instead, cut pixels, overdraw, shadows and effects: fewer draw calls will not help.`,
+    pitfalls: `- Optimising draw calls in a game that is GPU-bound, or the other way round.
+- Changing \`renderer.material\` on many objects: each gets its own copy of the material, which stays in memory and can no longer be instanced with the others.
+- A MaterialPropertyBlock on renderers in URP, which takes them out of the SRP Batcher and the GPU Resident Drawer.
+- Static batching on objects that move, or on a scene that uses the GPU Resident Drawer.
+- Reading the Stats window in the Scene view or with the Editor's own windows open: check the Game view in Play mode, and confirm in a build.`,
+    takeaways: [
+      'A draw call costs the CPU time; a change of shader in between, a SetPass call, costs more.',
+      'The SRP Batcher makes draw calls cheaper; the GPU Resident Drawer, static batching, instancing and Sprite Atlases make them fewer.',
+      'The Frame Debugger shows every draw of a frame and why one could not join the one before.',
+      'When the GPU is late, draw fewer pixels, less overdraw, fewer shadows and fewer effects instead.'
+    ],
+    quiz: [
+      {"type":"mcq","q":"What does the SRP Batcher reduce?","options":["The cost of each draw call, by cutting changes of render state","The number of draw calls, by merging meshes","The number of triangles drawn","The memory that materials take"],"answer":0,"explain":"It keeps material data on the GPU, so draws that share a shader need no new render state. The number of draw calls stays the same."},
+      {"type":"mcq","q":"A forest of 4,000 trees uses two tree meshes and one material, in a URP project with Forward+. Which method suits it best?","options":["The GPU Resident Drawer","A Sprite Atlas","Dynamic batching","Turning off the SRP Batcher"],"answer":0,"explain":"Many Mesh Renderers that share a mesh and a material are what the GPU Resident Drawer draws as instances: a few calls for the whole forest."},
+      {"type":"tf","q":"Setting renderer.material.color on 200 enemies leaves them all sharing one material.","answer":false,"explain":"renderer.material gives each renderer its own copy. The 200 copies stay in memory and can no longer be instanced together; sharedMaterial changes the one material they all use."},
+      {"type":"mcq","q":"Which window lists every draw of a frame in order and says why a draw could not join the one before it?","options":["The Frame Debugger","The Statistics window","The Console","The Lighting window"],"answer":0,"explain":"The Frame Debugger steps through a frozen frame event by event, and gives a Batch cause where the SRP Batcher had to start again."},
+      {"type":"multi","q":"A game is GPU-bound. Which changes can shorten its frames? Select all that apply.","options":["Lowering the Render Scale","Shortening the shadows' Max Distance","Fewer large transparent particles","Caching GetComponent calls in Awake"],"answer":[0,1,2],"explain":"The first three cut the GPU's work in pixels, shadow maps and overdraw. Caching GetComponent saves CPU time, which a GPU-bound frame does not need."},
+      {"type":"fill","q":"With instancing, how many draw calls does a run of 2,000 copies of one mesh and one material need, when one call draws at most 511?","answer":["4"],"explain":"2000 / 511 = 3.9, rounded up to 4 calls."}
+    ],
+    problems: [
+      {
+        id: 'count-batches',
+        title: 'Counting the Draws of a Frame',
+        difficulty: 'medium',
+        prompt: `Write \`count_draws(draws, instancing=False, limit=511)\` for a simplified model of a frame. \`draws\` lists the objects in the order they are drawn, each as a tuple \`(shader, material, mesh)\`. Return a tuple \`(draw_calls, set_pass_calls)\`:
+
+- \`set_pass_calls\`: how many draws use a different shader from the draw before them; the first draw counts as one.
+- \`draw_calls\`: without instancing, one per draw. With instancing, draws next to each other with the same material and mesh form a group, and each group needs \`ceil(size / limit)\` draw calls, since one call draws at most \`limit\` copies.
+
+Example: for \`[("Lit", "Stone", "rock"), ("Lit", "Stone", "rock"), ("Lit", "Wood", "rock"), ("Unlit", "Glow", "rock"), ("Lit", "Stone", "rock")]\`, \`count_draws(draws)\` returns \`(5, 3)\`, and \`count_draws(draws, instancing=True)\` returns \`(4, 3)\`: the first two stone rocks share a call, and the last one is not next to them.`,
+        starter: `def count_draws(draws, instancing=False, limit=511):
+    shaders = set(d[0] for d in draws)
+    return (len(draws), len(shaders))      # as if every shader were switched to only once`,
+        solution: `import math
+from itertools import groupby
+
+def count_draws(draws, instancing=False, limit=511):
+    set_pass = sum(1 for i, d in enumerate(draws) if i == 0 or d[0] != draws[i - 1][0])
+    if not instancing:
+        return (len(draws), set_pass)
+    calls = 0
+    for _, group in groupby(draws, key=lambda d: (d[1], d[2])):
+        calls += math.ceil(len(list(group)) / limit)
+    return (calls, set_pass)`,
+        hints: ['A draw starts a new shader when draws[i][0] != draws[i - 1][0], or when it is the first draw.', 'itertools.groupby(draws, key=lambda d: (d[1], d[2])) gives the runs of draws next to each other with the same material and mesh.', 'math.ceil(n / limit) is the number of calls a run of n copies needs.'],
+        explain: `This is how the Frame Debugger's list reads: every new shader costs a SetPass call, and instancing joins only draws with the same mesh and material. Unity sorts opaque objects so that such draws sit together, and the GPU Resident Drawer gathers them for you. What you control is how many different shaders, materials and meshes a scene asks for.`,
+        tests: [
+          { call: 'count_draws([("Lit", "Stone", "rock"), ("Lit", "Stone", "rock"), ("Lit", "Wood", "rock"), ("Unlit", "Glow", "rock"), ("Lit", "Stone", "rock")])', expect: '(5, 3)' },
+          { call: 'count_draws([("Lit", "Stone", "rock"), ("Lit", "Stone", "rock"), ("Lit", "Wood", "rock"), ("Unlit", "Glow", "rock"), ("Lit", "Stone", "rock")], instancing=True)', expect: '(4, 3)' },
+          { call: 'count_draws([])', expect: '(0, 0)' },
+          { name: 'more copies than one call draws', call: 'count_draws([("Lit", "Grass", "blade")] * 1200, instancing=True)', expect: '(3, 1)', hidden: true },
+          { name: 'a larger limit', call: 'count_draws([("Lit", "Grass", "blade")] * 1200, True, 1023)', expect: '(2, 1)', hidden: true },
+          { name: 'shaders that alternate', call: 'count_draws([("Lit", "Stone", "rock"), ("Unlit", "Glow", "rock")] * 4, instancing=True)', expect: '(8, 8)', hidden: true },
+          { name: 'one material, two meshes', call: 'count_draws([("Lit", "Wood", "crate")] * 3 + [("Lit", "Wood", "barrel")] * 2 + [("Lit", "Wood", "crate")], instancing=True)', expect: '(3, 1)', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Choose a method for optimizing draw calls (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/optimizing-draw-calls-choose-method.html' },
+      { title: 'Scriptable Render Pipeline Batcher (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/SRPBatcher.html' },
+      { title: 'Enable the GPU Resident Drawer in URP (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/urp/gpu-resident-drawer.html' },
+      { title: 'Rendering Statistics window reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/RenderingStatistics.html' },
+      { title: 'Frame Debugger window reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/frame-debugger-window.html' },
+      { title: 'Static batching (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/static-batching.html' },
+      { title: 'GPU instancing (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/GPUInstancing.html' },
+      { title: 'Graphics.RenderMeshInstanced (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Graphics.RenderMeshInstanced.html' },
+      { title: 'StaticBatchingUtility.Combine (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/StaticBatchingUtility.Combine.html' },
+      { title: 'Sprite atlases (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/sprite/atlas/atlas-landing.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'lod-culling',
+    branch: 'gfx',
+    title: 'Drawing Less: Culling and Levels of Detail',
+    short: 'Culling and LOD',
+    level: 2,
+    minutes: 50,
+    prereqs: ['rendering-performance'],
+    softPrereqs: ['global-illumination'],
+    tags: ['culling', 'frustum culling', 'far clipping plane', 'layerCullDistances', 'occlusion culling', 'Occluder Static', 'Occludee Static', 'Dynamic Occlusion', 'Occlusion Portal', 'GPU occlusion culling', 'level of detail', 'LOD', 'LOD Group', 'Fade Mode', 'cross-fade', 'LOD Bias', 'Maximum LOD Level', 'Mesh LOD', 'Generate Mesh LODs', 'Mesh LOD Threshold', 'impostor', 'billboard', 'fog', 'triangles', 'bounds'],
+    summary: 'Unity already skips what lies outside the camera\'s view. Add the rest: shorter distances for small props, occlusion culling for what is behind walls, baked or on the GPU, and levels of detail with LOD Groups, Mesh LOD and impostors. Compute which level a tree shows from its distance, and see how fog and pictures hide where detail ends.',
+    why: `Most of what a 3D level holds is behind the camera, behind a wall, or so far away that it covers a few pixels. Drawn in full, it costs the CPU its draw calls and the GPU its triangles and shadows, for nothing on screen.
+
+**Culling** skips what cannot be seen. **Levels of detail** draw far objects with fewer triangles. Together they let a level be far larger than what one frame could draw in full.`,
+    objectives: [
+      'Choose between frustum culling, distances per layer, and occlusion culling, baked or on the GPU, for a scene',
+      'Compute which level of a LOD Group an object shows from its size, its distance and the camera, and set up LOD Groups, Mesh LOD and impostors',
+      'Hide where objects stop being drawn, with fog, cross-fades and pictures in the distance'
+    ],
+    sections: [
+      { type: 'text', title: "Three ways to skip what cannot be seen", md: `A camera sees a pyramid with its tip cut off, between its near and far clipping planes: the **frustum**. Every frame, Unity checks each renderer's bounding box against it and skips those wholly outside. This **frustum culling** is always on and needs nothing from you. It leaves two kinds of waste: objects so far away that they cover a few pixels, and objects inside the frustum but hidden behind a wall.
+
+| Method | What it skips | Pick it for | What it costs |
+| --- | --- | --- | --- |
+| **Frustum culling** | renderers whose bounds lie outside the camera's view | every project: it is always on | nothing to set up |
+| **Far plane and distances per layer** | everything beyond the camera's **Far** clipping plane; on layers you choose, everything beyond a shorter distance | large outdoor levels; small props, grass and debris that can vanish early | objects pop out of view at the distance, so hide the edge |
+| **Baked occlusion culling** | objects hidden behind walls and other large objects that never move | indoor levels, towns, any level whose walls never move | a bake, and data saved with the scene; objects that move can be hidden but cannot hide anything |
+| **GPU occlusion culling** | objects hidden behind anything drawn, moving or not | Unity 6 projects with the GPU Resident Drawer, levels that change while the game runs | no bake, but it needs the GPU Resident Drawer, and some GPU time each frame |
+
+With the GPU Resident Drawer on, its **Small-Mesh Screen-Percentage** also skips meshes that cover less than that share of the screen, unless they are in a LOD Group.` },
+      { type: 'demo', title: "Interactive: what the camera skips", demo: 'culling-view', md: `A level seen from above. Move and turn the camera, then switch the ways of culling on, and watch the objects drawn and the triangles they cost.` },
+      { type: 'check', question: {"type":"mcq","q":"A camera walks down streets between tall buildings that never move, and most of the town is hidden behind them. Which method saves the most?","options":["Baked occlusion culling","A shorter distance for the Small Props layer","Frustum culling, by turning it on","A higher LOD Bias"],"answer":0,"explain":"The buildings hide most of the town and never move, which is what a bake is for. Frustum culling is already on, and a higher LOD Bias draws more detail, not less."} },
+      { type: 'code', title: "A distance for each layer", lang: 'csharp', run: false, md: `Small props, grass and debris can stop being drawn long before the horizon. \\\`Camera.layerCullDistances\\\` takes 32 distances, one per layer, where 0 keeps the camera's Far plane. LayerDistances, on the camera, sets two of them. The layers Small Props and Grass must exist in **Edit > Project Settings > Tags and Layers**, with the objects on them. It reads no input.`, code: `using UnityEngine;
+
+[RequireComponent(typeof(Camera))]
+public class LayerDistances : MonoBehaviour
+{
+    [SerializeField] float propsDistance = 40f;       // metres, for the Small Props layer
+    [SerializeField] float grassDistance = 60f;       // metres, for the Grass layer
+
+    void Start()
+    {
+        var distances = new float[32];                // one per layer; 0 keeps the camera's Far plane
+        distances[LayerMask.NameToLayer("Small Props")] = propsDistance;
+        distances[LayerMask.NameToLayer("Grass")] = grassDistance;
+        GetComponent<Camera>().layerCullDistances = distances;
+    }
+}`, after: `Objects pop out of view at these distances. Put them where the props are a few pixels tall, or hide the edge, as in the last section.` },
+      { type: 'text', title: "Occlusion culling, baked or on the GPU", md: `**Baked occlusion culling** works out ahead of time which parts of the level can be seen from where:
+
+1. Select the walls, floors and large objects that never move. In the Inspector, open the **Static Editor Flags** drop-down, next to the Static checkbox, and tick **Occluder Static**, for objects that hide others, and **Occludee Static**, for objects that can be hidden. A wall is usually both; a small prop that hides nothing is only Occludee Static.
+2. Check that the camera's **Occlusion Culling** property is on. It is by default.
+3. Open **Window > Rendering > Occlusion Culling**. In the **Bake** tab, **Smallest Occluder** is the size, in metres, of the smallest object that can hide others, and **Smallest Hole** is the smallest gap the camera can see through. Smaller values are more precise and make more data. Click **Bake**.
+4. Leave the window open and select the camera: the **Visualization** tab shows in the Scene view what the camera would draw from where it stands.
+
+Objects that move are not in the bake. They can still be hidden behind the baked walls, as long as their renderer's **Dynamic Occlusion** is on, which it is by default, but they cannot hide anything. A door that opens and closes gets an **Occlusion Portal** component, whose \\\`open\\\` property a script sets.
+
+**GPU occlusion culling** needs no bake. The GPU tests each object against the depth of what was drawn in this frame and the last one, so walls that move, or that a level generator built, hide what is behind them too. In URP:
+
+1. Turn on the GPU Resident Drawer, as in [the previous lesson](#/concept/rendering-performance).
+2. In the URP Asset, under **GPU Resident Drawer**, tick **GPU Occlusion Culling**.
+
+It pays off when many objects, especially detailed ones, are hidden. In a scene where little is hidden, the GPU's extra work can make frames slower, so measure with the Profiler before and after.` },
+      { type: 'text', title: "Levels of detail", md: `A tree 300 metres away covers a few pixels, but drawn in full it costs as many triangles as one beside the camera. **Levels of detail** swap in simpler versions as an object gets smaller on screen.
+
+A **LOD Group** component, from **Add Component > Rendering > LOD Group**, holds the levels. Its bar shows LOD 0, LOD 1, LOD 2 and Culled. Each level lists its renderers, usually children of the object, and its **Transition (% Screen Size)**: the share of the screen's height the object must fill for that level to be drawn. Below the last level, the object is culled.
+
+- **Fade Mode** sets how one level gives way to the next. **None** swaps at once, which can pop. **Cross Fade** blends the two, with a dither in URP, once **LOD Cross Fade** is on in the URP Asset. Tick **Animate Cross-fading** to blend over a fixed time after the change.
+- In **Edit > Project Settings > Quality**, **LOD Bias** scales every object's share of the screen. At 2, a change set at 50% happens at 25%, so detail lasts twice as far. **Maximum LOD Level** at 1 never draws LOD 0, a setting for low-end devices; when every quality level does so, Unity leaves those meshes out of the build.
+
+**Mesh LOD**, in Unity 6.2 and later, makes the levels for you. Select a model, tick **Generate Mesh LODs** in the **Mesh LODs** section of its import settings, and click **Apply**. Unity simplifies the mesh on import and keeps every level in the same mesh, with no new GameObjects. **Mesh LOD Threshold**, in the Quality settings, sets for the whole project how soon simpler levels are used, and a Mesh Renderer can adjust it for itself.
+
+Mesh LOD has limits:
+
+- Static batching, GPU instancing and the Particle System always draw LOD 0.
+- Cross-fading needs the GPU Resident Drawer.
+- The generator ignores skin weights, so check skinned characters as they move.
+- Unity does not recommend combining it with a LOD Group.
+
+An **impostor** is a picture of an object, on a flat card that turns to face the camera, or on a few crossed cards. As the last level of a tree or a building, it costs two triangles. SpeedTree models can come with one, and trees painted on a Terrain switch to pictures beyond a distance set in the Terrain's settings.
+
+| Pick | When |
+| --- | --- |
+| a LOD Group | hand-made levels, levels with other materials, or a picture as the last level |
+| Mesh LOD | any detailed mesh with no hand-made levels |
+| an impostor | the farthest level of trees, buildings and crowds |` },
+      { type: 'code', title: "Which level a tree shows", md: `A LOD Group measures how much of the screen's height an object fills:
+
+$$ h = (s × b) / (2 × d × tan(θ / 2)) $$
+:::where
+h — the share of the screen's height the object fills: 1 is the whole height
+s — the object's size: the LOD Group's Object Size, in metres, times its largest scale
+b — the LOD Bias, in the Quality settings
+d — the distance from the camera to the object, in metres
+θ — the camera's vertical Field of View
+:::
+
+Ten trees, each 8 metres tall, stand at different distances from a camera with a field of view of 60 degrees. Each draws the first level whose transition it reaches: LOD 0 down to 40% of the screen's height, LOD 1 down to 15%, then a picture down to 1%.`, code: `import math
+
+def screen_share(size, distance, fov=60, bias=1.0):
+    # the share of the screen's height an object fills, as a LOD Group measures it
+    return size * 0.5 / (distance * math.tan(math.radians(fov) / 2)) * bias
+
+levels = [(0.40, "LOD 0", 5000), (0.15, "LOD 1", 1200), (0.01, "LOD 2, a picture", 2)]
+
+def pick(share):
+    for transition, name, triangles in levels:
+        if share >= transition:
+            return name, triangles
+    return "culled", 0
+
+total = 0
+for distance in (8, 12, 16, 20, 30, 45, 60, 100, 300, 800):      # ten trees, each 8 m tall
+    share = screen_share(8, distance)
+    name, triangles = pick(share)
+    total += triangles
+    print("%3d m: fills %5.1f%% of the screen's height: %-16s %4d triangles" % (distance, share * 100, name, triangles))
+
+print("all ten:", total, "triangles, against", 10 * 5000, "without levels of detail")
+change = 8 * 0.5 / (0.40 * math.tan(math.radians(60) / 2))
+print("LOD 0 gives way to LOD 1 at %.1f m" % change)
+print("with a LOD Bias of 2, at %.1f m" % (change * 2))`, after: `The ten trees cost 18,606 triangles instead of 50,000, and the farthest is culled. The share halves each time the distance doubles, so the levels change at 17.3 and 46.2 metres. A LOD Bias of 2 doubles both distances, and a narrower field of view, which magnifies, moves them further still.`, predict: {"type":"mcq","q":"LOD 0 is drawn while the 8-metre tree fills at least 40% of the screen's height, with a field of view of 60 degrees. About how far away does it give way to LOD 1?","options":["About 17 m","About 40 m","About 8 m","About 100 m"],"answer":0,"explain":"h = 8 / (2 × d × tan 30°) = 6.93 / d, which is 0.4 at d = 17.3 m.","expect":["LOD 0 gives way to LOD 1 at 17.3 m"]} },
+      { type: 'chart', title: "Triangles against the far plane", md: `A forest seen by the same camera, with a tree every 10 metres, as the Far plane moves out from 50 to 600 metres. Without levels of detail, every tree in view costs 5,000 triangles. With them, each tree picks its level as in the sample above. The scale is logarithmic: each step up is ten times more.`, after: `Moving the far plane from 50 to 600 metres puts 120 times as many trees in view, from 31 to 3,739. Without levels of detail, the triangles follow, to 18.7 million. With them, they grow from 35,422 to 42,222, because almost all of the new trees are pictures. The trees near the camera set the cost, so the far plane can sit much further out.`, chart: {"kind":"line","x":[50,100,150,200,250,300,350,400,450,500,550,600],"yLog":true,"series":[{"name":"Without levels of detail","y":[155000,570000,1230000,2105000,3265000,4710000,6420000,8305000,10535000,12980000,15720000,18695000]},{"name":"With levels of detail","y":[35422,35588,35852,36202,36666,37244,37928,38682,39574,40538,41440,42222]}],"xLabel":"Far clipping plane (m)","yLabel":"Triangles drawn"} },
+      { type: 'code', title: "A LOD Group built from a script", lang: 'csharp', run: false, md: `A LOD Group is usually set up in the Inspector. For an object put together while the game runs, such as a generated building, TreeLevels builds one from three child renderers when the object wakes. It reads no input.`, code: `using UnityEngine;
+
+public class TreeLevels : MonoBehaviour
+{
+    [SerializeField] Renderer detailed, simple, picture;      // three children of this tree
+
+    void Awake()
+    {
+        var group = gameObject.AddComponent<LODGroup>();
+        group.SetLODs(new LOD[]
+        {
+            new LOD(0.40f, new[] { detailed }),       // drawn while the tree fills at least 40% of the screen's height
+            new LOD(0.15f, new[] { simple }),
+            new LOD(0.01f, new[] { picture })         // below 1%, the tree is culled
+        });
+        group.fadeMode = LODFadeMode.CrossFade;       // also needs LOD Cross Fade in the URP Asset
+        group.animateCrossFading = true;
+        group.RecalculateBounds();
+    }
+}` },
+      { type: 'check', question: {"type":"mcq","q":"Players notice trees changing suddenly from one model to the next as they walk. Which change softens it?","options":["Set the LOD Group's Fade Mode to Cross Fade, with LOD Cross Fade on in the URP Asset","Lower the LOD Bias","Mark the trees Occludee Static","Set Maximum LOD Level to 1"],"answer":0,"explain":"Cross Fade blends the two levels during the change instead of swapping them in one frame. A lower LOD Bias moves the changes closer, where they show more."} },
+      { type: 'text', title: "Unrealistic on purpose", md: `Players do not measure what is far away, so a game can skip a lot of it:
+
+- **Fog** hides where the world stops being drawn. In **Window > Rendering > Lighting**, Environment tab, under Other Settings, tick **Fog**, give it the colour of the sky, and in Linear mode set its **End** just before the far plane. Objects fade into the haze before they are cut off, so the far plane can come closer.
+- **Pictures in the distance.** Nobody inspects a tree 300 metres away, and a picture of it passes for the real thing.
+- **Shadows end early.** Past the shadows' **Max Distance** in the URP Asset, 50 metres by default, objects cast no shadow, and few players notice, as in [lights and shadows](#/concept/lights-shadows).
+- **Far animations update less often.** A character 50 metres away can animate at a quarter of the frame rate, and one off screen need not animate at all, as in [the next lesson](#/concept/cpu-costs).
+- **Fade, never pop.** Objects that fade in at the edge of the view are not noticed. Objects that pop in always are.` }
+    ],
+    when: `- Frustum culling is always on: just keep each renderer's bounds around what it draws.
+- Give small props, grass and debris a shorter distance than the far plane in large outdoor levels.
+- Bake occlusion culling for indoor levels, towns and any level whose walls never move; turn on GPU occlusion culling in Unity 6 projects that use the GPU Resident Drawer.
+- Add levels of detail to detailed models that are often seen from far away: a LOD Group for hand-made levels or a picture as the last one, Mesh LOD for any other detailed mesh.
+- In a small scene that already fits its frame budget, none of this is needed.`,
+    pitfalls: `- Marking objects that move as Occluder Static or Occludee Static: the baked data no longer matches the level, and objects vanish while in view.
+- Moving walls after the bake without baking again.
+- A far plane that cuts off the horizon with nothing to hide the edge, such as fog.
+- Levels of detail whose shapes differ too much, so every change pops; baked occlusion also judges a static occluder by its LOD 0.
+- Mesh LOD on skinned characters without checking how they bend, since the generator ignores skin weights.
+- A mesh that a shader or an animation moves outside its bounds: it is culled while still on screen, at the edge of the view.`,
+    takeaways: [
+      'Frustum culling is always on; the far plane and the distances per layer cut what is far away.',
+      'Baked occlusion culling suits walls that never move; GPU occlusion culling needs no bake but needs the GPU Resident Drawer.',
+      'A LOD Group picks a level from the share of the screen\'s height an object fills, which depends on its size, its distance, the field of view and the LOD Bias.',
+      'Fog, cross-fades and pictures in the distance hide where detail ends.'
+    ],
+    quiz: [
+      {"type":"mcq","q":"Which way of culling is always on, with nothing to set up?","options":["Frustum culling","Baked occlusion culling","GPU occlusion culling","Distances per layer"],"answer":0,"explain":"Every camera skips the renderers whose bounds lie outside its view. The other three are set up by you."},
+      {"type":"mcq","q":"A level of corridors, whose walls never move, draws the rooms behind its walls. What skips them?","options":["Baked occlusion culling, with the walls marked Occluder Static","A higher LOD Bias","A Sprite Atlas","A shorter Shadow Distance"],"answer":0,"explain":"Walls that never move are what a bake is for: it stores which rooms can be seen from where."},
+      {"type":"tf","q":"With baked occlusion culling, a truck that drives through the level hides the objects behind it.","answer":false,"explain":"Only static occluders are in the baked data. A moving truck can be hidden by the baked walls, but it hides nothing. GPU occlusion culling, which tests against the depth of what was drawn, has no such limit."},
+      {"type":"fill","q":"With a LOD Bias of 2, a level set to change when the object fills 50% of the screen's height changes when it fills what percentage? Give a number.","answer":["25","25%"],"explain":"The bias doubles every object's share of the screen, so the change comes when the real share is 50 / 2 = 25%."},
+      {"type":"mcq","q":"How do you give a detailed model levels of detail with Mesh LOD?","options":["Tick Generate Mesh LODs in its import settings and click Apply","Add a LOD Group and model each level by hand","Mark it Batching Static","Raise the camera's Far plane"],"answer":0,"explain":"Mesh LOD simplifies the mesh on import and keeps the levels in the same mesh, with no LOD Group."},
+      {"type":"multi","q":"Which of these hide the place where objects stop being drawn? Select all that apply.","options":["Fog that thickens before the far plane","Cross Fade between levels of detail","A picture as the last level of detail","A narrower Field of View"],"answer":[0,1,2],"explain":"Fog, a cross-fade and a picture all make the change hard to see. A narrower field of view magnifies the scene, so objects keep their detail longer, but it hides no edge."}
+    ],
+    problems: [
+      {
+        id: 'lod-level',
+        title: 'Which Level of Detail Is Drawn',
+        difficulty: 'easy',
+        prompt: `Write \`lod_level(size, distance, transitions, fov=60, bias=1.0)\`, which returns the level a LOD Group draws, as a LOD Group decides it.
+
+- The object fills \`size * 0.5 / (distance * tan(fov / 2)) * bias\` of the screen's height, with \`fov\` the camera's vertical field of view in degrees.
+- \`transitions\` lists each level's Transition (% Screen Size) as a fraction, from LOD 0 down, such as \`[0.4, 0.15, 0.01]\`. A level is drawn while the object fills at least its transition.
+- Return the index of the first level whose transition the object reaches, or \`-1\` when it is smaller than the last one and the object is culled.
+
+Example: an 8-metre tree 20 metres away fills 34.6% of the screen's height, so \`lod_level(8, 20, [0.4, 0.15, 0.01])\` returns \`1\`.`,
+        starter: `def lod_level(size, distance, transitions, fov=60, bias=1.0):
+    share = size / distance                    # not yet the share of the screen's height
+    for level, transition in enumerate(transitions):
+        if share >= transition:
+            return level
+    return -1`,
+        solution: `import math
+
+def lod_level(size, distance, transitions, fov=60, bias=1.0):
+    share = size * 0.5 / (distance * math.tan(math.radians(fov) / 2)) * bias
+    for level, transition in enumerate(transitions):
+        if share >= transition:
+            return level
+    return -1`,
+        hints: ['math.tan takes radians: math.radians(fov) / 2 is half the field of view.', 'Multiply by the bias last: a LOD Bias of 2 makes every object count as twice as large.', 'Return -1 only after the loop, when no transition was reached.'],
+        explain: `The share of the screen's height shrinks in proportion to the distance, so a tree that changes level at 17.3 metres changes at 34.6 metres with a LOD Bias of 2, and further still with a narrower field of view, which magnifies. This is why levels are set as a share of the screen and not in metres: the same LOD Group works for a wide camera and for a zoomed one.`,
+        tests: [
+          { call: 'lod_level(8, 10, [0.4, 0.15, 0.01])', expect: '0' },
+          { call: 'lod_level(8, 20, [0.4, 0.15, 0.01])', expect: '1' },
+          { call: 'lod_level(8, 100, [0.4, 0.15, 0.01])', expect: '2' },
+          { call: 'lod_level(8, 1000, [0.4, 0.15, 0.01])', expect: '-1' },
+          { name: 'a LOD Bias of 2', call: 'lod_level(8, 20, [0.4, 0.15, 0.01], bias=2)', expect: '0', hidden: true },
+          { name: 'a narrower field of view', call: 'lod_level(8, 30, [0.4, 0.15, 0.01], fov=30)', expect: '0', hidden: true },
+          { name: 'one level, then culled', call: '[lod_level(4, 50, [0.05]), lod_level(4, 100, [0.05])]', expect: '[0, -1]', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Occlusion culling (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/OcclusionCulling.html' },
+      { title: 'Set up a scene for occlusion culling (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/occlusion-culling-getting-started.html' },
+      { title: 'Cull moving GameObjects (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/occlusion-culling-dynamic-gameobjects.html' },
+      { title: 'Enable GPU occlusion culling in URP (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/urp/gpu-culling.html' },
+      { title: 'LOD Group component reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/class-LODGroup.html' },
+      { title: 'Make LOD transitions smooth in LOD Group (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/lod/lod-transitions-lod-group.html' },
+      { title: 'Introduction to Mesh LOD (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/lod/mesh-lod-introduction.html' },
+      { title: 'Camera.layerCullDistances (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Camera-layerCullDistances.html' },
+      { title: 'LODGroup.SetLODs (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/LODGroup.SetLODs.html' }
+    ]
   }
   ]);
 })(typeof globalThis !== 'undefined' ? globalThis : window);

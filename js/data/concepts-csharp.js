@@ -2168,6 +2168,363 @@ Example: \`start_order({"Game": ["Save", "UI"], "UI": ["Audio"], "Audio": [], "S
       { title: 'Script Execution Order settings (Unity manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/class-MonoManager.html' },
       { title: 'Create modular game architecture in Unity with ScriptableObjects (Unity e-book)', url: 'https://unity.com/resources/create-modular-game-architecture-with-scriptable-objects-ebook' }
     ]
+  },
+  // =====================================================================================
+  {
+    id: 'jobs-burst',
+    branch: 'csharp',
+    title: 'Many Things at Once: Jobs and Burst',
+    short: 'Jobs and Burst',
+    level: 3,
+    minutes: 55,
+    prereqs: ['cpu-costs', 'cs-collections'],
+    softPrereqs: ['coroutines'],
+    tags: ['main thread', 'worker threads', 'Timeline view', 'Job System', 'IJob', 'IJobParallelFor', 'IJobParallelForTransform', 'TransformAccessArray', 'NativeArray', 'Allocator', 'Dispose', 'Schedule', 'Complete', 'JobHandle', 'dependencies', 'ReadOnly', 'safety system', 'race condition', 'Burst', 'BurstCompile', 'Burst Inspector', 'Unity.Mathematics', 'float3', 'RaycastCommand', 'Awaitable.BackgroundThreadAsync', 'Entities', 'Amdahl\'s law', 'batch size'],
+    summary: 'Unity runs your scripts on one thread while the CPU\'s other cores wait. The Job System shares work on many items out to worker threads, and the Burst compiler turns those jobs into optimised native code. Learn when each way of using the other cores fits, how to schedule and complete jobs without races, and why a frame never gets as many times faster as there are cores.',
+    why: `A phone has six or eight cores, and a desktop more. Unity uses them for its own work, such as physics, animation and rendering, but your scripts run one after another on a single thread, the main thread. When the Profiler shows that thread late with work on thousands of items, such as moving a school of fish or finding the ground under every unit of a crowd, the other cores sit idle.
+
+Jobs spread that work across the cores, and Burst compiles it into optimised native code. They come with rules: jobs cannot touch GameObjects, their data lives in native containers that you must free, and the main thread must wait for a job before it reads the results.`,
+    objectives: [
+      'Choose between plain C# on the main thread, Awaitable.BackgroundThreadAsync, jobs, Burst-compiled jobs and Entities for a piece of work',
+      'Write parallel jobs over NativeArrays and Transforms, schedule them early, complete them late and free their memory',
+      'Chain jobs with JobHandles, and read the safety system\'s errors as the race conditions they prevent',
+      'Estimate how much faster a frame gets on more cores when part of its work cannot be split'
+    ],
+    sections: [
+      { type: 'text', title: "One thread for your scripts", md: `A CPU has several cores, and each core runs one thread at a time. A Unity game uses three kinds of thread:
+
+- **The main thread** runs your scripts: every Awake, Update and coroutine, one after another. Most of the Unity API works only there.
+- **The render thread** turns what the main thread decided to draw into commands for the GPU.
+- **Worker threads** run jobs: work cut into pieces that several cores can share. Unity's own systems, such as physics, animation and culling, use them, and so can your scripts. Unity starts only as many worker threads as the cores can run.
+
+The Profiler's **Timeline** view, the default view of the CPU Usage module, shows all of them on one time axis: Main Thread, Render Thread, and a group named Job that opens into Worker 0, Worker 1 and the rest. Long **Idle** samples on the workers are cores with time to spare. **Show Flow Events** draws lines from the samples that schedule jobs to the jobs themselves, and on to the samples that wait for them.
+
+When the main thread is the late one, and its time goes to the same work on thousands of items, that work can move to the idle workers.` },
+      { type: 'text', title: "Main thread, background, jobs, Burst or Entities: when to pick each", md: `Five ways to run a piece of work, from the simplest:
+
+| Way | What it does | Pick it when | Not when |
+|---|---|---|---|
+| Plain C# on the main thread | Runs in Update, a coroutine or an async method, one step after another | The work is small, or it touches GameObjects, components or most of the Unity API | The Profiler shows it making frames late |
+| \\\`Awaitable.BackgroundThreadAsync\\\` | Moves the rest of an async method to a background thread, until \\\`Awaitable.MainThreadAsync\\\` brings it back | One slow task that touches no Unity objects: writing a save file, reading a large data file, working out a level's layout | The same small work on many items every frame |
+| Jobs | Share the same work on many items out to the worker threads, with the safety system watching | Thousands of items every frame: moving objects, distances, raycasts | A few hundred items, where scheduling costs more than it saves |
+| Jobs compiled by Burst | The same jobs, compiled into optimised native code | Nearly every job, and heavy maths above all | Code that needs classes, strings or other managed objects |
+| Entities | A package that stores a game's objects as plain data and runs jobs over it | Tens of thousands of objects, such as a city's traffic or a battle between armies | Most games: it changes how the whole game is written |
+
+A [coroutine](#/concept/coroutines) is not a way to use more cores: it runs on the main thread, and only spreads work over several frames. An async method runs on the main thread too, until it moves.` },
+      { type: 'code', title: "A save written on a background thread", lang: 'csharp', run: false, md: `The [saving lesson](#/concept/game-state-saving) writes its JSON file on the main thread, and a large save stalls the frame while the disk works. BackgroundSaver moves only the writing to a background thread. It works out the path and shows a saving icon first, because those use the Unity API, and comes back to the main thread to hide the icon. Make the JSON with JsonUtility.ToJson before calling SaveAsync: the game keeps running during the save, and could change the data halfway through a ToJson on another thread. It reads no input.`, code: `using System.IO;
+using UnityEngine;
+
+// Writes the save file on a background thread, so that a large save does not stall a frame.
+public class BackgroundSaver : MonoBehaviour
+{
+    [SerializeField] GameObject savingIcon;
+
+    public async Awaitable SaveAsync(string json)
+    {
+        string path = Path.Combine(Application.persistentDataPath, "save.json");   // Unity API: main thread
+        string temp = path + ".tmp";
+        savingIcon.SetActive(true);
+        await Awaitable.BackgroundThreadAsync();    // from here on, a thread from the thread pool
+        File.WriteAllText(temp, json);              // plain C# only: no GameObjects, no components
+        if (File.Exists(path)) File.Replace(temp, path, null);   // swap in the finished file
+        else File.Move(temp, path);
+        await Awaitable.MainThreadAsync();          // back on the main thread
+        savingIcon.SetActive(false);
+    }
+}`, after: `Between the two awaits the method runs on another thread, where most of the Unity API throws an exception: calling savingIcon.SetActive there would fail. Two saves at once would write the same file from two threads, so a game that saves often should let one save finish before it starts the next.` },
+      { type: 'text', title: "The Job System", md: `A job is a struct with an \\\`Execute\\\` method. The main thread fills in its fields and calls \\\`Schedule\\\`, which puts the job in a queue and returns at once, and a worker thread runs \\\`Execute\\\` later. Five rules make that safe:
+
+- **Plain data only.** A job works on a copy of its fields, so it hands results back through a **native container** such as \\\`NativeArray<T>\\\`, from the Collections package, whose memory the copy shares. A NativeArray holds numbers and structs of numbers, never classes, strings or GameObjects.
+- **Memory you free yourself.** A NativeArray lives outside the garbage collector, so it needs \\\`Dispose\\\`. The allocator it is made with says how long it may live (table below).
+- **Schedule early, Complete late.** \\\`Schedule\\\` returns a \\\`JobHandle\\\`. \\\`Complete\\\` on that handle waits until the job is done, and only then may the main thread read what the job wrote. Call it as late as the results allow, often in LateUpdate. Only the main thread can schedule and complete jobs.
+- **One writer at a time.** Pass one job's handle to another job's \\\`Schedule\\\`, and the second waits for the first: a **dependency**. The safety system stops two jobs that are not chained from writing to the same array.
+- **No Unity objects.** A job runs on another thread, so it cannot touch GameObjects or components. \\\`IJobParallelForTransform\\\` is the way in for Transforms, and \\\`RaycastCommand\\\` for raycasts.
+
+| Allocator | Lives | Use it for |
+|---|---|---|
+| \\\`Allocator.Temp\\\` | Until the end of the frame, and cannot be passed to a job | Scratch space inside one method or one job |
+| \\\`Allocator.TempJob\\\` | Up to four frames, or Unity warns | Data for a job that ends within a frame or two |
+| \\\`Allocator.Persistent\\\` | Until you dispose of it | Arrays kept from frame to frame: made in Start, disposed in OnDestroy |
+
+The job types: \\\`IJob\\\` runs \\\`Execute()\\\` once. \\\`IJobParallelFor\\\` runs \\\`Execute(int index)\\\` once for each item, in batches that the workers share out, and you choose the batch size. \\\`IJobParallelForTransform\\\` does the same for each Transform in a \\\`TransformAccessArray\\\`.` },
+      { type: 'demo', title: "Walkthrough: one frame with two jobs", demo: 'walk-job-frame', md: `One frame of a school of 1,200 fish. Update schedules a job that moves the fish and a job that finds their centre, the workers share out the batches, and LateUpdate waits for the result. Change the number of workers, the batch size and the main thread's other work, and see when the main thread has to wait.` },
+      { type: 'code', title: "A school of fish moved by a job", lang: 'csharp', run: false, md: `FishSchool makes 2,000 fish and swims them in rings around itself with two Burst-compiled jobs, as in the walkthrough. SwimJob is an \\\`IJobParallelForTransform\\\`: its \\\`Execute\\\` runs once for each fish, on whichever worker has that fish's batch, and gets the fish's Transform as a \\\`TransformAccess\\\`. It also writes each position into a NativeArray, which CentreJob, scheduled after it, averages for the camera. Update schedules both jobs and LateUpdate completes them. OnDestroy completes them once more before it disposes of the arrays, since a job could still be using them. Give it a fish prefab and an empty object for the camera to follow. It reads no input.`, code: `using Unity.Burst;
+using Unity.Collections;
+using Unity.Jobs;
+using Unity.Mathematics;
+using UnityEngine;
+using UnityEngine.Jobs;
+
+// A school of fish moved by a Burst-compiled job on the worker threads, and a second job
+// that finds the school's centre for the camera once every fish has moved.
+public class FishSchool : MonoBehaviour
+{
+    [SerializeField] Transform fishPrefab;
+    [SerializeField] Transform cameraTarget;
+    [SerializeField] int count = 2000;
+    [SerializeField] float radius = 15f;
+
+    TransformAccessArray fish;       // the fish's Transforms, in a form jobs can use
+    NativeArray<float> offsets;      // where on its ring each fish starts
+    NativeArray<float3> positions;   // written by SwimJob, read by CentreJob
+    NativeArray<float3> centre;      // one value: the middle of the school
+    JobHandle handle;
+
+    void Start()
+    {
+        var transforms = new Transform[count];
+        offsets = new NativeArray<float>(count, Allocator.Persistent);
+        positions = new NativeArray<float3>(count, Allocator.Persistent);
+        centre = new NativeArray<float3>(1, Allocator.Persistent);
+        var random = new Unity.Mathematics.Random(1);
+        for (int i = 0; i < count; i++)
+        {
+            transforms[i] = Instantiate(fishPrefab);   // no parent, so the work can be split
+            offsets[i] = random.NextFloat(0f, 2f * math.PI);
+        }
+        fish = new TransformAccessArray(transforms);
+    }
+
+    void Update()
+    {
+        var swim = new SwimJob { offsets = offsets, positions = positions, time = Time.time, radius = radius, home = transform.position };
+        JobHandle swimming = swim.Schedule(fish);               // returns at once
+        var findCentre = new CentreJob { positions = positions, centre = centre };
+        handle = findCentre.Schedule(swimming);                 // starts when every fish has moved
+    }
+
+    void LateUpdate()
+    {
+        handle.Complete();                       // waits only if the jobs are not done yet
+        cameraTarget.position = centre[0];
+    }
+
+    void OnDestroy()
+    {
+        handle.Complete();                       // a job may still be using the arrays
+        if (fish.isCreated) fish.Dispose();
+        if (offsets.IsCreated) offsets.Dispose();
+        if (positions.IsCreated) positions.Dispose();
+        if (centre.IsCreated) centre.Dispose();
+    }
+
+    [BurstCompile]
+    struct SwimJob : IJobParallelForTransform
+    {
+        [ReadOnly] public NativeArray<float> offsets;
+        public NativeArray<float3> positions;
+        public float time, radius;
+        public float3 home;
+
+        public void Execute(int index, TransformAccess transform)
+        {
+            float angle = offsets[index] + time * 0.4f;
+            float ring = radius * (0.5f + 0.5f * math.frac(index * 0.618f));   // a ring for each fish
+            float3 p = home + new float3(math.cos(angle) * ring, math.sin(angle * 3f + index) * 0.5f, math.sin(angle) * ring);
+            float3 ahead = new float3(-math.sin(angle), 0f, math.cos(angle));    // along its ring
+            transform.SetPositionAndRotation(p, quaternion.LookRotation(ahead, math.up()));
+            positions[index] = p;
+        }
+    }
+
+    [BurstCompile]
+    struct CentreJob : IJob
+    {
+        [ReadOnly] public NativeArray<float3> positions;
+        public NativeArray<float3> centre;
+
+        public void Execute()
+        {
+            float3 sum = float3.zero;
+            for (int i = 0; i < positions.Length; i++) sum += positions[i];
+            centre[0] = sum / positions.Length;
+        }
+    }
+}`, after: `The fish are made with no parent. \\\`IJobParallelForTransform\\\` runs every Transform under one root object on the same worker, so that two threads never write to one hierarchy: 2,000 fish under an empty School object would all run on a single worker. The maths uses Unity.Mathematics, \\\`float3\\\`, \\\`quaternion\\\` and the functions in \\\`math\\\`, in place of Vector3, Quaternion and Mathf, because those are the types Burst is built to optimise.` },
+      { type: 'check', question: {"type":"mcq","q":"To tidy the Hierarchy, a designer puts FishSchool's 2,000 fish under one empty object named School. The Profiler now shows all of SwimJob on Worker 0, and the other workers idle. Why?","options":["IJobParallelForTransform runs every Transform under one root on the same worker","Burst cannot compile a job over child objects","The safety system stops the other workers","An empty parent object adds a draw call"],"answer":0,"explain":"So that two threads never write to one hierarchy, Transforms that share a root are never split between workers. Leave the fish without a parent, or spread them over several roots."} },
+      { type: 'text', title: "Races, and the checks that stop them", md: `A **race condition** is a bug whose result depends on which of two threads gets to some data first. Two jobs that each add 1 to the same score can both read 10, both add 1 and both write 11: one point is lost, but only in the frames where the two jobs overlap, so the bug comes and goes.
+
+Unity's job safety system finds these before they happen, in the Editor:
+
+- Scheduling a job that writes to a NativeArray that another scheduled job also uses throws an exception that names both jobs. Pass the first job's handle to the second job's \\\`Schedule\\\`, so that the second waits. \\\`JobHandle.CombineDependencies\\\` joins several handles into one.
+- Reading a NativeArray on the main thread while a job may still be writing to it throws an exception too: call \\\`Complete\\\` first.
+- A parallel job may write only to the element of its own index, such as \\\`positions[index]\\\`, so that two batches never write to the same element.
+- Fields marked \\\`[ReadOnly]\\\` may be read by many jobs at once.
+
+**Edit > Preferences > Jobs** holds three settings for hunting such bugs: **Use Job Threads**, which when off runs every job on the main thread, one at a time; **Enable Jobs Debugger**, the safety checks themselves; and **Leak Detection Level**, which reports NativeArrays that were never disposed of. The checks cost time in the Editor and are left out of release builds, so measure performance in a build.` },
+      { type: 'code', title: "Raycasts in a batch", lang: 'csharp', run: false, md: `Each \\\`Physics.Raycast\\\` runs on the main thread, one ray after another. \\\`RaycastCommand\\\` puts many rays in a NativeArray and casts them in a job on the worker threads. CrowdGround casts one ray down from every unit of a crowd in Update, and in LateUpdate puts each unit on the ground its ray hit. Give it the units and the ground's layer. It reads no input.`, code: `using Unity.Collections;
+using Unity.Jobs;
+using UnityEngine;
+
+// Keeps every unit of a crowd on the ground: one ray down from each unit, all of them cast
+// in a batch on the worker threads instead of one Physics.Raycast after another.
+public class CrowdGround : MonoBehaviour
+{
+    [SerializeField] Transform[] units;
+    [SerializeField] LayerMask ground;
+
+    NativeArray<RaycastCommand> commands;
+    NativeArray<RaycastHit> hits;
+    JobHandle handle;
+
+    void OnEnable()
+    {
+        commands = new NativeArray<RaycastCommand>(units.Length, Allocator.Persistent);
+        hits = new NativeArray<RaycastHit>(units.Length, Allocator.Persistent);
+    }
+
+    void Update()
+    {
+        var query = new QueryParameters(ground, false, QueryTriggerInteraction.Ignore, false);
+        for (int i = 0; i < units.Length; i++)
+            commands[i] = new RaycastCommand(units[i].position + Vector3.up * 2f, Vector3.down, query, 10f);
+        handle = RaycastCommand.ScheduleBatch(commands, hits, 64, default);   // 64 rays or more in each batch
+    }
+
+    void LateUpdate()
+    {
+        handle.Complete();
+        for (int i = 0; i < units.Length; i++)
+        {
+            if (hits[i].collider == null) continue;          // no ground under this unit
+            Vector3 p = units[i].position;
+            p.y = hits[i].point.y;
+            units[i].position = p;
+        }
+    }
+
+    void OnDisable()
+    {
+        handle.Complete();
+        commands.Dispose();
+        hits.Dispose();
+    }
+}`, after: `The 64 is the smallest number of rays in one batch. A hit's \\\`collider\\\` is null when its ray found nothing. BoxcastCommand, SpherecastCommand, CapsulecastCommand, OverlapSphereCommand, OverlapBoxCommand, OverlapCapsuleCommand and ClosestPointCommand batch the other physics queries in the same way.` },
+      { type: 'text', title: "Burst", md: `Burst is a compiler for jobs. It turns a job into native code for the device's CPU, optimised by LLVM, the compiler toolkit behind many languages. Add \\\`[BurstCompile]\\\` above the job's struct, as on SwimJob and CentreJob, and keep the job's code to the part of C# that Burst can compile, which Unity calls High Performance C#:
+
+- Numbers, bools, structs, enums, NativeArrays and the other native containers can be used.
+- Classes, strings, managed arrays such as \\\`int[]\\\`, and other managed objects cannot. Burst reports an error in the Console when it meets one.
+- **Unity.Mathematics**, which installs with Burst, holds the types Burst optimises best: \\\`float3\\\`, \\\`quaternion\\\`, \\\`int2\\\` and the functions in \\\`math\\\`, written like shader code. Burst turns its vectors into the CPU's SIMD instructions, which work on several numbers at once.
+
+The Burst menu, **Jobs > Burst**:
+
+| Item | What it does |
+|---|---|
+| Enable Compilation | On by default. Switch it off to time the same job without Burst in the Profiler. |
+| Safety Checks | On by default: checks array indexes and job dependencies. Off times jobs closer to a build, and goes back to On when the Editor restarts. |
+| Synchronous Compilation | In the Editor, Burst compiles in the background, and a job runs as plain C# until Burst is done. With this on, Play mode waits for Burst instead. |
+| Open Inspector... | The Burst Inspector: every job Burst can compile, and the code it made. |
+
+A build compiles every Burst job ahead of time, so a player never waits for Burst. In the Editor, time a Burst job only after its first frames.` },
+      { type: 'code', title: "How much faster on more cores", md: `Jobs speed up only the work that can be split. The rest still runs on the main thread, one step after another, and no number of cores makes it shorter. **Amdahl's law** gives the speed-up:
+
+$$ S = 1 / ((1 − p) + p / n) $$
+:::where
+S — how many times faster the work gets
+p — the part of the work that can be split between the cores, from 0 to 1
+n — the number of cores
+:::
+
+The frame below takes 20 ms on one core, and 12 ms of it, so p = 0.6, is work that jobs can share out.`, code: `# A frame that takes 20 ms on one core. 12 ms of it is work that jobs can
+# share out between the cores, such as moving fish and casting rays. The
+# other 8 ms only the main thread can do: scripts that touch GameObjects,
+# the UI, and scheduling the jobs.
+frame_ms = 20.0
+split_ms = 12.0
+main_only_ms = frame_ms - split_ms
+
+for cores in [1, 2, 4, 8, 16]:
+    t = main_only_ms + split_ms / cores
+    name = "core" if cores == 1 else "cores"
+    print(f"{cores} {name}: {t:.2f} ms, {frame_ms / t:.2f} times faster")
+
+print(f"No number of cores makes it more than {frame_ms / main_only_ms:.1f} times faster.")`, after: `From 8 to 16 cores the frame saves only 0.75 ms. The 8 ms on the main thread are its floor: to go lower, move more of the work into jobs, which raises p, or make the main thread's part cheaper. Real cores also share memory and caches, and scheduling costs a little, so real speed-ups come out lower still.`, predict: {"type":"mcq","q":"The frame takes 20 ms on one core, and 12 ms of it can be shared out between the cores. About how many times faster is it on 8 cores?","options":["About 2 times","About 8 times","About 5 times","About 1.2 times"],"answer":0,"explain":"The 8 ms that only the main thread can do stay 8 ms, while the 12 ms shrink to 1.5 ms: 20 / 9.5 is about 2.1.","expect":["8 cores: 9.50 ms, 2.11 times faster"]} },
+      { type: 'chart', title: "Speed-up against the number of cores", md: `The same law for 1 to 16 cores, when all of the work can be split, 90% of it, or 60% as in the frame above.`, after: `With 90% of the work split, 16 cores make it 6.4 times faster; with 60%, 2.29 times.`, chart: {"kind":"line","x":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16],"series":[{"name":"All of the work splits","y":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]},{"name":"90% splits","y":[1,1.82,2.5,3.08,3.57,4,4.38,4.71,5,5.26,5.5,5.71,5.91,6.09,6.25,6.4]},{"name":"60% splits, as in the sample","y":[1,1.43,1.67,1.82,1.92,2,2.06,2.11,2.14,2.17,2.2,2.22,2.24,2.26,2.27,2.29]}],"xLabel":"Cores","yLabel":"Times faster","yMin":0} },
+      { type: 'check', question: {"type":"mcq","q":"A 16 ms frame spends 4 ms in jobs that split perfectly over the cores, and 12 ms on the main thread. The game moves from a phone with 4 cores to one with 8 cores of the same speed. How much faster does the frame get?","options":["From 13 ms to 12.5 ms, about 4% faster","Twice as fast","From 16 ms to 8 ms","From 13 ms to 6.5 ms"],"answer":0,"explain":"On 4 cores the frame takes 12 + 4 / 4 = 13 ms, and on 8 cores 12 + 4 / 8 = 12.5 ms. The 12 ms on the main thread decide the frame: make them cheaper, or move more of them into jobs."} },
+      { type: 'text', title: "Before you reach for jobs", md: `- Measure first, in the Profiler's Timeline, on the device. Jobs help only when the main thread is the late one and its time goes to work on many items.
+- Make the work cheaper before you split it. A [spatial grid](#/concept/cpu-costs) can save more checks than eight cores could share.
+- Keep NativeArrays from frame to frame, made with \\\`Allocator.Persistent\\\`, and keep the data in them, instead of making new arrays and copying lists into them every frame.
+- Start an \\\`IJobParallelFor\\\` with a batch size of 1 and raise it until the time stops improving, as Unity's manual suggests.
+- Schedule as soon as the data is ready, and Complete in LateUpdate, or in the next frame when a frame of delay does not show.
+- Entities, with its own packages and its own way of building a game, is the step after jobs for tens of thousands of objects. This course stays with GameObjects.` }
+    ],
+    when: `- The Profiler shows the main thread late, with its time in the same work on thousands of items: moving objects, distances, raycasts.
+- \`Awaitable.BackgroundThreadAsync\` for one slow task that touches no Unity objects, such as writing a save file.
+- Burst on nearly every job: it costs one attribute.
+- Not for work on a few hundred items, where scheduling costs more than it saves, nor for work that must touch GameObjects and components.`,
+    pitfalls: `- Calling \`Complete\` on the line after \`Schedule\`, so that the main thread waits at once and nothing runs alongside it.
+- Forgetting \`Dispose\` on a NativeArray made with \`Allocator.Persistent\` or \`Allocator.TempJob\`: the memory leaks, and Unity warns about it.
+- Moving Transforms that share one parent with \`IJobParallelForTransform\`: every Transform under one root runs on the same worker.
+- Two jobs that write to the same NativeArray, the second scheduled without the first's handle: the safety system throws an exception.
+- A class, a string or a GameObject inside a job: Burst cannot compile managed objects, and jobs cannot touch Unity objects.
+- Timing a Burst job in the first frames of Play mode, while Burst is still compiling it in the background.`,
+    takeaways: [
+      'Your scripts run on the main thread; jobs run on the worker threads that Unity starts for the other cores.',
+      'Schedule as soon as the data is ready and Complete as late as the results allow: the main thread waits only for what is not done.',
+      'Jobs work on plain data in NativeArrays, never on GameObjects, and every NativeArray you make needs Dispose.',
+      'One attribute, [BurstCompile], turns a job into optimised native code; the Burst Inspector shows the code it made.',
+      'The part of a frame that cannot be split sets a floor: with 8 ms of a 20 ms frame on the main thread, no number of cores brings the frame below 8 ms.'
+    ],
+    quiz: [
+      {"type":"mcq","q":"Which of these is a good fit for a job?","options":["Moving 5,000 fish every frame","Changing a button's label when the score changes","Writing one save file","Loading the next scene"],"answer":0,"explain":"Jobs suit the same work on thousands of items every frame. A label is one call on the main thread, a save file suits Awaitable.BackgroundThreadAsync, and a scene loads with SceneManager.LoadSceneAsync."},
+      {"type":"mcq","q":"Update schedules a job and calls Complete on its handle on the next line. What happens?","options":["The main thread waits for the job at once, so nothing runs alongside it","The job runs faster","Unity throws an exception","The job is put off until the next frame"],"answer":0,"explain":"Complete waits until the job is done. Schedule as soon as the data is ready, and complete as late as the results allow, often in LateUpdate."},
+      {"type":"tf","q":"A job can move a GameObject by setting transform.position in its Execute method.","answer":false,"explain":"Jobs cannot touch GameObjects or components. IJobParallelForTransform hands a job each Transform as a TransformAccess instead."},
+      {"type":"mcq","q":"A second job writes to the same NativeArray as a first job that is still running, and it was scheduled without the first job's handle. What happens in the Editor?","options":["The safety system throws an exception when the second job is scheduled","Unity runs the two jobs one after the other","Both jobs run at once, and the array may end up wrong","Unity merges them into one job"],"answer":0,"explain":"The safety system stops the race before it starts. Pass the first job's JobHandle to the second job's Schedule."},
+      {"type":"mcq","q":"Which allocator fits a NativeArray of positions that a script keeps for the whole level and fills every frame?","options":["Allocator.Persistent, disposed of in OnDestroy","Allocator.Temp","Allocator.TempJob","None: a NativeArray frees itself"],"answer":0,"explain":"Persistent lives until you dispose of it. Temp ends with the frame, and TempJob must be disposed of within four frames, so neither suits an array kept all level."},
+      {"type":"mcq","q":"8 ms of a 20 ms frame must run on the main thread, and the rest is in jobs that split perfectly. What is the most times faster the frame can get?","options":["2.5 times, however many cores","As many times as there are cores","20 times","1.6 times"],"answer":0,"explain":"However many cores share the 12 ms, the 8 ms remain: 20 / 8 = 2.5."}
+    ],
+    problems: [
+      {
+        id: 'parallel-time',
+        title: 'How Long Does a Parallel Job Take?',
+        difficulty: 'medium',
+        prompt: `Write \`parallel_time(items, batch_size, workers, item_us, batch_us)\`, which returns how long a parallel job takes, in microseconds, from the moment the workers start to the moment its last batch ends.
+
+- The items are cut into batches of \`batch_size\`, in order. The last batch holds whatever is left, so it can be smaller.
+- A batch takes \`batch_us\` to start, plus \`item_us\` for each item in it. Both numbers are made up for the exercise.
+- Every worker is free at 0. Each batch, in order, goes to the worker that is free first.
+
+\`parallel_time(1000, 250, 4, 1.0, 0.0)\` returns \`250.0\`: four batches of 250 items, one on each worker. \`parallel_time(810, 200, 4, 1.0, 0.5)\` returns \`211.0\`: four batches of 200 items take 200.5 microseconds each, side by side, and the fifth batch, 10 items, starts on the first free worker at 200.5 and ends at 211. With no items, the job takes 0.`,
+        starter: `import math
+
+def parallel_time(items, batch_size, workers, item_us, batch_us):
+    batches = math.ceil(items / batch_size)
+    rounds = math.ceil(batches / workers)
+    return rounds * (batch_us + batch_size * item_us)   # as if every batch were full`,
+        solution: `def parallel_time(items, batch_size, workers, item_us, batch_us):
+    free = [0.0] * workers                    # when each worker is next free
+    for start in range(0, items, batch_size):
+        size = min(batch_size, items - start)
+        w = free.index(min(free))             # the worker that is free first
+        free[w] += batch_us + size * item_us
+    return max(free)`,
+        hints: ['Keep a list with one number for each worker: the time at which it is next free. Every worker starts at 0.', 'Loop over the starts of the batches with range(0, items, batch_size). A batch holds min(batch_size, items - start) items.', 'free.index(min(free)) is the worker that is free first. Add the batch\'s time to it; the answer is the largest number in the list.'],
+        explain: `Each batch goes to the worker that is free first, as the job system's work stealing arranges, so the job ends when the busiest worker does. The starter counts every batch as a full one: for 810 items it gets 401 instead of 211, because the small last batch lands alone on a worker. Batches of 1 share the work out evenly but pay the cost of a batch 1,000 times; one batch of 1,000 pays it once but keeps three of the four workers idle. Unity's manual suggests starting with a batch size of 1 and raising it until the time stops improving.`,
+        tests: [
+          { call: 'parallel_time(1000, 250, 4, 1.0, 0.0)', expect: '250.0' },
+          { call: 'parallel_time(810, 200, 4, 1.0, 0.5)', expect: '211.0' },
+          { call: 'parallel_time(1000, 1, 4, 1.0, 0.5)', expect: '375.0' },
+          { name: 'one batch keeps one worker busy', call: 'parallel_time(1000, 1000, 4, 1.0, 0.5)', expect: '1000.5', hidden: true },
+          { name: 'no items', call: 'parallel_time(0, 64, 4, 1.0, 0.5)', expect: '0', hidden: true },
+          { name: 'sixteen batches, the last one small', call: 'parallel_time(1000, 64, 4, 1.0, 0.5)', expect: '258.0', hidden: true },
+          { name: 'a single worker', call: 'parallel_time(100, 10, 1, 1.0, 0.5)', expect: '105.0', hidden: true },
+          { name: 'a small batch left over', call: 'parallel_time(1010, 250, 4, 1.0, 0.0)', expect: '260.0', hidden: true },
+          { name: 'fewer items than one batch', call: 'parallel_time(100, 250, 4, 1.0, 0.0)', expect: '100.0', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Job system overview (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/job-system-overview.html' },
+      { title: 'Parallel jobs (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/job-system-parallel-for-jobs.html' },
+      { title: 'Job dependencies (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/job-system-job-dependencies.html' },
+      { title: 'Introduction to NativeContainer (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/job-system-native-container.html' },
+      { title: 'IJobParallelForTransform (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Jobs.IJobParallelForTransform.html' },
+      { title: 'RaycastCommand (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/RaycastCommand.html' },
+      { title: 'Awaitable.BackgroundThreadAsync (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Awaitable.BackgroundThreadAsync.html' },
+      { title: 'CPU Usage Profiler module (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/ProfilerCPU.html' },
+      { title: 'Burst compiler (package manual)', url: 'https://docs.unity3d.com/Packages/com.unity.burst@1.8/manual/index.html' },
+      { title: 'Unity Mathematics (package manual)', url: 'https://docs.unity3d.com/Packages/com.unity.mathematics@1.3/manual/index.html' }
+    ]
   }
   ]);
 })(typeof globalThis !== 'undefined' ? globalThis : window);

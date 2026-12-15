@@ -36,6 +36,10 @@ python tools/charts/game_loop.py      # prints the spec of the chart in the less
 | `net_revenue.py` | `publishing` | Where the money from 2,000 copies goes |
 | `foot_slide.py` | `character-animation-3d` | How far the feet slide |
 | `net_bandwidth.py` | `online-multiplayer` | Data the server sends each second |
+| `lod_triangles.py` | `lod-culling` | Triangles against the far plane |
+| `pair_checks.py` | `cpu-costs` | Checks against the size of the crowd |
+| `amdahl.py` | `jobs-burst` | Speed-up against the number of cores |
+| `area_memory.py` | `memory-loading` | Memory in each area, kept or released |
 
 A script can print the chart spec as JSON for you to paste into the lesson, or write a lesson patch with an
 `### INSERT … @@ chart` block for `node tools/lesson-patch.js` (see docs/CONTENT_GUIDE.md).

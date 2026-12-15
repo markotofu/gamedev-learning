@@ -143,6 +143,7 @@
           <div class="field"><label>Code editor font size: {{ state.profile.editorFontSize }}px</label><input type="range" min="11" max="22" step="1" v-model.number="state.profile.editorFontSize" aria-label="Code editor font size"></div>
           <div class="field"><label>Time limit per run: {{ state.profile.timeoutSec }} s (stops infinite loops)</label><input type="range" min="5" max="120" step="5" v-model.number="state.profile.timeoutSec" aria-label="Time limit per run, in seconds"></div>
           <label class="checkbox"><input type="checkbox" v-model="state.profile.preloadPython"> Load Python in the background when the app opens</label>
+          <label class="checkbox"><input type="checkbox" :checked="state.profile.quizAnswers !== false" @change="state.profile.quizAnswers = $event.target.checked"> Show the right answers when I finish a quiz</label>
         </div>
         <div class="card">
           <div class="card-title"><h3><mla-icon name="cpu" :size="18"/> Python runtime</h3><span class="chip tiny"><span class="py-dot" :class="py.state"></span> {{ py.state }}</span></div>

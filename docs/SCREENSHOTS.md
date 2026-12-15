@@ -178,6 +178,31 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
   *Unexpected error in Burst compilation* and the status bar keeps a Burst progress bar. Crop above the status bar.
   It is a Windows security setting, so it stays as it is.
 
+## Still to take: batch 18
+
+The batch 18 lessons were written and pushed without pictures, because computer use needs the owner's OK. Until the
+pictures are taken, the lessons describe these windows in their text and tables. Take them as for the batches above,
+then move each one to the list below with its date.
+
+- **Nothing to install** (the screenshot project has URP, Burst, Collections, Mathematics and 2D Sprite):
+  - profiling-performance: the Highlights module with red and yellow marks (if adding the module writes a per-user
+    preference, that picture waits for the owner's OK), and the render thread in the CPU module's Timeline.
+  - rendering-performance: the Game view's Stats; the Frame Debugger at a draw that could not join the one before it;
+    the URP Asset with the GPU Resident Drawer; a material with Enable GPU Instancing; a Sprite Atlas.
+  - lod-culling: a LOD Group and its bar; the Mesh LOD import settings of a model already in the project; the Occlusion
+    Culling window and its visualisation; GPU Occlusion Culling under GPU Resident Drawer in the URP Asset.
+  - cpu-costs: the Profiler's Hierarchy with a costly script; an Animator's Culling Mode; a HUD split into two Canvases.
+  - jobs-burst: jobs on the worker threads in the Profiler's Timeline, and the **Jobs > Burst** menu.
+  - Profiler pictures need recorded frames, and Unity in the background runs no player loop: try a development build
+    with Run In Background on, profiled from the Editor, or a saved capture loaded into the Profiler.
+- **Needs the owner's OK to install**, though both ship with the editor as package files in
+  `Editor/Data/Resources/PackageManager/Editor`, so probably without a download:
+  - Memory Profiler 1.1.12, for memory-loading: a snapshot's Summary, its Unity Objects tab, and two snapshots compared.
+  - Addressables 2.9.1 with the Scriptable Build Pipeline 2.6.1, for memory-loading: an asset's Addressable checkbox,
+    and the Groups window with a label.
+  - Optional: the Profile Analyzer, for two captures compared side by side in profiling-performance.
+- **Not pictured**: profiling on a phone, which needs the Android module (still waiting for the owner) or an iPhone.
+
 ## The list
 
 | Lesson | File (`assets/images/unity/`) | What it shows | After the section | Taken |

@@ -419,9 +419,9 @@ Example: \`meta_problems(["Assets/Player.cs", "Assets/Player.cs.meta", "Assets/E
     title: 'Profiling and Performance',
     short: 'Profiling',
     level: 2,
-    minutes: 45,
+    minutes: 55,
     prereqs: ['debugging'],
-    tags: ['performance', 'Profiler', 'CPU Usage', 'Timeline', 'Hierarchy', 'GC Alloc', 'frame budget', 'frame time', 'frames per second', '1% low', 'CPU bound', 'GPU bound', 'garbage collection', 'incremental GC', 'object pooling', 'ObjectPool', 'ProfilerMarker', 'pandas'],
+    tags: ['performance', 'Profiler', 'Highlights module', 'main thread', 'render thread', 'Gfx.PresentFrame', 'VSync', 'development build', 'Autoconnect Profiler', 'Standalone Profiler', 'Profile Analyzer', 'CPU Usage', 'Timeline', 'Hierarchy', 'GC Alloc', 'frame budget', 'frame time', 'frames per second', '1% low', 'CPU bound', 'GPU bound', 'garbage collection', 'incremental GC', 'object pooling', 'ObjectPool', 'ProfilerMarker', 'pandas'],
     summary: "Find out why a game stutters, and fix it. You will give every frame a time budget, measure where each frame's time goes, and stop the memory clean-ups that cause sudden pauses.",
     why: `Players forgive simple graphics much more readily than stutter. A game that averages 80 frames per second but stalls for 20 ms every few seconds feels worse than a steady 60, and guessing at the cause wastes days.
 
@@ -429,6 +429,7 @@ Measuring first shows what to fix, and proves that the fix worked. This lesson m
     objectives: [
       'Turn a frame rate into a frame budget, and judge frame times by their slowest frames as well as their average',
       'Find the methods that take a frame\'s time and allocate memory with the Profiler',
+      'Tell whether the CPU or the GPU makes a frame late, and profile a development build on the device the game ships to',
       'Avoid garbage collection spikes with object pooling and allocation-free code'
     ],
     sections: [
@@ -485,6 +486,35 @@ The CPU is the slower side in 93% of frames, so the work is in the scripts. Maki
 
 The slowest frames tell a different story. In six of the twenty seconds, one frame breaks the budget, by up to 7.6 ms, and the four waves build up to the worst one in second 19. Numbers from tools/charts/frame_times.py.` },
       { type: 'demo', title: 'A running average of frame times', md: `A frame-time counter smooths the numbers so that they can be read. Step through it on 24 frames around a garbage collection, or on your own data: pick a column for the frame and one for its time.`, demo: 'walk-frame-smoothing' },
+      { type: 'text', title: "Which one is late: CPU or GPU", md: `A frame takes as long as the slower of the two processors, so find out which one that is before changing anything. Work taken off the faster side changes nothing.
+
+The **Highlights** module answers it directly. It is not shown at first: add it from the **Profiler Modules** menu at the top left of the Profiler window, and choose a target frame rate in its details pane, from a preset or a custom value. Every frame over its budget then gets a mark:
+
+- a red mark in the CPU lane when the **CPU Active Time** was over the target frame time;
+- a yellow mark in the GPU lane when the **GPU Time** was.
+
+Each side is measured against the whole target frame time, not half of it, because Unity prepares one frame on the CPU while the GPU draws the one before.
+
+The Timeline view of the CPU Usage module tells the same story from the threads. The **main thread** runs the scripts, physics and animation; the **render thread** turns what the main thread decided into commands for the graphics card. What each one waits for gives the answer:
+
+| What the Timeline shows | Which side is late |
+| --- | --- |
+| The render thread spends its time in Gfx.PresentFrame, waiting for the GPU to finish the frame | the GPU |
+| The main thread waits in Gfx.WaitForPresentOnGfxThread, because the render thread is still waiting for the GPU | the GPU |
+| The render thread spends its time in Camera.Render, preparing the commands | the CPU, in the work of drawing |
+| The render thread waits in Gfx.WaitForCommands for the main thread | the CPU, in the main thread's scripts, physics or animation |
+
+A frame that waits for VSync waits in Gfx.PresentFrame too, and the Editor, which only imitates VSync, waits in WaitForTargetFPS on the main thread. So a game held at 60 fps can look GPU-bound while both processors are idle for half of every frame. Set **VSync Count** to **Don't Sync** in the Quality settings while you measure, or read the two times in the Highlights module instead.` },
+      { type: 'check', question: {"type":"mcq","q":"A frame takes 21 ms. Halving the Render Scale, so that the GPU shades a quarter of the pixels, leaves it at 21 ms. Which processor makes the frame late?","options":["The CPU","The GPU","Both equally","Neither: the frame is waiting for VSync"],"answer":0,"explain":"Render Scale cuts the GPU's work. A frame that does not get shorter was waiting for the CPU, so the time goes into scripts, physics, animation or preparing draw calls."} },
+      { type: 'text', title: "Profiling on the device", md: `The Editor is a large program that shares the computer with the game. It draws its own windows, and Play mode runs checks that a built game skips. Its numbers point the right way, but the frame times that count are the ones on the machine the game ships to: a phone has a fraction of a desktop's speed, and it slows down further as it heats up.
+
+1. Open **File > Build Profiles**, choose the platform, and turn on **Development Build**, then **Autoconnect Profiler**, so that the game connects to the Profiler as it starts. **Deep Profiling Support** lets Deep Profile record every C# method in the build, and adds a little overhead even when Deep Profile is off.
+2. Build and run. Connect a phone by USB, or to the same network as the computer.
+3. In **Window > Analysis > Profiler**, the **Target Selection** menu next to the Record button lists the players it can find; choose the game. **Enter IP** reaches a device that the list does not show.
+
+To profile Play mode with less overhead, **Window > Analysis > Profiler (Standalone Process)** opens the Profiler in a process of its own, so that it does not measure itself or share the Editor's time.
+
+Compare like with like: the same scene, the same moment of play and the same settings, before and after a change. The Profiler saves a recording to a file and loads it again later, and the **Profile Analyzer** package, which comes with the Editor, compares two recordings marker by marker.` },
       { type: 'text', title: 'Garbage collection', md: `C# objects created with \`new\` live on the **managed heap**, the memory that C# looks after for you. When nothing refers to them any more, they become **garbage**, and the **garbage collector** finds and frees them.
 
 Unity uses **incremental** collection by default, spreading the work over several frames. But a heap that fills quickly still forces long collections, and every allocation costs time anyway.
@@ -550,11 +580,13 @@ public class BulletPool : MonoBehaviour
 - Judging performance by the average frame rate alone.
 - Building strings, lists or LINQ queries in Update for things that rarely change.
 - Trusting Editor numbers for a phone: profile a development build on the device.
+- Measuring with VSync on, which makes every frame wait and hides how much time each processor needs.
 - Leaving Deep Profile on, which makes every frame far slower than in the real game.`,
     takeaways: [
       'The frame budget is 1000 / fps milliseconds: 16.67 ms at 60 fps.',
       'Averages hide stutter: report the slowest 1% of frames, or the frames over budget.',
       'The Profiler\'s CPU Usage Hierarchy shows where time goes and, in GC Alloc, what makes garbage.',
+      'Find the late processor first, with the Highlights module or the render thread\'s waits: work taken off the faster one changes nothing.',
       'Object pools and allocation-free code keep the garbage collector quiet.'
     ],
     quiz: [
@@ -603,8 +635,707 @@ Example: \`frame_report([10, 10, 10, 40])\` returns \`(57.1, 1, 25.0)\`: the mea
       { title: 'Unity Profiler (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/Profiler.html' },
       { title: 'CPU Usage Profiler module reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/ProfilerCPU.html' },
       { title: 'Garbage collection modes (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/performance-incremental-garbage-collection.html' },
+      { title: 'Highlights Profiler module reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/ProfilerHighlights.html' },
+      { title: 'Profiler markers reference (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/profiler-markers.html' },
+      { title: 'Profile your application on a target device (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/profiling-target-device.html' },
       { title: 'ObjectPool<T> (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Pool.ObjectPool_1.html' },
       { title: 'ProfilerMarker (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Unity.Profiling.ProfilerMarker.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'cpu-costs',
+    branch: 'ship',
+    title: 'Cheaper Scripts, Physics and UI',
+    short: 'CPU costs',
+    level: 2,
+    minutes: 50,
+    prereqs: ['profiling-performance', 'raycasts', 'ui-basics'],
+    softPrereqs: ['animation-animator', 'navmesh'],
+    tags: ['CPU-bound', 'Hierarchy view', 'BehaviourUpdate', 'Update', 'update manager', 'DefaultExecutionOrder', 'events', 'GetComponent', 'FindAnyObjectByType', 'time slicing', 'spatial grid', 'neighbours', 'Physics.OverlapSphereNonAlloc', 'Layer Collision Matrix', 'Mesh Collider', 'sleeping', 'Fixed Timestep', 'Maximum Allowed Timestep', 'Culling Mode', 'Optimize Game Objects', 'Canvas', 'Canvas rebuild', 'Canvas.BuildBatch', 'Raycast Target', 'layout groups', 'NavMeshManager'],
+    summary: 'When the CPU makes a frame late and drawing is not the reason, the time goes to scripts, physics, animation, UI or navigation. Find which in the Profiler\'s Hierarchy, then do less each frame: events and lookups kept from Awake, one manager instead of a thousand Updates, decisions taken in turns, neighbours found with a grid, and cheaper physics, animators and canvases.',
+    why: `A game with 500 enemies, 2,000 coins and a busy HUD can be late on the CPU even when it draws little. Each enemy's Update, each pair of colliders, each animated bone and each change to the HUD costs a little, and the little costs add up to a missed frame.
+
+The fixes are rarely clever code. Most remove work that need not happen: checks that could be events, decisions that could wait a few frames, and pairs too far apart to matter.`,
+    objectives: [
+      'Find which part of the CPU\'s work makes a frame late, from the markers in the Profiler\'s Hierarchy',
+      'Cut the cost of scripts with events, lookups kept from Awake, one update manager and decisions taken in turns',
+      'Find neighbours with a spatial grid instead of checking every pair, and make physics, animation and UI canvases cheaper'
+    ],
+    sections: [
+      { type: 'text', title: "Where the CPU's time goes", md: `Record a slow moment in the Profiler, select one of the worst frames in the CPU Usage module, and switch the details pane at the bottom from Timeline to **Hierarchy**. It lists the frame's work as a tree. Sort it by **Total** and open the largest entries until the cause shows. Each part of the game has markers of its own:
+
+| Part | What to look for | What to change |
+| --- | --- | --- |
+| Scripts | **BehaviourUpdate**: every script's Update, each listed by name | less work each frame, one manager, decisions in turns: this lesson |
+| Physics | **FixedUpdate.PhysicsFixedUpdate**, and Physics.Processing with more than one call in a frame | fewer pairs and simpler colliders: this lesson |
+| Animation | **PreLateUpdate.DirectorUpdateAnimationBegin** | Culling Mode and Optimize Game Objects: this lesson |
+| UI | **PostLateUpdate.PlayerUpdateCanvases** and **Canvas.BuildBatch** | Canvases split by how often they change: this lesson |
+| Navigation | **NavMeshManager** | fewer path requests, taken in turns, as in [navigation](#/concept/navmesh) |
+| Garbage | **GC.Alloc** and **GC.Collect** | no allocations each frame, as in [profiling](#/concept/profiling-performance) |
+| Drawing | a busy render thread | fewer draw calls, as in [faster rendering](#/concept/rendering-performance) |
+
+**Deep Profile**, a button in the Profiler's bar, records every C# method rather than only the markers. It finds the slow method inside a script, but makes everything much slower, so compare its numbers only with each other. Your own markers, with \\\`ProfilerMarker\\\`, cost far less, as in [profiling](#/concept/profiling-performance).` },
+      { type: 'text', title: "Do less each frame", md: `Most slow scripts do work in Update that could happen less often:
+
+- **Events instead of checks.** A label that reads the score every frame does the same work 60 times a second for a score that changes a few times a minute. Let the score announce its changes with an event, as in [events](#/concept/cs-events), and update the label then.
+- **Work only when something changed.** Rebuild a path when the target has moved a few metres, not every frame. Refresh a text when its value changes, which also stops a new string, and so garbage, every frame.
+- **Look things up once.** \\\`GameObject.Find\\\` and \\\`FindAnyObjectByType\\\` search the whole scene, and \\\`GetComponent\\\` searches an object's components. Do it in Awake or Start and keep the result in a field, or set the reference in the Inspector.
+- **Switch off what has nothing to do.** Unity does not call Update on a script whose \\\`enabled\\\` is false, so a door that is not moving can switch its script off until it is opened.` },
+      { type: 'code', title: "A label that waits for the score", lang: 'csharp', run: false, md: `ScoreLabel replaces an Update that searched the scene with \\\`GameObject.Find\\\`, called \\\`GetComponent\\\` and built a new string every frame. Now Score announces each change, and ScoreLabel does its work only then. ScoreLabel goes on a TextMeshPro text, with the Score object set in the Inspector. It reads no input.`, code: `using System;
+using TMPro;
+using UnityEngine;
+
+public class Score : MonoBehaviour
+{
+    public event Action<int> Changed;
+    public int Value { get; private set; }
+
+    public void Add(int points)
+    {
+        Value += points;
+        Changed?.Invoke(Value);                         // tell whoever listens, once for each change
+    }
+}
+
+public class ScoreLabel : MonoBehaviour
+{
+    [SerializeField] Score score;                       // set in the Inspector: no search at all
+    TMP_Text label;
+
+    void Awake() => label = GetComponent<TMP_Text>();   // looked up once, not every frame
+
+    void OnEnable()
+    {
+        score.Changed += Show;
+        Show(score.Value);
+    }
+
+    void OnDisable() => score.Changed -= Show;
+
+    void Show(int value) => label.text = "Score: " + value;   // a new string only when the score changes
+}` },
+      { type: 'text', title: "One manager, and decisions in turns", md: `Unity calls every Update from the engine's own code, and each of those calls has a small cost before your code even starts. Unity's manual suggests one **update manager** once hundreds or thousands of objects have an Update: a single script with a list, which calls a method on each object in a loop. Objects join the list in OnEnable and leave it in OnDisable, and an object with nothing to do can leave until it has.
+
+The manager also makes **time slicing** easy: work that need not happen every frame is shared out over several frames, a few objects at a time. Moving an enemy is cheap and must happen every frame, or it stutters. Choosing a target, looking for cover or asking for a path is costly, and can come a few frames late without anyone noticing.
+
+With 1,000 enemies and 25 decisions each frame, each enemy decides every 40 frames, two thirds of a second at 60 frames a second: enough to wander or patrol, too slow to dodge. Give the enemies near the player more turns than the far ones.` },
+      { type: 'code', title: "Enemies that think in turns", lang: 'csharp', run: false, md: `EnemyManager moves every enemy each frame, and lets 25 of them think each frame, in turns. Enemy joins the manager's list in OnEnable and leaves it in OnDisable. \\\`[DefaultExecutionOrder(-100)]\\\` wakes the manager before the enemies, so that its \\\`Instance\\\` is set when they join. The player is set in the Inspector. It reads no input.`, code: `using System.Collections.Generic;
+using UnityEngine;
+
+[DefaultExecutionOrder(-100)]                           // wakes before the enemies, which join in OnEnable
+public class EnemyManager : MonoBehaviour
+{
+    public static EnemyManager Instance { get; private set; }
+    [SerializeField] Transform player;
+    [SerializeField] int thinksPerFrame = 25;           // decisions each frame, shared by all the enemies
+    readonly List<Enemy> enemies = new();
+    int turn;                                           // the enemy whose turn to think comes next
+
+    void Awake() => Instance = this;
+    public void Add(Enemy enemy) => enemies.Add(enemy);
+    public void Remove(Enemy enemy) => enemies.Remove(enemy);
+
+    void Update()
+    {
+        float dt = Time.deltaTime;
+        for (int i = enemies.Count - 1; i >= 0; i--)    // backwards, in case an enemy leaves the list
+            enemies[i].Move(dt);                        // cheap: every enemy, every frame
+        int thinks = Mathf.Min(thinksPerFrame, enemies.Count);
+        for (int k = 0; k < thinks; k++)
+        {
+            turn = (turn + 1) % enemies.Count;
+            enemies[turn].Think(player.position);       // costly: a few enemies each frame, in turns
+        }
+    }
+}
+
+public class Enemy : MonoBehaviour
+{
+    [SerializeField] float speed = 3f, sight = 15f;
+    Vector3 target;                                     // chosen in Think, followed in Move
+
+    void OnEnable()
+    {
+        target = transform.position;
+        EnemyManager.Instance.Add(this);
+    }
+
+    void OnDisable() => EnemyManager.Instance.Remove(this);
+
+    public void Move(float dt) => transform.position = Vector3.MoveTowards(transform.position, target, speed * dt);
+
+    public void Think(Vector3 player)
+    {
+        // the costly part of a real enemy, such as choosing a target or asking for a path
+        if ((player - transform.position).sqrMagnitude < sight * sight)
+            target = player;
+    }
+}` },
+      { type: 'check', question: {"type":"mcq","q":"1,200 enemies take turns to think, 30 each frame, at 60 frames a second. How long does an enemy wait between two decisions?","options":["About two thirds of a second","One frame","20 seconds","About 2 seconds"],"answer":0,"explain":"1,200 / 30 = 40 frames between turns, and 40 / 60 = 0.67 seconds."} },
+      { type: 'text', title: "Neighbours without checking every pair", md: `Flocks, crowds and enemies that call their friends for help all need the others within some distance. Checking every pair grows with the square of their number, as in [collisions](#/concept/collisions), where the physics engine solves the same problem for colliders. For your own scripts there are four ways:
+
+| Way | Pick it for |
+| --- | --- |
+| Every pair | a few dozen objects: 50 objects make 1,225 pairs, which costs nothing |
+| A physics query, such as \\\`Physics.OverlapSphereNonAlloc\\\` with a layer mask | objects with colliders, searched now and then: the physics engine's own broad phase does the work |
+| A trigger collider around each object | neighbours kept in a list by OnTriggerEnter and OnTriggerExit, when objects come and go rarely |
+| A spatial grid | hundreds or thousands of objects that look for their neighbours every frame, with or without colliders |
+
+A **spatial grid** cuts the ground into square cells as wide as the search radius. Each object goes in the cell under it, and looks only in its own cell and the eight around it. Two objects closer than the radius are never more than one cell apart, so the grid finds every pair that checking all of them would.` },
+      { type: 'code', title: "Counting the checks", md: `Agents spread at random over a square arena 100 metres wide, each looking for the others within 5 metres. Count the checks for every pair, and for a grid of 5-metre cells.`, code: `import random
+
+def checks(n, size=100.0, cell=5.0):
+    random.seed(1)
+    agents = [(random.uniform(0, size), random.uniform(0, size)) for _ in range(n)]
+    grid = {}
+    for x, y in agents:                                   # count the agents in each 5 m cell
+        key = (int(x // cell), int(y // cell))
+        grid[key] = grid.get(key, 0) + 1
+    near = 0
+    for (cx, cy), count in grid.items():                  # each agent against the others in the 3 x 3 cells around it
+        block = sum(grid.get((cx + dx, cy + dy), 0) for dx in (-1, 0, 1) for dy in (-1, 0, 1))
+        near += count * (block - 1)
+    return n * (n - 1) // 2, near // 2                    # every pair, and the pairs the grid checks
+
+for n in (100, 500, 1000, 2000):
+    every, grid = checks(n)
+    print("%4d agents: every pair %7d checks, the grid %5d, %.0f times fewer" % (n, every, grid, every / grid))`, after: `With 1,000 agents, the grid checks 10,420 pairs instead of 499,500. Each agent looks in 9 cells out of 400, so the grid saves about 48 times at every size of crowd. In a fixed arena, both counts still grow with the square of the crowd, because the cells get fuller. Smaller cells, or a larger world with the same crowd, save more.`, predict: {"type":"mcq","q":"1,000 agents in an arena 100 metres wide each look for the others within 5 metres. Checking every pair takes 499,500 checks. About how many does a grid of 5-metre cells need?","options":["About 10,000","About 250,000","About 1,000","About 499,500"],"answer":0,"explain":"Each agent checks only the others in 9 cells out of 400, about 2% of the arena.","expect":["the grid 10420, 48 times fewer"]} },
+      { type: 'chart', title: "Checks against the size of the crowd", md: `The same arena, with 100 to 2,000 agents: checks each frame for every pair, and for the grid.`, after: `At 2,000 agents, checking every pair costs 1,999,000 checks each frame, and the grid 41,684.`, chart: {"kind":"line","x":[100,200,300,400,500,600,700,800,900,1000,1100,1200,1300,1400,1500,1600,1700,1800,1900,2000],"series":[{"name":"Every pair","y":[4950,19900,44850,79800,124750,179700,244650,319600,404550,499500,604450,719400,844350,979300,1124250,1279200,1444150,1619100,1804050,1999000]},{"name":"A grid of 5-metre cells","y":[98,425,978,1658,2580,3766,5187,6691,8409,10420,12568,14948,17538,20328,23325,26540,30120,33597,37543,41684]}],"xLabel":"Agents in the arena","yLabel":"Checks each frame","yMin":0} },
+      { type: 'demo', title: "Interactive: a grid over a crowd", demo: 'spatial-grid', md: `A crowd walking about an arena, each agent looking for the others nearby. Change the size of the crowd and the radius, and compare the checks.` },
+      { type: 'code', title: "A spatial grid in C#", lang: 'csharp', run: false, md: `SpatialGrid keeps a list of Transforms for each cell of the ground, in a Dictionary keyed by the cell. A manager, such as EnemyManager above, calls Clear and then Add for every agent once a frame, and Nearby for each agent that needs its neighbours. Clear empties the lists but keeps them, so a frame makes no garbage. The radius must not be larger than the cell size. It reads no input.`, code: `using System.Collections.Generic;
+using UnityEngine;
+
+public class SpatialGrid
+{
+    readonly float cellSize;
+    readonly Dictionary<Vector2Int, List<Transform>> cells = new();
+
+    public SpatialGrid(float cellSize) => this.cellSize = cellSize;
+
+    Vector2Int CellOf(Vector3 p) => new(Mathf.FloorToInt(p.x / cellSize), Mathf.FloorToInt(p.z / cellSize));
+
+    public void Clear()
+    {
+        foreach (var list in cells.Values)
+            list.Clear();                               // keep the lists, so no garbage is made
+    }
+
+    public void Add(Transform agent)
+    {
+        var key = CellOf(agent.position);
+        if (!cells.TryGetValue(key, out var list))
+            cells[key] = list = new List<Transform>();
+        list.Add(agent);
+    }
+
+    // Fills results with the agents within radius of position, an agent standing there included.
+    public void Nearby(Vector3 position, float radius, List<Transform> results)
+    {
+        results.Clear();
+        Vector2Int c = CellOf(position);
+        float r2 = radius * radius;
+        for (int dx = -1; dx <= 1; dx++)
+            for (int dz = -1; dz <= 1; dz++)
+                if (cells.TryGetValue(new Vector2Int(c.x + dx, c.y + dz), out var list))
+                    foreach (var other in list)
+                        if ((other.position - position).sqrMagnitude <= r2)
+                            results.Add(other);
+    }
+}` },
+      { type: 'text', title: "Physics and animation", md: `Physics:
+
+- **The Layer Collision Matrix.** Untick the pairs of layers that never need to meet, such as pickups with pickups, or enemies with their own bullets. The physics engine then skips those pairs entirely, as in [colliders and triggers](#/concept/colliders-triggers).
+- **Simple colliders.** Box, sphere and capsule colliders cost far less than a Mesh Collider. Build a moving object's shape from a few of them, and keep Mesh Colliders for level geometry that never moves.
+- **Sleeping bodies.** A Rigidbody that comes to rest falls asleep and costs almost nothing until something touches it. A script that sets its velocity every frame keeps it awake. **Sleep Threshold**, in the Physics settings, sets how still a body must be to sleep.
+- **The Fixed Timestep**, in **Edit > Project Settings > Time**, is 0.02 seconds by default: physics runs 50 times a second, and several times in a long frame to catch up. The Calls column of Physics.Processing or Physics.Simulate in the Hierarchy shows how many. A larger step runs physics less often but less precisely. **Maximum Allowed Timestep** caps how much physics time one frame may catch up, so that one slow frame does not make the next ones slower.
+- **Queries without garbage.** \\\`Physics.RaycastNonAlloc\\\` and \\\`Physics.OverlapSphereNonAlloc\\\` fill an array you keep, instead of making a new one on every call.
+
+Animation:
+
+- **Culling Mode**, on the Animator. **Always Animate** keeps animating off screen. **Cull Update Transforms** skips retargeting, IK and moving the bones while no renderer of the character can be seen. **Cull Completely** stops the animation until one can. Pick one of the last two for crowds and enemies, and Always Animate when the animation matters off screen, such as root motion that moves a character.
+- **Optimize Game Objects**, in a model's Rig tab, keeps the skeleton inside the Animator instead of as a tree of Transforms, which makes animated characters cheaper. It needs Avatar Definition set to Create From This Model. Bones a script needs, such as a hand that holds a sword, go in **Extra Transforms to Expose**.` },
+      { type: 'text', title: "UI canvases", md: `A Canvas draws its elements as one combined mesh. When any element on it changes, by moving, changing colour or changing text, the Canvas builds that mesh again from all its elements: a **Canvas rebuild**, which the Profiler shows under Canvas.BuildBatch. A HUD whose timer changes every frame rebuilds every icon, bar and label with it.
+
+- **Split by how often things change.** A Canvas inside another one is rebuilt apart from its parent. Put the timer, the health bar that drains and the minimap's markers on a Canvas of their own, and keep the frame, the icons and the labels that never change on the main one.
+- **Raycast Target**, on every image and text, makes it catch clicks and touches. Each touch is tested against every graphic with it ticked, so untick it on everything that takes no input, and remove the Graphic Raycaster from Canvases that take none at all.
+- **Layout groups**, such as Horizontal Layout Group, place their children again whenever one changes. Keep them off elements that change every frame, or use them only to arrange things once.
+- **Hiding a menu.** Switch off its Canvas component, with \\\`canvas.enabled = false\\\`, rather than its GameObject. The Canvas keeps its mesh and draws nothing, so showing it again costs no rebuild. Switching off the GameObject also calls OnDisable and OnEnable on every element.` },
+      { type: 'check', question: {"type":"mcq","q":"A HUD's timer changes every frame, on the same Canvas as 40 icons that never change. What helps most?","options":["Moving the timer onto a Canvas of its own, inside the main one","Ticking Raycast Target on the icons","Adding a Vertical Layout Group to the HUD","Switching off the HUD's GameObject every other frame"],"answer":0,"explain":"A change to the timer rebuilds the whole Canvas it is on. On a Canvas of its own, only the timer's small mesh is built again."} },
+      { type: 'text', title: "Unrealistic on purpose", md: `What the player cannot see need not run at full detail:
+
+- **Enemies off screen think less.** Far enemies take fewer turns, and enemies in rooms the player has not reached wait until they do.
+- **Physics only near the player.** Debris that settles freezes or disappears after a few seconds, and far objects stay kinematic or asleep.
+- **Crowds that animate less.** A crowd far away can animate at a lower rate, and one off screen not at all, with Culling Mode.
+- **Bodies and shell cases that fade away**, so that a long fight does not leave hundreds of physics objects behind.
+- **Characters on rails.** Background characters follow fixed paths and ignore collisions, since nobody watches them bump into each other.` }
+    ],
+    when: `- The Profiler shows the CPU late, with the time under scripts, physics, animation or UI rather than rendering.
+- An update manager once hundreds or thousands of objects have an Update; decisions in turns when they can wait a few frames.
+- A spatial grid when many objects look for their neighbours every frame; a physics query for a few searches now and then.
+- A Canvas of their own for the parts of the UI that change often.
+- None of this for code that the Profiler does not show as slow.`,
+    pitfalls: `- Optimising code that the Profiler does not show as slow.
+- \`GameObject.Find\`, \`FindAnyObjectByType\` or \`GetComponent\` in Update, where a reference kept from Awake would do.
+- An Update on thousands of objects that returns at once almost every frame.
+- Removing objects from a list while looping over it forwards, which skips the one after: loop backwards.
+- A spatial grid with cells narrower than the search radius, which misses neighbours two cells away.
+- A timer that changes every frame on the same Canvas as the rest of the HUD, so the whole Canvas rebuilds every frame.`,
+    takeaways: [
+      'Read the Profiler\'s Hierarchy first: scripts, physics, animation and UI each have their own markers and their own fixes.',
+      'The cheapest work is work skipped: events instead of checks, and lookups kept from Awake.',
+      'One manager looping over a list costs less than a thousand Update methods, and decisions taken in turns cost less again.',
+      'A grid finds the same neighbours as checking every pair, with far fewer checks.',
+      'Put the parts of a HUD that change often on a Canvas of their own.'
+    ],
+    quiz: [
+      {"type":"mcq","q":"Which marker in the Profiler's Hierarchy holds the time of every script's Update?","options":["BehaviourUpdate","Canvas.BuildBatch","PreLateUpdate.DirectorUpdateAnimationBegin","NavMeshManager"],"answer":0,"explain":"BehaviourUpdate lists each script's Update by name. The others hold UI, animation and navigation."},
+      {"type":"mcq","q":"2,000 coins each check in Update whether the player is near, and almost every call returns at once. What saves the most?","options":["One manager that loops over the coins, or coins that act only when the player enters a trigger","Moving the check to LateUpdate","A higher Fixed Timestep","Turning off the SRP Batcher"],"answer":0,"explain":"Most of the cost is 2,000 calls from the engine into scripts that do nothing. One manager, or an event when the player arrives, removes them."},
+      {"type":"tf","q":"Switching off a menu's Canvas component hides it without making it rebuild when it is shown again.","answer":true,"explain":"The Canvas keeps its mesh while it is off. Switching off the GameObject calls OnDisable and OnEnable on every element instead."},
+      {"type":"fill","q":"800 enemies take turns to think, 40 each frame, at 60 frames a second. How many times a second does each enemy think?","answer":["3"],"explain":"800 / 40 = 20 frames between turns, and 60 / 20 = 3 times a second."},
+      {"type":"mcq","q":"Crowd members far off screen keep animating. Which Animator setting stops their animation while none of their renderers can be seen?","options":["Culling Mode: Cull Completely","Culling Mode: Always Animate","Apply Root Motion","Update Mode: Unscaled Time"],"answer":0,"explain":"Cull Completely stops the animation while no renderer is visible. Cull Update Transforms only skips moving the bones."},
+      {"type":"multi","q":"Which changes make physics cheaper? Select all that apply.","options":["Unticking layer pairs that never meet in the Layer Collision Matrix","Box, sphere and capsule colliders instead of Mesh Colliders on moving objects","Letting bodies that come to rest fall asleep","Calling Physics.Simulate twice a frame"],"answer":[0,1,2],"explain":"Fewer pairs, simpler shapes and sleeping bodies all cut the work. Simulating twice doubles it."}
+    ],
+    problems: [
+      {
+        id: 'neighbour-pairs',
+        title: 'Neighbours from a Grid',
+        difficulty: 'medium',
+        prompt: `Write \`neighbour_pairs(points, radius)\`, which finds every pair of points at most \`radius\` apart, with a grid instead of checking every pair.
+
+- \`points\` is a list of \`(x, y)\` tuples. Put each point in the cell \`(floor(x / radius), floor(y / radius))\`, so the cells are as wide as the radius.
+- Check each point only against the points in its own cell and the eight around it.
+- Return the pairs as a sorted list of \`(i, j)\` index tuples with \`i < j\`, each pair once. A pair exactly \`radius\` apart counts.
+
+The answer must be the same as checking every pair: \`neighbour_pairs([(0, 0), (1.5, 0), (5, 5)], 2)\` returns \`[(0, 1)]\`.`,
+        starter: `import math
+
+def neighbour_pairs(points, radius):
+    cells = {}
+    for i, (x, y) in enumerate(points):
+        cells.setdefault((math.floor(x / radius), math.floor(y / radius)), []).append(i)
+    pairs = []
+    for members in cells.values():             # only pairs inside one cell
+        for a in members:
+            for b in members:
+                if a < b and math.dist(points[a], points[b]) <= radius:
+                    pairs.append((a, b))
+    return sorted(pairs)`,
+        solution: `import math
+
+def neighbour_pairs(points, radius):
+    cells = {}
+    for i, (x, y) in enumerate(points):
+        cells.setdefault((math.floor(x / radius), math.floor(y / radius)), []).append(i)
+    pairs = []
+    for i, (x, y) in enumerate(points):
+        cx, cy = math.floor(x / radius), math.floor(y / radius)
+        for dx in (-1, 0, 1):
+            for dy in (-1, 0, 1):
+                for j in cells.get((cx + dx, cy + dy), []):
+                    if j > i and math.dist(points[i], points[j]) <= radius:
+                        pairs.append((i, j))
+    return sorted(pairs)`,
+        hints: ['Two points within the radius are in the same cell or in neighbouring cells, because no cell is narrower than the radius.', 'Loop over dx and dy in (-1, 0, 1) to visit the nine cells around a point.', 'Keep only j > i, so that each pair is found once, from its first point.'],
+        explain: `Since the cells are as wide as the radius, two points close enough are at most one cell apart in each direction, so the nine cells hold every neighbour. Each point checks only the few points around it, instead of all the others. math.floor, unlike int, rounds negative coordinates down, so a point at x = -0.5 goes in cell -1.`,
+        tests: [
+          { call: 'neighbour_pairs([(0, 0), (1.5, 0), (5, 5)], 2)', expect: '[(0, 1)]' },
+          { call: 'neighbour_pairs([(1.9, 0), (2.1, 0)], 1)', expect: '[(0, 1)]' },
+          { call: 'neighbour_pairs([], 1)', expect: '[]' },
+          { name: 'a pair exactly the radius apart', call: 'neighbour_pairs([(0, 0), (3, 4), (10, 10)], 5)', expect: '[(0, 1)]', hidden: true },
+          { name: 'negative coordinates', call: 'neighbour_pairs([(-0.5, 0), (0.5, 0), (0, -0.8)], 1)', expect: '[(0, 1), (0, 2), (1, 2)]', hidden: true },
+          { name: 'three hundred random points', code: 'import random\nrandom.seed(5)\npts = [(random.uniform(0, 60), random.uniform(0, 60)) for _ in range(300)]\nslow = sorted((i, j) for i in range(300) for j in range(i + 1, 300) if math.dist(pts[i], pts[j]) <= 3)\nassert len(slow) > 50\nassert neighbour_pairs(pts, 3) == slow', hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Using a custom update manager (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/events-per-frame-optimization.html' },
+      { title: 'Common Profiler markers (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/profiler-markers.html' },
+      { title: 'Understand physics performance issues (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/physics-performance-issues.html' },
+      { title: 'Time settings (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/class-TimeManager.html' },
+      { title: 'Animator component (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/class-Animator.html' },
+      { title: 'Rig tab (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/FBXImporter-Rig.html' },
+      { title: 'Canvas (Unity UI manual)', url: 'https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/UICanvas.html' },
+      { title: 'Physics.OverlapSphereNonAlloc (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Physics.OverlapSphereNonAlloc.html' }
+    ]
+  },
+  // =====================================================================================
+  {
+    id: 'memory-loading',
+    branch: 'ship',
+    title: 'Memory, Loading and Addressables',
+    short: 'Memory and loading',
+    level: 3,
+    minutes: 55,
+    prereqs: ['profiling-performance', 'scenes', 'assets-import'],
+    softPrereqs: ['audio'],
+    tags: ['memory', 'memory budget', 'Memory Profiler', 'snapshot', 'Compare Snapshots', 'Unity Objects', 'All Of Memory', 'memory leak', 'Leaked Managed Shell', 'managed heap', 'native memory', 'Read/Write', 'Load Type', 'Streaming', 'Application.lowMemory', 'os_proc_available_memory', 'direct references', 'additive scenes', 'Resources', 'Resources.UnloadUnusedAssets', 'Addressables', 'groups', 'labels', 'LoadAssetAsync', 'LoadAssetsAsync', 'InstantiateAsync', 'Release', 'ReleaseInstance', 'reference counting', 'AssetBundle', 'LoadSceneAsync', 'remote content', 'RenderTexture', 'renderer.material'],
+    summary: 'A device has only so much memory, and a game that needs more is closed or crashes. Learn what fills memory and how much the devices you target have, how the Memory Profiler finds the largest assets and what a level left behind, how assets load and unload, and how Addressables loads parts of a game when they are needed and frees them when nothing holds them.',
+    why: `Memory runs out without warning. A phone closes a game that uses too much of it, a web build crashes when the browser cannot grow its memory, and a game that keeps every level it ever loaded runs well for an hour and is then gone. A full memory shows nothing on screen until it is too late, so it has to be measured.
+
+Most of it is textures, meshes and sounds, loaded because something referred to them. Knowing what loads with a scene, what stays after it, and how to load and free assets yourself keeps a game within what the weakest device you support has to spare.`,
+    objectives: [
+      'Name what fills a game\'s memory, and set a budget from the devices you target',
+      'Take Memory Profiler snapshots, read the largest objects, and compare two snapshots to find what a level left behind',
+      'Find and fix leaks from static lists and events, objects made in code, and assets that are never released',
+      'Choose between direct references, additive scenes, Resources, Addressables and AssetBundles, and load and release Addressables with their reference counts'
+    ],
+    sections: [
+      { type: 'text', title: "What fills memory", md: `Everything a game has loaded sits in memory: the engine, the objects your scripts make, and above all the assets. In most games the largest parts are these:
+
+| What | How big it gets | What makes it smaller |
+|---|---|---|
+| Textures | Width × height × bits per pixel, and a third more for mipmaps, as [the import lesson](#/concept/assets-import) works out. A 2048 × 2048 texture takes 16 MB uncompressed and 4 MB as BC7 | A lower Max Size, compression, and no mipmaps on textures that are never seen from far away, such as the UI's |
+| Meshes | The position, normal, UVs and tangents of every vertex, and the indices of the triangles | Fewer vertices, and [levels of detail](#/concept/lod-culling) |
+| Audio | A clip decoded takes far more than its file: a Vorbis clip, about ten times its compressed size | The Load Type in the clip's import settings, below |
+| Animation | The keyframes of every clip | Anim. Compression in the clip's import settings, set to Keyframe Reduction or better |
+| The managed heap | The C# objects your scripts make | Fewer allocations, as [the profiling lesson](#/concept/profiling-performance) shows. When the heap runs out of room it grows, and Unity keeps the larger heap rather than shrink it at once |
+
+Two import settings matter for nearly every game:
+
+- **Read/Write**, on textures and models, is off by default. Turned on, Unity keeps a second copy of the data for scripts to read, which doubles a texture's memory. Leave it off unless a script calls a method such as \\\`GetPixels\\\`.
+- **Load Type**, on audio clips, decides how much of a sound stays in memory:
+
+| Load Type | What stays in memory | Pick it for |
+|---|---|---|
+| Decompress On Load | The whole clip, decoded | Short sounds played often, such as footsteps and hits, which then cost no work to play |
+| Compressed In Memory | The compressed clip, decoded while it plays | Longer sounds that take too much memory decoded, at a small cost in CPU time |
+| Streaming | A small buffer, read from the disk as the clip plays | Music and long ambient sounds |
+
+Where the memory sits depends on the device. A PC with a graphics card keeps textures and meshes in the card's own memory, apart from the rest of the game. Phones, the Steam Deck and standalone headsets have one memory that the CPU and the GPU share, so every texture takes memory that the rest of the game could have used.` },
+      { type: 'text', title: "Memory on the devices you target", md: `A game never gets all of a device's memory: the operating system and other apps keep part of it, and how much is left changes from device to device and from moment to moment. Some numbers from the makers' own pages, checked in December 2026:
+
+| Device | Memory | What to know |
+|---|---|---|
+| Steam Deck | 16 GB | One memory for the CPU, the GPU and the system |
+| Meta Quest 3 and Quest 3S | 8 GB | One memory for everything, as on a phone |
+| Samsung Galaxy A16, a low-cost phone | 4, 6 or 8 GB | It depends on the country, so budget for 4 GB |
+| iPhone | Not published by Apple | Ask the system while the game runs, as below |
+| A web build | Up to 4 GB for Unity's heap | Set by Maximum Memory Size in the Player settings. The heap grows as the game runs, and the game crashes if the browser cannot find room for it |
+
+Set the budget from the weakest device you support, then measure on that device in a development build: play the busiest part of the game and take a snapshot, as the next section shows.
+
+Two ways to hear from the system while the game runs:
+
+- On iOS, Apple's \\\`os_proc_available_memory\\\` function returns how much more memory the app can use before it reaches its limit. Apple calls the number advisory and says not to keep it, because it changes with every allocation: ask again each time.
+- On iOS, Android and the Universal Windows Platform, Unity raises \\\`Application.lowMemory\\\` when the device runs short. Free what you can rebuild later, such as cached textures and sounds, and save the player's progress, in case the system closes the game anyway.` },
+      { type: 'text', title: "The Memory Profiler", md: `The Profiler's Memory module draws memory over time, with lines such as Total Used Memory, Texture Memory and GC Used Memory. To see what the memory holds, install the **Memory Profiler** package (**Window > Package Management > Package Manager**, then Unity Registry; version 1.1 for Unity 6.4) and open **Window > Analysis > Memory Profiler**.
+
+1. Pick what to measure in the menu at the top of the window: the Editor, or a development build that is running.
+2. Click **Capture New Snapshot**. The snapshot is saved to disk and listed in the Snapshots panel. The Capture menu chooses what it records: managed objects, native objects, native allocations and a screenshot.
+3. Select the snapshot and read it in the main panel's tabs:
+
+| Tab | What it shows | Look for |
+|---|---|---|
+| Summary | The memory in use on the device, how it divides between managed, native and graphics memory, how full the managed heap is, and which kinds of Unity object take the most | The total against your budget, and which kind leads: usually textures |
+| Unity Objects | Every texture, mesh, audio clip, material and other Unity object, with its size, largest first | Textures larger than they ever appear on screen, long sounds set to Decompress On Load, and copies: Show Potential Duplicates Only lists objects that may be the same asset loaded twice |
+| All Of Memory | All of the memory, including what is not a Unity object: the managed heap, native allocations and graphics | Leaked Managed Shells, described below |
+
+A snapshot of the Editor counts the Editor's own memory too. It is fine for finding problems, but take the numbers you compare with a budget from a development build on the device.` },
+      { type: 'text', title: "Finding what a level left behind", md: `A **leak** is memory the game no longer needs but still holds. It shows when two snapshots taken at the same point of the game differ:
+
+1. Start in an empty scene, or in the main menu, and take snapshot A.
+2. Play the level, then go back to the same empty scene or menu. Loading a scene in Single mode calls \\\`Resources.UnloadUnusedAssets\\\`, which frees every asset that nothing refers to.
+3. Take snapshot B.
+4. In the Snapshots panel, open **Compare Snapshots** and pick A and B.
+
+The comparison has the same tabs as one snapshot, with a column for A, one for B and their difference, positive where B holds more. It hides the rows that did not change; Show Unchanged brings them back. The game is back where it started, so everything new in B is something the level left behind.` },
+      { type: 'check', question: {"type":"mcq","q":"Snapshot A was taken in the main menu, and snapshot B in the main menu again after one play of a level. In the comparison, B holds 12 more Render Textures than A. What is the likely cause?","options":["A script that makes render textures in code and never destroys them","The level's textures are still being imported","The garbage collector has not run yet","Snapshot B counts the Editor's memory and snapshot A does not"],"answer":0,"explain":"The game is back where it started, so the 12 render textures are left over from the level. A render texture made in code stays until it is destroyed: the garbage collector does not free it."} },
+      { type: 'text', title: "Leaks, and what causes them", md: `Most leaks come from a handful of causes:
+
+| Leak | Why it stays | The fix |
+|---|---|---|
+| An object on a static list, or one of its methods on a static event | A static field lives as long as the game, and keeps alive everything it refers to: the object, and through it the textures and meshes it uses | Take it off in OnDestroy or OnDisable: \\\`Remove\\\` from the list, \\\`-=\\\` from the [event](#/concept/cs-events) |
+| A texture, render texture, mesh or material made in code | Unity objects live in native memory, which the garbage collector does not free | \\\`Destroy\\\` it in OnDestroy |
+| A copy made by \\\`renderer.material\\\` | Reading \\\`material\\\` makes a copy for that renderer, and the copy is yours to destroy | \\\`Destroy\\\` the copy in OnDestroy, or change \\\`sharedMaterial\\\` when the change is meant for every object that uses the material |
+| An asset loaded with Addressables and never released | The asset, and the asset bundle it came from, stay while anything holds them | One \\\`Release\\\` for every load, as below |
+| A C# field that refers to a destroyed object | The object's C# part, a **Leaked Managed Shell**, stays while something refers to it. It is small, unless the object holds large arrays or textures | Set the field to null. In All Of Memory, search for (Leaked Managed Shell), and see what holds it under Referenced By |
+
+\\\`Resources.UnloadUnusedAssets\\\` cannot free any of these, because something still refers to each one: it looks through every object in the scenes and every static field. It walks all of them, so call it at a quiet moment, such as behind a loading screen.` },
+      { type: 'code', title: "A security camera that cleans up after itself", lang: 'csharp', run: false, md: `A security camera shows its picture on a screen in the level. It makes a render texture and a copy of the screen's material, joins a static list that a camera switcher reads, and listens to a static alarm event: four things that would outlive the level if OnDestroy did not undo them. It reads no input.`, code: `using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+// Shows what its lens sees on a screen in the level, and leaves nothing behind when the level unloads.
+public class SecurityCamera : MonoBehaviour
+{
+    public static readonly List<SecurityCamera> All = new List<SecurityCamera>();   // read by a camera switcher
+    public static event Action AlarmRaised;
+    public static void RaiseAlarm() => AlarmRaised?.Invoke();
+
+    [SerializeField] Camera lens;
+    [SerializeField] Renderer screen;
+
+    RenderTexture picture;
+    Material screenMaterial;
+
+    void Awake()
+    {
+        picture = new RenderTexture(512, 288, 24);   // native memory: the garbage collector never frees it
+        lens.targetTexture = picture;
+        screenMaterial = screen.material;              // reading .material makes a copy for this renderer
+        screenMaterial.mainTexture = picture;
+        All.Add(this);                                 // a static list lives as long as the game
+        AlarmRaised += OnAlarm;                        // and so does a static event's list of methods
+    }
+
+    void OnAlarm() => screenMaterial.color = Color.red;
+
+    void OnDestroy()
+    {
+        AlarmRaised -= OnAlarm;
+        All.Remove(this);
+        lens.targetTexture = null;
+        Destroy(picture);
+        Destroy(screenMaterial);                       // the copy, not the material asset
+    }
+}`, after: `OnDestroy runs when the level unloads, so the camera takes everything it made or joined with it. Without the \\\`-=\\\`, the static event would still hold the destroyed camera: the next alarm would call OnAlarm on it and throw an exception, and its C# part would stay in memory as a Leaked Managed Shell.` },
+      { type: 'text', title: "How assets load: when to pick each", md: `Everything a scene refers to loads with it: the assets its objects use, the prefabs and ScriptableObjects that its scripts' fields point to, and everything those refer to in turn. All of it loads before the scene starts and stays until the scene unloads, so a field that refers to the final boss's prefab loads the boss's meshes, textures and sounds with the first room.
+
+That is simple, and right for most small games. It stops working when a scene refers to more than fits, when content should load as the player moves, or when it should arrive after release. Five ways to load assets, from the simplest:
+
+| Way | How it loads and frees | Pick it when | Not when |
+|---|---|---|---|
+| Direct references | Loads with the scene that refers to the asset, and is freed when that scene unloads | Small games, and what a level always needs | A scene refers to more than fits, or to things it rarely uses |
+| Additive scenes | \\\`SceneManager.LoadSceneAsync\\\` with \\\`LoadSceneMode.Additive\\\`, as in [the scenes lesson](#/concept/scenes). \\\`UnloadSceneAsync\\\` removes the scene's objects but not its assets: call \\\`Resources.UnloadUnusedAssets\\\` after it | A world in parts: areas, interiors, a scene for the UI that stays loaded | Single objects that come and go |
+| The Resources folder | \\\`Resources.Load\\\` by path, from any folder named Resources. Freed by \\\`Resources.UnloadUnusedAssets\\\` once nothing uses it | Prototypes, small projects, and a few assets every build needs | Many assets: every one of them is in every build, many slow the game's start, and changing one needs a new build |
+| Addressables | A package. \\\`Addressables.LoadAssetAsync\\\` loads by address or label, from the build or from a server; it counts who holds each asset, and frees an asset bundle when nothing in it is held | Large games, content that comes and goes as the player moves, downloads and updates after release | A small game whose assets all fit: it adds a build step, and a Release for every load |
+| AssetBundles | The files that Addressables builds, loaded, tracked and unloaded by your own code | Tools that need full control over every file | Most projects: Addressables does the bookkeeping |` },
+      { type: 'demo', title: "What a scene loads, and what Addressables counts", demo: 'dg-asset-loading', md: `On the left, the assets of a scene. On the right, two scripts that load the same prefab through Addressables.` },
+      { type: 'code', title: "Memory as the player walks through six areas", md: `A made-up game with six areas in a row. Each area's own assets take between 90 and 240 MB, and the assets that every area shares, the player, the UI and the sounds, take 150 MB. If areas are loaded and never released, the memory only grows. Released, each area's assets go once the player has entered the next area and it has loaded, so at each border two areas are in memory together.`, code: `# A made-up game: the player walks through six areas in order. The shared
+# assets (the player, the UI, the sounds) take 150 MB and never unload.
+shared = 150
+areas = [("Beach", 120), ("Forest", 180), ("Caves", 90),
+         ("Town", 210), ("Mountain", 160), ("Castle", 240)]
+
+kept_total = shared
+previous = 0
+kept_peak = released_peak = 0
+for name, size in areas:
+    kept_total += size                       # nothing is ever released
+    released = shared + previous + size      # the last area goes only once this one has loaded
+    kept_peak = max(kept_peak, kept_total)
+    released_peak = max(released_peak, released)
+    previous = size
+    print(f"{name}: kept {kept_total} MB, released {released} MB")
+
+print(f"Peak: kept {kept_peak} MB, released {released_peak} MB")`, after: `Releasing cuts the peak from 1,150 MB to 550 MB, and the peak no longer grows with the number of areas: the two largest neighbours set it. A loading screen that frees the old area before it loads the next would lower the peak again, to 390 MB, at the cost of a wait. That peak, not the size of all the game's assets, is what has to fit in the device's budget.`, predict: {"type":"mcq","q":"Each area's assets are released once the player has entered the next area and it has loaded. What is the most memory the game holds?","options":["550 MB, while the player enters the Castle","390 MB, once the player is in the Castle","1,150 MB, in the Castle","600 MB, the Town and the Castle with the shared assets"],"answer":0,"explain":"At each border two areas are in memory, with the 150 MB of shared assets. The Mountain and the Castle are the largest neighbours: 150 + 160 + 240 = 550 MB. The Town and the Castle are never loaded together.","expect":["Peak: kept 1150 MB, released 550 MB","Mountain: kept 910 MB, released 520 MB"]} },
+      { type: 'chart', title: "Memory in each area, kept or released", md: `The same game, area by area: the memory while the player enters each one.`, after: `Kept, the memory grows with every area, to 1,150 MB. Released, it never passes 550 MB, however many areas the game has.`, chart: {"kind":"bar","x":["Beach","Forest","Caves","Town","Mountain","Castle"],"series":[{"name":"Everything kept","y":[270,450,540,750,910,1150]},{"name":"Released on leaving","y":[270,450,420,450,520,550]}],"xLabel":"Area the player enters","yLabel":"Memory (MB)"} },
+      { type: 'text', title: "Addressables: marking, groups and labels", md: `Addressables is a package: install it from the Package Manager (version 2.9 for Unity 6.4; it brings the Scriptable Build Pipeline with it). Then:
+
+1. Select an asset, or a whole folder, and tick **Addressable** at the top of its Inspector. Its **address**, the name that code loads it by, starts as its path; shorten it to something such as Dragon.
+2. Open **Window > Asset Management > Addressables > Groups**. Each group decides where its assets are built to and loaded from, and how they are compressed. A group's assets are built into asset bundles.
+3. In the Groups window's Labels column, give one **label**, such as forest, to every asset that an area needs. A script can then load the whole area by its label.
+4. Pick how Play mode loads them in the window's Play Mode Script menu. **Use Asset Database (fastest)** loads straight from the project, with nothing to build. **Use Existing Build (requires built groups)** loads from built bundles, as a player does, and catches mistakes that the first hides.
+5. Build the content before the player: **Build > New Build > Default Build Script** in the Groups window. A player build leaves it out unless Build Addressables on Player Build is on, which makes every build slower.
+
+A group can also be built for a web server instead of the build. Its assets then download when they are first needed, and an update can change them without a new player build. That needs a remote catalog, turned on with Build Remote Catalog, and the content state file that the release's build wrote, kept for every later update. [The builds lesson](#/concept/builds) covers the player itself.` },
+      { type: 'text', title: "Loading, counting and releasing", md: `Every load returns a handle, an \\\`AsyncOperationHandle\\\`. The load runs in the background; when it is done, \\\`handle.Status\\\` is \\\`AsyncOperationStatus.Succeeded\\\` and \\\`handle.Result\\\` is the asset. Wait for it with the handle's \\\`Completed\\\` event, with \\\`yield return handle\\\` in a coroutine, or with \\\`await handle.Task\\\`.
+
+| Call | What it does | Undo it with |
+|---|---|---|
+| \\\`Addressables.LoadAssetAsync<GameObject>("Dragon")\\\` | Loads one asset by its address | \\\`Addressables.Release(handle)\\\` |
+| \\\`Addressables.LoadAssetsAsync<GameObject>("forest")\\\` | Loads every asset with a label, as a list | \\\`Addressables.Release(handle)\\\` |
+| \\\`Addressables.InstantiateAsync("Dragon", position, rotation)\\\` | Loads the prefab and makes an instance, in one step | \\\`Addressables.ReleaseInstance(dragon)\\\`, which destroys the instance and releases its load |
+| \\\`Addressables.LoadSceneAsync("Dungeon", LoadSceneMode.Additive)\\\` | Loads a scene marked Addressable | \\\`Addressables.UnloadSceneAsync(handle)\\\` |
+
+Each load adds one to the **reference count** of the asset, and of the asset bundles it comes from; each Release takes one off. An asset bundle is freed only when nothing in it is held, and it cannot be partly unloaded: a released texture stays in memory while anything else from its bundle is held. So put assets that come and go together in the same group.
+
+Keep each handle for as long as you use its asset, release it exactly once, and release it even when the load failed. Releasing an asset and loading it again a moment later reads it from the disk again: keep what will soon be needed.` },
+      { type: 'code', title: "An area that loads its props by label", lang: 'csharp', run: false, md: `An area's trigger collider loads every prefab with the area's label when the player walks in, makes the props, and releases them all when the player walks out. The player may leave before the load finishes, so OnLoaded checks whether the player is still inside. It needs the Addressables package and the label set in the Groups window, and it reads no input.`, code: `using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
+
+// Loads an area's props by label when the player walks into the area's trigger, and releases them when the player walks out.
+public class AreaLoader : MonoBehaviour
+{
+    [SerializeField] string areaLabel = "forest";    // the label given to the area's prefabs in the Groups window
+    [SerializeField] Transform propsParent;
+
+    AsyncOperationHandle<IList<GameObject>> loading;
+    readonly List<GameObject> props = new List<GameObject>();
+    bool playerInside;
+
+    void OnTriggerEnter(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+        playerInside = true;
+        if (loading.IsValid()) return;                 // already loading, or loaded
+        loading = Addressables.LoadAssetsAsync<GameObject>(areaLabel);
+        loading.Completed += OnLoaded;
+    }
+
+    void OnLoaded(AsyncOperationHandle<IList<GameObject>> handle)
+    {
+        if (handle.Status != AsyncOperationStatus.Succeeded)
+        {
+            Debug.LogError(handle.OperationException);
+            Unload();                                  // a failed load is released too
+            return;
+        }
+        if (!playerInside) { Unload(); return; }       // the player left before the load finished
+        foreach (GameObject prefab in handle.Result)
+            props.Add(Instantiate(prefab, propsParent));
+    }
+
+    void OnTriggerExit(Collider other)
+    {
+        if (!other.CompareTag("Player")) return;
+        playerInside = false;
+        if (loading.IsValid() && loading.IsDone) Unload();   // still loading: OnLoaded unloads
+    }
+
+    void Unload()
+    {
+        foreach (GameObject prop in props) Destroy(prop);     // first the props, which use the loaded meshes and textures
+        props.Clear();
+        Addressables.Release(loading);                        // one count less on each prefab and its bundles
+        loading = default;
+    }
+
+    void OnDestroy()
+    {
+        if (loading.IsValid() && loading.IsDone) Unload();
+    }
+}`, after: `The props are destroyed before the Release, because they use the meshes and textures that the Release may unload. A prop that two areas share stays loaded while either area holds it, because its count includes both.` },
+      { type: 'check', question: {"type":"mcq","q":"The Forest's and the Caves' assets were built into one asset bundle. The player leaves the Forest and its handle is released, while the Caves' assets are still held. What happens to the Forest's textures?","options":["They stay in memory until the Caves' assets are released too","They are freed at once","They are freed at the next garbage collection","They are freed, and the Caves' textures with them"],"answer":0,"explain":"An asset bundle is freed only when nothing in it is held, and it cannot be partly unloaded. Build assets that come and go together into the same group, and so into the same bundles."} },
+      { type: 'code', title: "A dungeon loaded with a progress bar", lang: 'csharp', run: false, md: `A door loads a dungeon scene that is marked Addressable beside the current scene, with a loading screen and a progress bar, and unloads it when the player leaves. [The scenes lesson](#/concept/scenes) shows the same loading screen for scenes in the scene list. It reads no input: the door's trigger, or a menu, calls EnterAsync and Leave.`, code: `using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceProviders;
+
+// Loads a dungeon scene marked Addressable beside the current scene, with a progress bar, and unloads it on leaving.
+public class DungeonDoor : MonoBehaviour
+{
+    [SerializeField] string dungeonAddress = "Dungeon";
+    [SerializeField] GameObject loadingScreen;
+    [SerializeField] Slider progressBar;                 // Min Value 0, Max Value 1
+
+    AsyncOperationHandle<SceneInstance> dungeon;
+
+    public async Awaitable EnterAsync()
+    {
+        if (dungeon.IsValid()) return;                   // already loading, or loaded
+        loadingScreen.SetActive(true);
+        dungeon = Addressables.LoadSceneAsync(dungeonAddress, LoadSceneMode.Additive);
+        while (!dungeon.IsDone)
+        {
+            progressBar.value = dungeon.PercentComplete;   // from 0 to 1: any download, then the load
+            await Awaitable.NextFrameAsync();
+        }
+        loadingScreen.SetActive(false);
+        if (dungeon.Status != AsyncOperationStatus.Succeeded)
+        {
+            Debug.LogError(dungeon.OperationException);
+            Addressables.Release(dungeon);                 // a failed load is released too
+            dungeon = default;
+        }
+    }
+
+    public void Leave()
+    {
+        if (!dungeon.IsValid() || !dungeon.IsDone) return;
+        Addressables.UnloadSceneAsync(dungeon);            // unloads the scene and releases what it loaded
+        dungeon = default;
+    }
+}`, after: `PercentComplete weighs every step of the load evenly, so the bar can move in jumps; for downloads, the handle's GetDownloadStatus gives the bytes. UnloadSceneAsync also releases the handle once the scene is gone, because its autoReleaseHandle parameter is true unless you pass false.` },
+      { type: 'text', title: "Before you ship", md: `- Take a snapshot of a development build on the weakest device you support, at the busiest moment, and compare the total with what that device has to spare.
+- In Unity Objects, start at the top: textures larger than they ever appear on screen, music set to Decompress On Load, Read/Write left on.
+- Compare a snapshot from before a level with one from after it, every few weeks, so that a leak is found while the change that caused it is still fresh.
+- One Release for every Addressables load, one Destroy for every Unity object made in code, and one \\\`-=\\\` for every \\\`+=\\\` on a static event.
+- On phones, handle \\\`Application.lowMemory\\\`: free caches, call \\\`Resources.UnloadUnusedAssets\\\`, and save the player's progress.
+- Group assets that come and go together, and keep what every area needs, such as the player and the UI, in a group of its own that stays loaded.` }
+    ],
+    when: `- Before a game grows past what one scene holds, and before every release: a snapshot on the weakest device you support.
+- When a game runs well for a while and then stutters or closes, or memory climbs from level to level.
+- Addressables when the whole game's assets do not fit at once, when content loads as the player moves, or when it downloads after release.
+- Not Addressables for a small game whose assets all fit: direct references and scenes are simpler.`,
+    pitfalls: `- Comparing a snapshot of the Editor with a budget: it counts the Editor's own memory too. Use a development build on the device.
+- Read/Write left on for textures and meshes that no script reads: Unity keeps a second copy of each.
+- Long music set to Decompress On Load: decoded, a Vorbis clip takes about ten times its compressed size.
+- A static list or static event that still holds objects from the last level.
+- Textures, render textures and materials made in code, and the copies that \`renderer.material\` makes, never destroyed.
+- \`SceneManager.UnloadSceneAsync\` without \`Resources.UnloadUnusedAssets\` afterwards: the scene's objects go, its assets stay.
+- An Addressables load with no Release, or two Releases for one load.
+- Assets that come and go at different times built into one asset bundle: the bundle stays while any of them is held.`,
+    takeaways: [
+      'Textures, meshes, audio and animation fill most of a game\'s memory, and on phones, handhelds and headsets they share it with everything else.',
+      'Budget for the weakest device you support, and measure there: a snapshot of the Editor counts the Editor too.',
+      'Compare a snapshot from before a level with one from after it: what is new in the second is what the level left behind.',
+      'Everything a scene refers to loads with it; Addressables loads what you ask for, counts who holds it, and frees an asset bundle when nothing in it is held.',
+      'Every load needs one Release, every object made in code one Destroy, and every += on a static event one -=.'
+    ],
+    quiz: [
+      {"type":"mcq","q":"A level script has a field that refers to the boss's prefab, with 60 MB of textures. The boss appears only in the last room. When are its textures loaded?","options":["With the scene, before the level starts","When the boss is instantiated","When the camera first sees the boss","Only if Addressables loads them"],"answer":0,"explain":"Everything a scene refers to, through its objects and their fields, loads before the scene starts. Load the boss with Addressables, or put the last room in an additive scene, to load it later."},
+      {"type":"mcq","q":"Which tab of the Memory Profiler lists every texture, mesh and audio clip with its size, largest first?","options":["Unity Objects","Summary","All Of Memory","Compare Snapshots"],"answer":0,"explain":"Unity Objects lists the Unity objects in the snapshot by size. Summary shows the totals, and All Of Memory includes memory that belongs to no Unity object."},
+      {"type":"tf","q":"A Texture2D made with new Texture2D in a script is freed by the garbage collector once no field refers to it.","answer":false,"explain":"Textures, render textures, meshes and materials live in native memory, which the garbage collector does not free. Destroy them when you are done, usually in OnDestroy."},
+      {"type":"mcq","q":"Two scripts each loaded the same prefab with Addressables.LoadAssetAsync. One of them calls Addressables.Release on its handle. What happens to the prefab?","options":["It stays loaded: its count drops from 2 to 1","It unloads, and the other script's prefab breaks","It unloads at the next scene change","Nothing: Release only works on instances"],"answer":0,"explain":"Each load adds one to the count and each Release takes one off. The prefab can unload only when the second script releases its handle too."},
+      {"type":"mcq","q":"Which Load Type keeps the least of a four-minute music track in memory?","options":["Streaming","Decompress On Load","Compressed In Memory","Load In Background"],"answer":0,"explain":"Streaming reads the music from the disk as it plays and keeps only a small buffer. Decompress On Load keeps the whole track decoded: for Vorbis, about ten times its compressed size."},
+      {"type":"mcq","q":"A level loads its areas as additive scenes and unloads each with SceneManager.UnloadSceneAsync, yet memory still climbs from area to area. What is missing?","options":["A call to Resources.UnloadUnusedAssets after each unload","A call to System.GC.Collect","LoadSceneMode.Single for every area","Read/Write on the area's textures"],"answer":0,"explain":"UnloadSceneAsync destroys a scene's objects but leaves its assets in memory. Resources.UnloadUnusedAssets frees the ones that nothing refers to any more."}
+    ],
+    problems: [
+      {
+        id: 'ref-counts',
+        title: 'What Is Still in Memory?',
+        difficulty: 'medium',
+        prompt: `Write \`loaded_after(deps, ops)\`, which returns the names of the assets still in memory after a list of loads and releases, sorted, counted the way Addressables counts.
+
+- \`deps\` is a dictionary from an asset's name to the names of the assets it needs, such as a prefab that needs a material that needs a texture. An asset missing from \`deps\` needs nothing.
+- \`ops\` is a list of pairs, \`("load", name)\` or \`("release", name)\`. Every release matches an earlier load of the same name.
+- Loading an asset adds 1 to its count and loads everything it needs, which adds 1 to their counts, all the way down. A release takes the same 1 off the same assets.
+- An asset is in memory while its count is above 0.
+
+With \`deps = {"Castle": ["Stone", "Banner"], "Banner": ["Cloth"]}\`, loading the Castle puts four assets in memory: \`['Banner', 'Castle', 'Cloth', 'Stone']\`. The model counts assets; Addressables also keeps counts on the asset bundles that hold them, as the lesson describes.`,
+        starter: `def loaded_after(deps, ops):
+    loaded = set()
+    for op, name in ops:
+        group = [name] + deps.get(name, [])    # the asset and what it needs directly
+        if op == "load":
+            loaded.update(group)
+        else:
+            loaded.difference_update(group)     # as if nothing else needed them
+    return sorted(loaded)`,
+        solution: `def loaded_after(deps, ops):
+    count = {}
+
+    def change(name, step):
+        count[name] = count.get(name, 0) + step
+        for needed in deps.get(name, []):
+            change(needed, step)                # and everything it needs, all the way down
+
+    for op, name in ops:
+        change(name, 1 if op == "load" else -1)
+    return sorted(name for name, c in count.items() if c > 0)`,
+        hints: ['Keep a dictionary of counts, one for each asset name, instead of a set: an asset that two others need must survive one release.', 'Write a helper change(name, step) that adds step to the asset\'s count and calls itself for each name in deps.get(name, []).', 'A load is change(name, 1) and a release change(name, -1). The answer is sorted(name for name, c in count.items() if c > 0).'],
+        explain: `Counting, not marking, is what lets two parts of a game share an asset: releasing the Castle must not unload the Stone that the Town still uses. The starter keeps a set, so a release removes assets that another load still needs, and it follows only the direct needs, so the Cloth that the Banner needs never loads. Addressables keeps these counts for you, on assets and on the asset bundles that hold them. That is why every load needs exactly one Release: one too few, and the count never reaches 0, so the asset bundle stays in memory until the game quits.`,
+        tests: [
+          { setup: 'D = {"Castle": ["Stone", "Banner"], "Town": ["Stone", "Cloth"], "Banner": ["Cloth"]}', call: 'loaded_after(D, [("load", "Castle")])', expect: "['Banner', 'Castle', 'Cloth', 'Stone']" },
+          { setup: 'D = {"Castle": ["Stone", "Banner"], "Town": ["Stone", "Cloth"], "Banner": ["Cloth"]}', call: 'loaded_after(D, [("load", "Castle"), ("load", "Town"), ("release", "Castle")])', expect: "['Cloth', 'Stone', 'Town']" },
+          { setup: 'D = {"Castle": ["Stone", "Banner"], "Town": ["Stone", "Cloth"], "Banner": ["Cloth"]}', call: 'loaded_after(D, [("load", "Town"), ("load", "Town"), ("release", "Town")])', expect: "['Cloth', 'Stone', 'Town']" },
+          { name: 'everything released', setup: 'D = {"Castle": ["Stone", "Banner"], "Town": ["Stone", "Cloth"], "Banner": ["Cloth"]}', call: 'loaded_after(D, [("load", "Castle"), ("load", "Town"), ("release", "Town"), ("release", "Castle")])', expect: '[]', hidden: true },
+          { name: 'nothing loaded', call: 'loaded_after({}, [])', expect: '[]', hidden: true },
+          { name: 'an asset that needs nothing', call: 'loaded_after({}, [("load", "Music")])', expect: "['Music']", hidden: true },
+          { name: 'a needed asset also loaded on its own', setup: 'D = {"Castle": ["Stone", "Banner"], "Town": ["Stone", "Cloth"], "Banner": ["Cloth"]}', call: 'loaded_after(D, [("load", "Cloth"), ("load", "Banner"), ("release", "Cloth")])', expect: "['Banner', 'Cloth']", hidden: true },
+          { name: 'a long chain', setup: 'chain = {"A": ["B"], "B": ["C"], "C": ["D"]}', call: 'loaded_after(chain, [("load", "A"), ("load", "C"), ("release", "A")])', expect: "['C', 'D']", hidden: true }
+        ]
+      }
+    ],
+    refs: [
+      { title: 'Memory Profiler (package manual)', url: 'https://docs.unity3d.com/Packages/com.unity.memoryprofiler@1.1/manual/index.html' },
+      { title: 'Find memory leaks (Memory Profiler manual)', url: 'https://docs.unity3d.com/Packages/com.unity.memoryprofiler@1.1/manual/find-memory-leaks.html' },
+      { title: 'Memory Profiler module (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/ProfilerMemory.html' },
+      { title: 'Introduction to asset management (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/assets-managing-introduction.html' },
+      { title: 'Addressables (package manual)', url: 'https://docs.unity3d.com/Packages/com.unity.addressables@2.9/manual/index.html' },
+      { title: 'Unload Addressable assets (Addressables manual)', url: 'https://docs.unity3d.com/Packages/com.unity.addressables@2.9/manual/UnloadingAddressableAssets.html' },
+      { title: 'Audio Clip import settings (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/class-AudioClip.html' },
+      { title: 'Application.lowMemory (Unity scripting reference)', url: 'https://docs.unity3d.com/6000.4/Documentation/ScriptReference/Application-lowMemory.html' },
+      { title: 'Memory in Unity Web (Unity Manual)', url: 'https://docs.unity3d.com/6000.4/Documentation/Manual/webgl-memory.html' },
+      { title: 'os_proc_available_memory (Apple Developer)', url: 'https://developer.apple.com/documentation/os/os_proc_available_memory' },
+      { title: 'Compare devices (Meta Horizon developers)', url: 'https://developers.meta.com/horizon/essentials/compare-devices' },
+      { title: 'Steam Deck tech specs (Valve)', url: 'https://www.steamdeck.com/en/tech/deck' }
     ]
   },
   // =====================================================================================

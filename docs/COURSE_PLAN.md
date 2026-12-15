@@ -558,6 +558,226 @@ performance (LOD Groups, occlusion culling, the Frame Debugger), editor tools, r
 package for behaviour trees (each needs a download); ECS, XR, ML-Agents, online services such as leaderboards and
 cloud saves, in-app purchases and ads (beyond a first course, or needing accounts); rhythm games and ragdolls.
 
+## Batch 18: making the game run smoothly (14 December 2026)
+
+Status (15 December 2026): written. The owner approved the plan on 14 December 2026 and asked to start writing. The
+two new sections of profiling-performance and the five lessons are in, with the demos `batching`, `culling-view` and
+`spatial-grid`, the diagrams `frame-cpu-gpu` and `asset-loading`, the walkthrough `job-frame`, four charts, five
+problems, glossary terms, bank questions, How do I…? ways and the sixteenth goal (82 lessons). The editor pictures are
+not taken yet: they need the owner's OK for computer use, and those of memory-loading the two installs below (the list
+is in `docs/SCREENSHOTS.md`). What changed from this plan while writing:
+
+- rendering-performance: the second C# sample builds a level at run time and joins its walls with
+  `StaticBatchingUtility.Combine`, instead of a renderer that changes colour; changing colour without breaking batching
+  is in the lesson's table of ways and in materials-shaders. The glossary gains SetPass call and GPU Resident Drawer,
+  and Batching is not a term of its own.
+- lod-culling: the chart shows the triangles a forest draws against the distance of the far plane, with and without
+  levels of detail, instead of along a road. GPU Occlusion Culling is a setting of the URP Asset, under GPU Resident
+  Drawer, not of the renderer.
+- jobs-burst: a save written on a background thread with `Awaitable.BackgroundThreadAsync` comes first, and the glossary
+  gains Main thread and NativeArray.
+- memory-loading: the Resources folder is presented as the 6.4 manual does: fine for prototypes, small projects and a
+  few assets every build needs, and slow to start with many. A third C# sample, a security camera that cleans up after
+  itself, shows the leaks; the loading screen loads a dungeon scene through Addressables. The device memory table
+  (Steam Deck, Quest 3 and 3S, Galaxy A16, iPhone, web builds) was checked on the makers' pages in December 2026. The
+  Memory Profiler and Addressables windows are described with tables until their pictures are taken. The Addressables
+  scripts were compiled against Addressables 2.9.1 built from the package file that the editor bundles, unpacked into a
+  scratch folder, so nothing was installed.
+
+On 14 December 2026 the owner asked whether the course teaches optimisation. A check of the text of every lesson for
+about thirty topics found one lesson about it, Profiling and Performance (frame budgets, the Profiler, garbage
+collection and object pools), and pieces in about ten others: draw calls and the SRP Batcher (urp-basics,
+materials-shaders), render scale and the pixels it saves (urp-basics), the cost of shadow maps (lights-shadows),
+overdraw (particles), baked lighting (global-illumination), texture memory (assets-import), audio load types (audio),
+raycasts that make no garbage (raycasts), frame rate and heat on phones (touch-mobile) and the data a server sends
+(online-multiplayer). No lesson teaches how to tell whether the CPU or the GPU is late, the Frame Debugger or the
+Stats window, GPU instancing, static batching, the GPU Resident Drawer, Sprite Atlas, LOD Groups and Mesh LOD,
+occlusion culling, the cost of many Update methods, of physics, animation and UI canvases, spatial grids and time
+slicing, the Job System and Burst, the Memory Profiler, memory leaks or Addressables. Five lessons and two new sections
+in profiling-performance fill these gaps, in a new goal. Each follows "How each lesson is built", as batch 17 does: a
+Python sample whose numbers come from a real run, predict-first questions, C# checked against the 6.4 scripting
+reference and the package documentation, every common approach with when to pick it, an "Unrealistic on purpose"
+section where the topic bends reality, a quiz of six, a practice problem with hidden tests, five bank questions and
+two to four glossary terms. Nothing needs a download; two packages that come with the editor need the owner's OK to
+install, for the pictures of the last lesson.
+
+| id | Title | Lvl | Prereqs | What it teaches | Formats |
+| --- | --- | --- | --- | --- | --- |
+| profiling-performance (two new sections) | Profiling and Performance | 2 | debugging (unchanged) | Which processor is late, from the Highlights module and the render thread; profiling a development build on the target device | S, Pr |
+| rendering-performance | Faster Rendering: Draw Calls and Batching | 2 | profiling-performance, materials-shaders; soft: sprites-tilemaps, particles | What a draw call and a change of render state cost; the Stats window and the Frame Debugger; seven ways to draw with fewer calls; what to change when the GPU is late | Dg, D, T, S, Pr |
+| lod-culling | Drawing Less: Culling and Levels of Detail | 2 | rendering-performance; soft: global-illumination | Frustum culling and the camera's distances; baked and GPU occlusion culling; LOD Groups, Mesh LOD and impostors; triangle budgets | D, C, T, S, Pr |
+| cpu-costs | Cheaper Scripts, Physics and UI | 2 | profiling-performance, raycasts, ui-basics; soft: animation-animator, navmesh | Where the CPU's time goes besides drawing; one manager instead of a thousand Updates; time slicing; spatial grids; the costs of physics, animation and UI canvases | D, C, T, S, Pr |
+| jobs-burst | Many Things at Once: Jobs and Burst | 3 | cpu-costs, cs-collections; soft: coroutines | The main thread and worker threads; when to pick Awaitable, jobs, Burst or Entities; parallel jobs over arrays and transforms; dependencies and the safety checks; Burst and Unity.Mathematics | W, C, T, S, Pr |
+| memory-loading | Memory, Loading and Addressables | 3 | profiling-performance, scenes, assets-import; soft: audio | What fills memory, measured with the Memory Profiler; budgets per platform; leaks; how assets load and unload; additive scenes; Addressables with reference counts; loading screens | Dg, C, T, S, Pr |
+
+These prerequisites were tried on the lesson graph with the five lessons added as stubs, by a check that applies the
+rules of `tests/content.test.js`: no cycles with or without the recommended prerequisites, every recommended
+prerequisite earlier in the tree and not already required on the way, one root, and a valid goal order with the new
+goal (82 lessons). The text of memory-loading links builds instead of listing it as a recommended prerequisite: it sits
+at the same depth of the tree, so the content test would fail.
+
+### What the batch 18 lessons cover
+
+- **profiling-performance, two new sections** (Shipping, 2D and 3D; the existing sections keep their titles, so saved
+  progress stays valid). "Which one is late: CPU or GPU": the Highlights module, which the Profiler shows only once it
+  is added (red marks for frames the CPU made late, yellow for the GPU; CPU Active Time and GPU Time against the target
+  frame time), then the render thread in the Timeline: long waits in `Gfx.PresentFrame` mean the GPU is late, time spent
+  preparing commands means drawing is CPU-bound (colours and marker names checked against the 6.4 Highlights and
+  Profiler markers pages when written). A predict-first check: lowering the render scale left the frame time where it
+  was, so which processor was late? "Profiling on the device": a development build with Autoconnect Profiler from the
+  Build Profiles window, the Profiler's target menu to attach to a running player, and why the Editor's own work hides
+  some costs and adds others. Glossary: CPU-bound, GPU-bound. How do I…?: the `performance` task gains "Find out which
+  processor is late".
+- **rendering-performance** (Graphics, 2D and 3D). What one draw call costs on the CPU: setting the shader, its textures
+  and properties (a change of render state, counted as SetPass calls), then the draw itself. The Game view's Stats
+  (Batches, SetPass calls, triangles) and the Frame Debugger (**Window > Analysis > Frame Debugger**), which steps
+  through a frame draw by draw and says why a draw could not join the one before it. Diagram `frame-cpu-gpu`: the main
+  thread, the render thread and the GPU over three frames, first with the CPU late, then with the GPU late. Ways to draw
+  with fewer calls, with when to pick each (table): the SRP Batcher (on by default in URP; it needs compatible shaders
+  and no per-renderer material changes, as materials-shaders shows), the GPU Resident Drawer (Unity 6; many Mesh
+  Renderers drawn with instancing; it needs Forward+ or Deferred+, the SRP Batcher and the BatchRendererGroup shader
+  variants kept, set up as the 6.4 URP pages say when written), GPU instancing on a material for many copies of one
+  mesh, and `Graphics.RenderMeshInstanced` for things with no GameObject such as grass, static batching for level
+  geometry that never moves (and the memory it costs; the 6.4 manual turns it off in the Player settings when the GPU
+  Resident Drawer is used, because the two do not work together), a Sprite Atlas so that 2D sprites from many textures
+  draw together, fewer materials (shared materials, `sharedMaterial` against `material`, texture atlases), and combined
+  meshes. Python sample: a scene as a list of draws with their meshes, materials and shaders; count the changes of
+  render state and the SRP Batcher batches in the order given and after sorting by shader (predict first how many
+  sorting saves; the model is labelled as a simplified version of Unity's rules). Demo `batching`: a grid of objects
+  with three shaders and six materials; switch the SRP Batcher, instancing and static batching on and off, and watch the
+  draw calls and state changes. When the GPU is late, the fixes already taught are gathered in a table with links:
+  render scale (urp-basics), overdraw from particles and transparent UI (particles), shadow distance and cascades
+  (lights-shadows), baked lighting (global-illumination) and post-processing effects (post-processing). C#: a renderer
+  that changes colour without breaking batching, and grass drawn with `Graphics.RenderMeshInstanced`. Problem:
+  `count-batches`. Glossary: Batching, SRP Batcher, GPU instancing, Sprite Atlas. How do I…?: a new task, "Draw a big
+  scene quickly"; the `performance` task gains a way.
+- **lod-culling** (Graphics, 3D). Three ways Unity skips work for what cannot be seen, with when to pick each: frustum
+  culling, always on (objects outside the camera's view, judged by their bounds); the camera's far plane and distances
+  per layer (`Camera.layerCullDistances`, for small props that can vanish early); and occlusion culling for what is
+  behind walls, either baked (Occluder Static and Occludee Static, **Window > Rendering > Occlusion Culling**, Bake, and
+  the visualisation; for levels whose walls never move) or on the GPU (Unity 6, with the GPU Resident Drawer and GPU
+  Occlusion on the renderer: no bake, and moving objects count; checked against the 6.4 page when written). Levels of
+  detail: a LOD Group with its levels, the share of the screen's height at which each takes over, Fade Mode, and the LOD
+  Bias and Maximum LOD Level in the Quality settings (a LOD Bias of 2 moves a change at 50% to 25%); Mesh LOD, which
+  generates levels on import and keeps them in one mesh (Unity 6.2 and later; it does not take skin weights into
+  account, so skinned characters need a close look); and impostors, flat pictures for the farthest trees and buildings.
+  Python sample: which level each of ten trees shows from its distance, from the share of the screen's height it fills
+  (the formula checked against the LOD Group pages and Unity's C# reference source when written; predict first the
+  distance at which the first tree changes), and the triangles drawn as the camera walks down a road, with and without
+  LOD (chart from `tools/charts/lod_triangles.py`). Demo `culling-view`: a top-down map with walls and objects; drag and
+  turn the camera, and see each object drawn, culled by the frustum, hidden behind a wall, or drawn at a lower level of
+  detail. C#: distances per layer, and a LOD Group built from a script. Unrealistic on purpose: fog that hides where
+  things stop being drawn, distant trees that are pictures, far animations that update less often. Problem: `lod-level`.
+  Glossary: Level of detail, Frustum culling, Occlusion culling, Impostor. How do I…?: "Draw a big scene quickly" gains
+  its ways.
+- **cpu-costs** (Shipping, 2D and 3D). Where the CPU's time goes besides drawing, read from the Profiler's Hierarchy:
+  scripts, physics, animation, UI and navigation, each with what to change and when (table). Do less each frame: events
+  instead of a check every frame, work only when something changed, and lookups cached (`GetComponent` in `Awake`,
+  never `Find` in `Update`). A thousand `Update` methods cost more than one manager that loops over a list, because each
+  call from the engine into a script has a price (measured in the 6.4 Profiler when written). Time slicing: enemies
+  that think in turns, a few each frame, the far ones less often. Spatial grids: neighbours found by checking only
+  nearby cells instead of every pair (Python sample: the pairs checked for 100 to 2,000 agents, every pair against a
+  grid, predict first; chart from `tools/charts/pair_checks.py`; demo `spatial-grid`: agents moving, with the grid
+  shown and the checks counted). Physics: the Layer Collision Matrix (layers-masks), primitive colliders rather than
+  mesh colliders, sleeping bodies, the Fixed Timestep and Maximum Allowed Timestep, and queries that make no garbage
+  (raycasts). Animation: the Animator's Culling Mode, and Optimize Game Objects in a model's Rig tab. UI: a Canvas
+  rebuilds its whole mesh when one element in it changes, so a HUD's changing parts go on a Canvas of their own;
+  Raycast Target off on pictures and text that take no clicks; layout groups kept off elements that change often; and
+  a menu hidden by turning off its Canvas rather than its GameObject (checked against Unity's UI optimisation guide
+  when written). C#: an update manager, a spatial grid, and enemies that think in turns. Unrealistic on purpose: what
+  the player cannot see need not run, so off-screen enemies think less and physics runs only near the player. Problem:
+  `neighbour-pairs` (the grid's answer must equal checking every pair). Glossary: Time slicing, Spatial grid, Canvas
+  rebuild. How do I…?: a new task, "Move thousands of objects"; the `performance` task gains a way.
+- **jobs-burst** (C# for Unity, 2D and 3D). The main thread, the render thread and the worker threads, seen in the
+  Profiler's Timeline. When to pick each, in a table: plain C# on the main thread; `Awaitable.BackgroundThreadAsync`
+  for work that touches no Unity objects, such as files (coroutines); jobs for the same work on many items every frame;
+  jobs compiled by Burst for heavy maths; and Entities, named only, for tens of thousands of objects. The Job System:
+  `IJob`, `IJobParallelFor` with its batch size, `IJobParallelForTransform` with a `TransformAccessArray` to move
+  thousands of transforms, `NativeArray` with its allocators (Temp, TempJob, Persistent) and `Dispose`, `Schedule`
+  early and `Complete` late, dependencies with `JobHandle`, and the safety checks that stop two jobs writing to one
+  array (`[ReadOnly]`). Burst: `[BurstCompile]`, `Unity.Mathematics` (`float3`, `math`), what Burst cannot compile
+  (classes and other managed objects), **Jobs > Burst > Enable Compilation**, and the Burst Inspector. Physics queries
+  in a batch with `RaycastCommand`. Python sample: how much faster a frame gets on 2 to 16 cores when part of its work
+  cannot be split (Amdahl's law, with a `:::where` legend; predict first the speed-up on 8 cores; chart from
+  `tools/charts/amdahl.py`). Walkthrough `job-frame`: one frame step by step, from scheduling in `Update`, through
+  workers taking batches, to `Complete` in `LateUpdate`, with one job that waits for another. C#: a school of fish moved
+  by an `IJobParallelForTransform` compiled with Burst, and raycasts in a batch. Problem: `parallel-time` (how long a
+  parallel job takes for a number of items, a batch size and a number of workers). Glossary: Worker thread, Job, Burst
+  compiler, Race condition. Burst 1.8.29, Collections 6.4.0 and Mathematics 1.3.3 are already in the screenshot project
+  (they came with Unity Transport), so the scripts compile there and nothing needs installing. How do I…?: "Move
+  thousands of objects" gains its last ways.
+- **memory-loading** (Shipping, 2D and 3D). What fills memory, largest first in most games: textures (the formula is in
+  assets-import), meshes, audio, animation and the managed heap; budgets per platform, with numbers found and dated
+  when written. The Memory Profiler: take a snapshot, read its Summary and the largest Unity objects, and compare two
+  snapshots to find what a level left behind. Leaks, each with its cause: static lists and events that keep objects
+  alive (cs-events), textures and render textures made in code and never destroyed, and assets loaded and never
+  released. How assets load: everything a scene refers to loads with it; additive scenes load and unload parts of a
+  world (scenes); the Resources folder, named with why to avoid it; and Addressables: an asset marked Addressable,
+  groups and labels, `Addressables.LoadAssetAsync`, `InstantiateAsync`, `Release` and `ReleaseInstance`, reference
+  counts that unload an asset when nothing holds it, and content built apart from the player for downloads and updates
+  (the text links builds). Ways to load, with when to pick each (table): direct references, additive scenes,
+  Addressables, Resources and AssetBundles. Diagram `asset-loading`: a scene's references against Addressables with
+  their counts. Python sample: the memory a game holds as the player walks through six areas, when every area's assets
+  stay loaded and when each area's are released on leaving (predict first the peak; chart from
+  `tools/charts/area_memory.py`). C#: an area loader that loads by label and releases on exit, and a loading screen
+  with progress. Problem: `ref-counts` (which assets stay in memory after a list of loads and releases, with
+  dependencies). Glossary: Memory leak, Addressables, Reference counting, Memory snapshot. How do I…?: a new task,
+  "Load and unload assets"; scenes and save-load gain links.
+
+### Batch 18 goals, tracks and order
+
+- A sixteenth goal, "Make it run smoothly" (`performance`, icon `clock`), after "Make it look good" and before "Test,
+  measure and ship", holds profiling-performance (moved from "Test, measure and ship", whose outcome then no longer
+  names the Profiler) and the five new lessons, in the order profiling-performance, rendering-performance, lod-culling,
+  cpu-costs, jobs-burst, memory-loading. `lessonDims` gains lod-culling as 3D; the other four are 2D and 3D.
+  `CLAUDE.md`, `docs/UNITY_COURSE_PROMPT.md` and the comments in `js/data/goals.js` and `js/views/map-view.js` change
+  from fifteen goals to sixteen.
+- Tracks do not change. A track holds what its target lessons need, and no lesson requires the batch: the arena
+  capstone links the profiling lesson for pooling and for profiling its largest wave without requiring it, and "C# for
+  Unity" stays at the intermediate level. The new goal and The Complete Course track (`everything`) include the batch.
+- Placement test: no change. jobs-burst is the only new lesson in the test's branches (csharp), and it is advanced,
+  while `POOL` lists only beginner and intermediate lessons.
+- Order: the new sections of profiling-performance, then rendering-performance, lod-culling, cpu-costs, jobs-burst, and
+  memory-loading last, since its pictures wait for two installs.
+- Files: rendering-performance and lod-culling go in `js/data/concepts-gfx.js`; cpu-costs and memory-loading in
+  `js/data/concepts-ship.js`, after profiling-performance; jobs-burst in `js/data/concepts-csharp.js`, after
+  code-architecture. Demos go in `js/views/demos-game.js`, diagrams in `js/views/diagrams.js`, the walkthrough in
+  `js/views/walks-game.js`, charts in `tools/charts/` with their README rows, and bank questions in
+  `js/data/bank-gfx.js`, `js/data/bank-ship.js` and `js/data/bank-csharp.js`. New glossary terms, none in the glossary
+  yet: CPU-bound, GPU-bound; batching, SRP Batcher, GPU instancing, Sprite Atlas; level of detail, frustum culling,
+  occlusion culling, impostor; time slicing, spatial grid, Canvas rebuild; worker thread, job, Burst compiler (the
+  glossary's Burst is the particle one), race condition; memory leak, Addressables, reference counting, memory
+  snapshot. Terms already there are linked, not repeated: draw call, overdraw, mipmap, frame budget, object pool,
+  garbage collection, Profiler. lod-culling and cpu-costs get "Unrealistic on purpose" sections, linked from the
+  `game-feel` task.
+- Checks: besides `npm test` and `npm run test:e2e`, every new diagram and walkthrough is checked with the wide-font
+  stand-in (`--font` set to `Verdana, sans-serif` on the page) before a push, because Linux draws labels wider than
+  Windows and batch 17's deploy failed on four labels.
+
+### Batch 18 screenshots, and what needs the owner's OK
+
+- **Nothing to install** (the screenshot project has URP, Burst, Collections, Mathematics and 2D Sprite): the Highlights
+  module and the render thread in the Profiler; the Game view's Stats; the Frame Debugger at a draw that could not be
+  batched; the URP Asset with the GPU Resident Drawer, and the renderer with GPU Occlusion; a material with Enable GPU
+  Instancing; a Sprite Atlas; a LOD Group and its bar; the Mesh LOD import settings of a model already in the screenshot
+  project; the Occlusion Culling window and its visualisation; the Profiler's Hierarchy with a costly script; an
+  Animator's Culling Mode; a HUD split into two Canvases; jobs on the worker threads in the Profiler's Timeline; the
+  Burst menu. Profiler pictures need recorded frames, and while Unity is in the background it runs no player loop (see
+  `docs/SCREENSHOTS.md`): a development build with Run In Background on, profiled from the Editor, or a saved capture
+  loaded into the Profiler, are tried first. The Profiler's list of modules may be a per-user preference: if adding the
+  Highlights module writes one, that picture waits for the owner's OK, as the editor theme does.
+- **Needs the owner's OK to install** (both come with the editor, so probably without a download): the Memory Profiler
+  1.1.12, for a snapshot's Summary and two snapshots compared, and Addressables 2.9.1 with the Scriptable Build
+  Pipeline 2.6.1, for the Groups window and an asset marked Addressable, and to compile the lesson's scripts.
+  Optional: the Profile Analyzer 1.3.4, for two captures compared side by side in profiling-performance. Without them,
+  memory-loading describes those windows with tables, as publishing does for store pages.
+- **Not pictured:** profiling on a phone, which needs the Android module (still waiting for the owner) or an iPhone; the
+  lesson describes the steps.
+
+Still not planned after batch 18, with the reason: Adaptive Performance for phones that heat up, shader variant
+stripping, build size reports and Project Auditor (each could become a section later). The rest of the list after
+batch 17 stands, except graphics performance, Jobs with Burst and Addressables, which batch 18 covers.
+
 ## Around the lessons
 
 - **Tracks:** "Your first 2D game" (goal: capstone-platformer), "Your first 3D game" (goal: capstone-arena),
@@ -639,3 +859,6 @@ to install the Unity extension for VS Code. The `basics` track is replaced by fi
     character-animation-3d and online-multiplayer (see "Batch 16: the biggest gaps")
 17. (8 December 2026) game-design, level-design, code-architecture, progression, turns-grids, timeline-cutscenes and
     publishing, none needing a download (see "Batch 17: designing, structuring and releasing a game")
+18. (planned on 14 December 2026, waiting for approval) two new sections in profiling-performance, then
+    rendering-performance, lod-culling, cpu-costs, jobs-burst and memory-loading, in a new goal; no download, and two
+    packages that come with the editor need the owner's OK (see "Batch 18: making the game run smoothly")

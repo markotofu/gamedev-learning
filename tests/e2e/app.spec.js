@@ -469,3 +469,31 @@ test('a custom quiz mixes lesson and bank questions, reports by lesson, and send
   await expect(page.locator('.qb-branch')).toHaveCount(await page.evaluate(() => MLA.data.branches.length));
   expect(errors).toEqual([]);
 });
+
+test('a finished lesson quiz keeps its results, and shows or hides the right answers as the learner chooses', async ({ page }) => {
+  const errors = await boot(page, '/concept/game-loop?tab=quiz');
+  const cards = page.locator('.quiz-q');
+  await expect(cards.first()).toBeVisible();
+  const n = await cards.count();
+  let withOptions = 0;
+  for (let i = 0; i < n; i++) {
+    const card = cards.nth(i), options = card.locator('.option'), box = card.getByRole('textbox', { name: 'Your answer' });
+    if (await options.count()) { withOptions++; await options.first().click(); } else if (await box.count()) await box.fill('a wrong answer');
+  }
+  await page.getByRole('button', { name: 'Submit answers' }).click();
+  // Saving the attempt used to remount the quiz, which wiped the results at once.
+  await expect(page.locator('.result-card')).toContainText('of ' + n + ' correct');
+  await expect(page.locator('.quiz-q .feedback')).toHaveCount(n);
+  const show = page.getByLabel('Show the right answers', { exact: true });
+  await expect(show).toBeChecked();
+  expect(await page.locator('.option.correct').count()).toBeGreaterThanOrEqual(withOptions);   // every right option is marked
+  const wrong = await page.locator('.quiz-q .q-num .bad-text').count();
+  await show.uncheck();
+  expect(await page.evaluate(() => [...document.querySelectorAll('.option.correct')].every(o => o.classList.contains('selected')))).toBe(true);
+  await expect(page.locator('.quiz-q .feedback', { hasText: 'stays hidden' })).toHaveCount(wrong);
+  await expect(page.locator('.quiz-q', { hasText: 'Expected:' })).toHaveCount(0);
+  await expect(page.locator('.result-card')).toContainText('of ' + n + ' correct');        // the results stay
+  await go(page, '/profile', 'Progress');
+  await expect(page.getByLabel('Show the right answers when I finish a quiz')).not.toBeChecked();
+  expect(errors).toEqual([]);
+});
