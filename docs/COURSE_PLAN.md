@@ -560,12 +560,13 @@ cloud saves, in-app purchases and ads (beyond a first course, or needing account
 
 ## Batch 18: making the game run smoothly (14 December 2026)
 
-Status (15 December 2026): written. The owner approved the plan on 14 December 2026 and asked to start writing. The
-two new sections of profiling-performance and the five lessons are in, with the demos `batching`, `culling-view` and
-`spatial-grid`, the diagrams `frame-cpu-gpu` and `asset-loading`, the walkthrough `job-frame`, four charts, five
-problems, glossary terms, bank questions, How do I…? ways and the sixteenth goal (82 lessons). The editor pictures are
-not taken yet: they need the owner's OK for computer use, and those of memory-loading the two installs below (the list
-is in `docs/SCREENSHOTS.md`). What changed from this plan while writing:
+Status (16 December 2026): written and pictured. The owner approved the plan on 14 December 2026 and asked to start
+writing. The two new sections of profiling-performance and the five lessons are in, with the demos `batching`,
+`culling-view` and `spatial-grid`, the diagrams `frame-cpu-gpu` and `asset-loading`, the walkthrough `job-frame`, four
+charts, five problems, glossary terms, bank questions, How do I…? ways and the sixteenth goal (82 lessons). The editor
+pictures were taken on 15 and 16 December 2026, without computer use, after the owner's OK to install the Memory
+Profiler and Addressables: 18 files in 19 image sections. Only the Jobs > Burst menu is left, for computer use (the
+list is in `docs/SCREENSHOTS.md`). What changed from this plan while writing:
 
 - rendering-performance: the second C# sample builds a level at run time and joins its walls with
   `StaticBatchingUtility.Combine`, instead of a renderer that changes colour; changing colour without breaking batching
@@ -580,7 +581,7 @@ is in `docs/SCREENSHOTS.md`). What changed from this plan while writing:
   few assets every build needs, and slow to start with many. A third C# sample, a security camera that cleans up after
   itself, shows the leaks; the loading screen loads a dungeon scene through Addressables. The device memory table
   (Steam Deck, Quest 3 and 3S, Galaxy A16, iPhone, web builds) was checked on the makers' pages in December 2026. The
-  Memory Profiler and Addressables windows are described with tables until their pictures are taken. The Addressables
+  Memory Profiler and Addressables windows are described with tables, and pictured since 16 December 2026. The Addressables
   scripts were compiled against Addressables 2.9.1 built from the package file that the editor bundles, unpacked into a
   scratch folder, so nothing was installed.
 

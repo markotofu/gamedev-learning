@@ -174,34 +174,66 @@ section, right after the named section; batch 3 onwards takes its pictures as ea
     back on and the camera back to perspective, as it was.
   - ProBuilder shapes are made with the *GameObject > ProBuilder* menu items, then sized through the shape component's
     `size` and its internal `UpdateShape`, by reflection, so the builder's assembly needs no ProBuilder reference.
+- **Batch 18**, taken without computer use, after the owner's OK to install Memory Profiler 1.1.12 and Addressables
+  2.9.1 with the Scriptable Build Pipeline 2.6.1 (Editor Coroutines 1.1.0 and Profiling Core 1.0.3 came with them).
+  All five ship with the editor as package files, so nothing was downloaded. The builders are in
+  `Assets/Editor/Batch18`; those that use Addressables are in an assembly of their own,
+  `Shots.Batch18.Addressables.Editor`, and the lesson's AreaLoader and DungeonDoor compile in
+  `Lessons.Batch18.Addressables`.
+  - Profiler pictures need recorded frames, and Unity in the background runs no player loop. The builders that enter
+    Play mode set Run In Background (`PlayerSettings.runInBackground`, a project setting), so the game keeps running
+    behind other windows. The Profiler is docked beside the Project window: a floating one has no title to capture it
+    by, and one beside the Game view hides it. *21c* to *21e* pick the recorded frame where Crowd.Update took longest,
+    *21f* a steady frame in which the most worker threads ran SwimJob, and they switch the CPU module's view by
+    reflection; *21g* puts the Timeline back. The Highlights module was already on in the owner's Profiler
+    preferences, so no module was added.
+  - The Stats window's Draw Breakdowns foldout is saved as a per-user preference, `GameView.DrawsFoldout.IsExpanded`,
+    whenever it changes (*21u*); the Frame Debugger's Details foldouts are fields of its view (*21k*). A material's
+    foldouts are a per-user preference too (`CoreRP:Material:UI_State:<shader name>`).
+  - The Occlusion window's tabs follow the Scene view's Occlusion Culling overlay: in Visualize mode the window stays
+    on Visualization. *21qb* sets `StaticOcclusionCullingVisualization.showPreVisualization`, the overlay's Edit mode,
+    and the Bake tab then shows, with the view volumes in the Scene view. In this URP project the Visualization mode
+    hid nothing in the Scene view, so step 4 of the lesson is not pictured.
+  - The Burst Inspector (*21bi* to *21bk*) is driven by reflection: `BurstInspectorGUI` keeps its list in `_treeView`,
+    a `TreeView<int>` whose `state.scrollPos` is set the same way, and its text in `_textArea`, whose `SearchText`
+    finds a line of the job that `_scrollPos` then puts near the top. The disassembly's `.cv_file` line holds a path
+    with the user name: keep it out of the crop.
+  - The Memory Profiler (*21mb*, *21mc*) captures through the window's internal services, which skips the dialog about
+    the size of the heap. Each snapshot of the editor is about 1.3 GB, in `MemoryCaptures/` at the project root:
+    delete them afterwards. *21md* opens the snapshots named in `shot-memory.txt` (`one` or `compare`, then a tab),
+    and *21mg* ticks Flatten Hierarchy and, run again once the table is built, selects its first row (`select` on the
+    fourth line).
+  - The Addressables Groups window's columns follow its width, so *21ne* sizes the window on its first run and sets
+    the column widths on its second. The forest props, the Dragon and the Dungeon scene stay in the project with its
+    Addressables settings.
+  - `SaveOpenScenes` with an untitled scene open shows a Save Scene file dialog, which stops the builder until it is
+    answered: cancel it, or open a saved scene first. Without computer use, a script can send the dialog's Cancel
+    button a BM_CLICK message.
+  - Per-user preferences: export `HKCU\Software\Unity Technologies\Unity Editor 5.x` before the session; after closing
+    Unity, export it again, delete the new values and put the changed ones back with a `.reg` file, then compare once
+    more. This session added the positions of the floating windows (Frame Debugger, Burst Inspector, Memory Profiler,
+    Addressables Groups), the Groups window's columns, the Memory Profiler's split sizes and two Game view keys
+    (`OpenGameViewOnEnteringPlayMode`, `GameView.DrawsFoldout.IsExpanded`), and changed the Profiler's split size; all
+    were reverted, and the last comparison is empty. The model importer's tab (`ModelImporterEditorActiveEditorIndex`,
+    Rig) was put back by *21wb*.
+  - Kept in the project for the lessons: Forward+ on PC_Renderer, BatchRendererGroup Variants at Keep All, the GPU
+    Resident Drawer at Instanced Drawing with GPU Occlusion Culling, the Sprite Packer in mode V2, Run In Background,
+    and the `Shots18*` scenes.
 - **Known noise**: Windows Smart App Control blocks the DLLs that Burst compiles (error code 4551), so the log shows
   *Unexpected error in Burst compilation* and the status bar keeps a Burst progress bar. Crop above the status bar.
   It is a Windows security setting, so it stays as it is.
 
 ## Still to take: batch 18
 
-The batch 18 lessons were written and pushed without pictures, because computer use needs the owner's OK. Until the
-pictures are taken, the lessons describe these windows in their text and tables. Take them as for the batches above,
-then move each one to the list below with its date.
+The batch 18 pictures were taken on 15 and 16 December 2026 and are in the list below. Left:
 
-- **Nothing to install** (the screenshot project has URP, Burst, Collections, Mathematics and 2D Sprite):
-  - profiling-performance: the Highlights module with red and yellow marks (if adding the module writes a per-user
-    preference, that picture waits for the owner's OK), and the render thread in the CPU module's Timeline.
-  - rendering-performance: the Game view's Stats; the Frame Debugger at a draw that could not join the one before it;
-    the URP Asset with the GPU Resident Drawer; a material with Enable GPU Instancing; a Sprite Atlas.
-  - lod-culling: a LOD Group and its bar; the Mesh LOD import settings of a model already in the project; the Occlusion
-    Culling window and its visualisation; GPU Occlusion Culling under GPU Resident Drawer in the URP Asset.
-  - cpu-costs: the Profiler's Hierarchy with a costly script; an Animator's Culling Mode; a HUD split into two Canvases.
-  - jobs-burst: jobs on the worker threads in the Profiler's Timeline, and the **Jobs > Burst** menu.
-  - Profiler pictures need recorded frames, and Unity in the background runs no player loop: try a development build
-    with Run In Background on, profiled from the Editor, or a saved capture loaded into the Profiler.
-- **Needs the owner's OK to install**, though both ship with the editor as package files in
-  `Editor/Data/Resources/PackageManager/Editor`, so probably without a download:
-  - Memory Profiler 1.1.12, for memory-loading: a snapshot's Summary, its Unity Objects tab, and two snapshots compared.
-  - Addressables 2.9.1 with the Scriptable Build Pipeline 2.6.1, for memory-loading: an asset's Addressable checkbox,
-    and the Groups window with a label.
-  - Optional: the Profile Analyzer, for two captures compared side by side in profiling-performance.
-- **Not pictured**: profiling on a phone, which needs the Android module (still waiting for the owner) or an iPhone.
+- jobs-burst: the **Jobs > Burst** menu, open. A menu opens only with a click, so it waits for computer use; meanwhile
+  the lesson's table describes the menu, and the Burst Inspector picture shows where Open Inspector... leads.
+- Optional: the Profile Analyzer, for two captures compared side by side in profiling-performance. Not installed: it
+  needs the owner's OK.
+- Skipped: a material with Enable GPU Instancing. The rendering lesson leaves GameObjects to the SRP Batcher and the
+  GPU Resident Drawer, so it never asks for the tick, and a material's foldouts are a per-user preference.
+- Not pictured: profiling on a phone, which needs the Android module (still waiting for the owner) or an iPhone.
 
 ## The list
 
@@ -311,6 +343,25 @@ then move each one to the list below with its date.
 | online-multiplayer | `online-multiplayer-play-mode.png` | Multiplayer Play Mode (*20i*, *20r*; `-Popup`): the main editor active, Players 2 to 4 unticked; cropped below the window's title bar | Testing with several players on one computer | 2026-12-09 |
 | local-multiplayer | `local-multiplayer-target-group.png` | *20l* (Shots16TargetGroup), *20aa* (the Group Camera's components folded but Group Framing) and *20z*: two capsules framed by the group camera, the group's size ring, Framing Size 0.8 and Dolly Then Zoom. `-Crop "0,82,1920,550" -MaxWidth 1600` | A camera that frames everyone | 2026-12-09 |
 | level-design | `level-design-probuilder-blockout.png` | *20ab* (Shots17Blockout) and *20ac*: a ProBuilder Cube, Stair, Door and Arch and a 2 m capsule, the Stair selected with its Pro Builder Shape (Stairs, 2 x 2.5 x 4, 6 steps); ground scaled to the horizon, camera and light behind the viewer. `-Crop "0,82,1920,550" -MaxWidth 1600`, then *20ae* | A gym level on the grid | 2026-12-09 |
+| profiling-performance | `profiling-performance-highlights.png` | *21a* (Shots18Profile: 3,600 crates and a Crowd of 1,500 points checked in pairs, Play mode), then *21c* and *21d*: the Highlights module at 60 FPS with red CPU marks, and the Timeline of the frame where Crowd.Update took longest, the main thread in Crowd.Update (35.06 ms) and the render thread in Gfx.WaitForGfxCommandsFromMainThread | Which one is late: CPU or GPU | 2026-12-15 |
+| cpu-costs | `cpu-costs-profiler-hierarchy.png` | The same recording (*21e*): the Hierarchy sorted by Time ms, open down to Crowd.Update() [Invoke], 86.5% Total and Self, 35.06 ms | Where the CPU's time goes | 2026-12-15 |
+| cpu-costs | `cpu-costs-animator-culling.png` | *21r* (Shots18Animator: DefaultMale as Enemy, with Hero3D), *21ra* (the Animator unfolded, a fold state kept in the project's Library) and *21rb* (Apply Root Motion off): Culling Mode Cull Update Transforms. `-Crop "1468,104,452,342"` | Physics and animation | 2026-12-16 |
+| cpu-costs | `cpu-costs-split-canvas.png` | *21s* (Shots18Hud, Play mode) and *21t*: HUD with the Changing Canvas selected, its Canvas and Ticker in the Inspector, captured while the health bar was about three quarters full. `-Crop "0,82,1920,548"`, scaled to 1600 | UI canvases | 2026-12-16 |
+| jobs-burst | `jobs-burst-worker-threads.png` | *21b* (Shots18Fish, Play mode) and *21f*: the Timeline zoomed in to the jobs, FishSchool:SwimJob (Burst) on Workers 0 to 10 | A school of fish moved by a job | 2026-12-15 |
+| jobs-burst | `jobs-burst-inspector.png` | *21bi* and *21bj*: the floating Burst Inspector at FishSchool.SwimJob, its text scrolled to FishSchool.cs line 72; *21bk* closes it. `-Popup -Crop "40,104,1400,812"` | Burst | 2026-12-16 |
+| rendering-performance | `rendering-performance-stats.png` | *21h* (Shots18Draws: 24 cubes in Lit, Simple Lit and Unlit, Play mode), *21i* and *21u*: the Game view's Statistics with Draw Breakdowns open | Counting draws: Stats and the Frame Debugger | 2026-12-15 |
+| rendering-performance | `rendering-performance-frame-debugger.png` | *21j* and *21k*: the Frame Debugger at event 20, an SRP Batch whose Batch cause is a different shader; *21l* closes it and the Stats | Counting draws: Stats and the Frame Debugger | 2026-12-15 |
+| rendering-performance | `rendering-performance-gpu-resident-drawer.png` | *21m*: PC_RP's Rendering section, GPU Resident Drawer at Instanced Drawing and GPU Occlusion Culling ticked (the builder also sets Keep All and Forward+) | Fewer and cheaper draw calls: when to pick each | 2026-12-15 |
+| rendering-performance | `rendering-performance-sprite-atlas.png` | *21n*: the MenuIcons Sprite Atlas (V2) with eight generated icons, packed, its preview at 256x256 | Fewer and cheaper draw calls: when to pick each | 2026-12-15 |
+| lod-culling | `lod-culling-occlusion-bake.png` | *21q* (Shots18Occlusion: 35 boxes behind a wall, baked), *21qa* (the Scene view in 3D) and *21qb*: the view volumes and the Occlusion window's Bake tab; *21qc* puts the Scene view back in 2D and closes the window. `-Crop "364,82,1556,548"` | Occlusion culling, baked or on the GPU | 2026-12-16 |
+| lod-culling | `rendering-performance-gpu-resident-drawer.png` | The same picture as in rendering-performance, for GPU Occlusion Culling | Occlusion culling, baked or on the GPU | 2026-12-15 |
+| lod-culling | `lod-culling-lod-group.png` | *21o* (Shots18Lod): a tree of primitives with two simpler levels and a card, its LOD Group in the Inspector | Levels of detail | 2026-12-15 |
+| lod-culling | `lod-culling-mesh-lods.png` | *21p*: Rock.obj's import settings with Generate Mesh LODs ticked; the importer's tab is a per-user preference (Rig before), which *21wb* puts back | Levels of detail | 2026-12-15 |
+| memory-loading | `memory-loading-memory-profiler-summary.png` | *21mb* (snapshot A, an empty scene), *21mc* (three textures and a sound kept on a static list, then snapshot B) and *21md* with `one` and `Summary`: snapshot B's Summary. `-Popup -Crop "40,104,1600,912"` | The Memory Profiler | 2026-12-16 |
+| memory-loading | `memory-loading-memory-profiler-unity-objects.png` | Snapshot B at Unity Objects (*21md*, then *21mg* with `flatten`) | Finding what a level left behind | 2026-12-16 |
+| memory-loading | `memory-loading-memory-profiler-compare.png` | *21md* with `compare`, then *21mg* with `flatten` and `select`, run twice: A against B, Forest Ground selected; *21mf* closes the window and frees the leftovers | Finding what a level left behind | 2026-12-16 |
+| memory-loading | `memory-loading-addressable-inspector.png` | *21na* (the Addressables settings, a Forest group with the forest label, a Dragon and a Dungeon) and *21nb*: the Dragon prefab in the Inspector. `-Crop "1468,104,452,296"` | Addressables: marking, groups and labels | 2026-12-16 |
+| memory-loading | `memory-loading-addressables-groups.png` | *21nc*, then *21ne* twice: the Groups window, 800 wide, every group open; *21nd* closes it. `-Popup -Crop "40,104,800,240"` | Addressables: marking, groups and labels | 2026-12-16 |
 
 Each image section needs an `alt` of 20 or more characters that says what the picture shows, and an `after` line that
 says what to notice, for example: `{ type: 'image', title: 'The Inspector of a cube', src: 'assets/images/unity/editor-tour-inspector-cube.png', alt: 'The Inspector of a selected cube, listing its Transform, Mesh Filter, Mesh Renderer and Box Collider components', after: 'Every component is a separate panel that you can fold, reset or remove with its menu.' }`.

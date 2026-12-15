@@ -2,6 +2,52 @@
 
 Newest first. Read the first section when resuming work.
 
+## Batch 18 pictures (16 December 2026)
+
+Not committed: the owner commits and pushes when they ask. On 15 December 2026 the owner approved taking the batch 18
+pictures, with the installs of Memory Profiler 1.1.12 and Addressables 2.9.1 in the screenshot project.
+
+- **Pictures**: 18 new files in 19 image sections: profiling-performance 1, cpu-costs 3, jobs-burst 2,
+  rendering-performance 4, lod-culling 4 (one shows the URP Asset picture again, for GPU Occlusion Culling) and
+  memory-loading 5. All were taken without computer use, by the builders *21a* to *21ne* in the screenshot project;
+  `docs/SCREENSHOTS.md` lists each picture with its builder and crop, and the notes say how the windows were driven.
+- **Text that now matches Unity 6.4**: profiling-performance names the render thread's wait
+  Gfx.WaitForGfxCommandsFromMainThread (it said Gfx.WaitForCommands); rendering-performance describes the Statistics
+  window as it is (Global Frametime, GPU Frametime, how the CPU's time divides between the main and render threads,
+  Draw Breakdowns); memory-loading says where the capture button is (Capture New Snapshot in an empty window, Capture
+  in the bar once a snapshot is open).
+- **Installed** in the screenshot project with the owner's OK: Memory Profiler 1.1.12 and Addressables 2.9.1 with the
+  Scriptable Build Pipeline 2.6.1, which brought Editor Coroutines 1.1.0 and Profiling Core 1.0.3. All five come from
+  the package files the editor bundles, so nothing was downloaded. The lesson's AreaLoader and DungeonDoor now compile
+  inside Unity too, in an assembly of their own, against the installed Addressables.
+- **Found while taking them**:
+  - lod-culling, step 4 of baked occlusion culling: in the URP screenshot project, the Visualization mode of the
+    Occlusion Culling overlay hid nothing in the Scene view, so the picture shows the Bake tab and the view volumes
+    instead. The cause was not found; the step's wording may need a note for URP.
+  - The model's Animator comes with Apply Root Motion ticked. The lesson keeps Always Animate for root motion, so the
+    Culling Mode picture shows an enemy with root motion off.
+  - Left out: the **Jobs > Burst** menu, which opens only with a click (computer use); a material with Enable GPU
+    Instancing, which the lesson never asks for and whose foldouts are a per-user preference; the Profile Analyzer,
+    which was not approved.
+- **Unity left as found**: the editor is closed, the two Memory Profiler snapshots (1.3 GB each) are deleted, and the
+  layout is back to Default. The per-user preferences were compared with an export taken before the session: the 27
+  new values (window positions and splits, the Groups window's columns, two Game view keys) were deleted and the 3
+  changed ones put back, and a last comparison shows no difference.
+- **Checks**: `npm test` passes (9 suites; content 13216, problems 544, narrate 2184, walks 114, placement 381), and
+  `npm run test:e2e` passes 18 of 18, among them every lesson rendering on a phone screen and passing the
+  accessibility check. In the app, the memory-loading pictures load and open full size.
+
+### For next time (needs the owner)
+
+1. **Commit and push** these pictures and text changes, when the owner asks.
+2. **The Jobs > Burst menu** picture, with computer use.
+3. **lod-culling step 4**: whether the Visualization step needs a note for URP.
+4. **ML Atlas**: the quiz key bug and the editor error marks (`docs/FIX_EDITOR_ERROR_MARKS.md`).
+5. **Two checks that report false failures**, offered on 15 December 2026 and not yet approved: `tools/check-links.js`
+   could try GET after a HEAD that answers 404 (two Google Play help links in publishing), and
+   `tests/e2e/visual.spec.js` could ask for reduced motion (the net-lag and spatial-grid demos time out there).
+6. **Android Build Support** (optional), as in the list below.
+
 ## Batch 18: making the game run smoothly (15 December 2026)
 
 Committed and pushed at the owner's request ("once done and good, push", 15 December 2026); the editor-error fix
